@@ -1,0 +1,37 @@
+{
+  "account": {
+    "eligible": false,
+    "reason_code": null,
+    "account_policy": null
+  },
+  "credits": {
+    "eligible": false,
+    "reason_code": null,
+    "credit_policy": null
+  },
+  "plan_management": {
+    "eligible": false,
+    "reason_code": null,
+    "plan_management_policy": null
+  },
+  "billing_information": {
+    "eligible": false,
+    "reason_code": null,
+    "information_policy": null
+  },
+  "usage_limits": {
+    "eligible": false,
+    "reason_code": null,
+    "usage_limit_policy": null
+  },
+  "free_workspace_upgrade": {
+    "eligible": false,
+    "reason_code": null,
+    "upgrade_policy": null
+  },
+  "banners": {
+    "eligible": false,
+    "reason_code": null,
+    "banner_policy": null
+  }
+}

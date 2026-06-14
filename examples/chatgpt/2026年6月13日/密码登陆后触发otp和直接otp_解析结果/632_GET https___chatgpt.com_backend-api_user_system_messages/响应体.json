@@ -1,0 +1,14 @@
+{
+  "object": "user_system_message_detail",
+  "enabled": true,
+  "about_user_message": "",
+  "about_model_message": "",
+  "name_user_message": "",
+  "role_user_message": "",
+  "traits_model_message": "",
+  "personality_type_selection": "",
+  "other_user_message": "",
+  "disabled_tools": [],
+  "traits_enabled": true,
+  "personality_traits": {}
+}

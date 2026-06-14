@@ -1,0 +1,15 @@
+HTTP/2 200
+date: Sat, 13 Jun 2026 15:54:49 GMT
+content-type: application/json; charset=utf-8
+set-cookie: __Secure-next-auth.callback-url=https%3A%2F%2Fchatgpt.com%2F; Path=/; HttpOnly; Secure; SameSite=Lax
+etag: W/"50-wVmlVOCpj5mAOYnW8b448VKlNfo"
+server: cloudflare
+cf-cache-status: DYNAMIC
+strict-transport-security: max-age=31536000; includeSubDomains; preload
+x-content-type-options: nosniff
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=bl2qMTTmD1T8bHrgnxvIHNNETJWKydWsfCkh0Ry7IKIiVMGbPtOKc3ZUQBRghCLPKpZPviOuVuiEPovz2gFA5C7ohWK7jrd1KNw0xJ4XJkb1RFkePV5zmr7xKbqb"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.01,"max_age":604800}
+referrer-policy: strict-origin-when-cross-origin
+cross-origin-opener-policy: same-origin-allow-popups
+cf-ray: a0b246ac48dffaf6-NRT
+alt-svc: h3=":443"; ma=86400

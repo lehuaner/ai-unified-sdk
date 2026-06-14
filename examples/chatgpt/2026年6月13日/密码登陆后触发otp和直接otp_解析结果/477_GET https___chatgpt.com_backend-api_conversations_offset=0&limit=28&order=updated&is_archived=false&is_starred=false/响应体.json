@@ -1,0 +1,81 @@
+{
+  "items": [
+    {
+      "id": "6a2d7048-7acc-83e8-8b51-6d33820d42cc",
+      "title": "New chat",
+      "create_time": "2026-06-13T14:59:21.215372Z",
+      "update_time": "2026-06-13T14:59:46.797570Z",
+      "pinned_time": null,
+      "mapping": null,
+      "current_node": null,
+      "conversation_template_id": null,
+      "gizmo_id": null,
+      "is_archived": false,
+      "is_starred": null,
+      "is_temporary_chat": false,
+      "is_do_not_remember": false,
+      "memory_scope": "global_enabled",
+      "context_scopes": [],
+      "context_scopes_v2": {
+        "context_scopes": [
+          {
+            "is_siloed": false,
+            "scope_namespace": "global",
+            "sub_scope": null,
+            "key": null,
+            "key_timestamp": null,
+            "key_scoped_access_claim": null
+          }
+        ]
+      },
+      "workspace_id": null,
+      "async_status": 4,
+      "safe_urls": [],
+      "blocked_urls": [],
+      "conversation_origin": null,
+      "snippet": null,
+      "sugar_item_id": null,
+      "sugar_item_visible": false
+    },
+    {
+      "id": "6a2d701d-9c60-83e8-ac4d-694c4ca09984",
+      "title": "橘猫卡通风格",
+      "create_time": "2026-06-13T14:58:38.451644Z",
+      "update_time": "2026-06-13T14:59:12.973096Z",
+      "pinned_time": null,
+      "mapping": null,
+      "current_node": null,
+      "conversation_template_id": null,
+      "gizmo_id": null,
+      "is_archived": false,
+      "is_starred": null,
+      "is_temporary_chat": false,
+      "is_do_not_remember": false,
+      "memory_scope": "global_enabled",
+      "context_scopes": [],
+      "context_scopes_v2": {
+        "context_scopes": [
+          {
+            "is_siloed": false,
+            "scope_namespace": "global",
+            "sub_scope": null,
+            "key": null,
+            "key_timestamp": null,
+            "key_scoped_access_claim": null
+          }
+        ]
+      },
+      "workspace_id": null,
+      "async_status": 4,
+      "safe_urls": [],
+      "blocked_urls": [],
+      "conversation_origin": null,
+      "snippet": null,
+      "sugar_item_id": null,
+      "sugar_item_visible": false
+    }
+  ],
+  "total": 2,
+  "limit": 28,
+  "offset": 0
+}

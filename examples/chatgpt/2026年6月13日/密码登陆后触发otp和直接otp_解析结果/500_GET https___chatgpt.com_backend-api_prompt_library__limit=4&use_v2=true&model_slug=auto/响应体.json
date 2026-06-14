@@ -1,0 +1,73 @@
+{
+  "items": [
+    {
+      "id": "use-case-create-image",
+      "title": "生成图片",
+      "description": "",
+      "prompt": "",
+      "oneliner": "",
+      "category": "dalle",
+      "destination": "simple-use-case-hub",
+      "requires_dalle": true,
+      "icon": {
+        "icon_name": "image-square",
+        "use_accent_color": false
+      },
+      "icon_url": {
+        "64_1x": "https://persistent.oaistatic.com/chatgpt/icons/use-case-icons//gray/image-square@3x.png",
+        "64_2x": "https://persistent.oaistatic.com/chatgpt/icons/use-case-icons//gray/image-square@3x.png",
+        "228_1x": "https://persistent.oaistatic.com/chatgpt/icons/use-case-icons//gray/image-square@3x.png",
+        "228_2x": "https://persistent.oaistatic.com/chatgpt/icons/use-case-icons//gray/image-square@3x.png"
+      },
+      "system_hints": [
+        "picture_v2"
+      ]
+    },
+    {
+      "id": "use-case-write",
+      "title": "撰写或编辑",
+      "description": "",
+      "prompt": "",
+      "oneliner": "",
+      "category": "write",
+      "destination": "simple-use-case-hub",
+      "icon": {
+        "icon_name": "pencil",
+        "use_accent_color": false
+      },
+      "icon_url": {
+        "64_1x": "https://persistent.oaistatic.com/chatgpt/icons/use-case-icons//gray/pencil@3x.png",
+        "64_2x": "https://persistent.oaistatic.com/chatgpt/icons/use-case-icons//gray/pencil@3x.png",
+        "228_1x": "https://persistent.oaistatic.com/chatgpt/icons/use-case-icons//gray/pencil@3x.png",
+        "228_2x": "https://persistent.oaistatic.com/chatgpt/icons/use-case-icons//gray/pencil@3x.png"
+      }
+    },
+    {
+      "id": "use-case-information",
+      "title": "查找资料",
+      "description": "",
+      "prompt": "",
+      "oneliner": "",
+      "category": "misc",
+      "destination": "search-hint",
+      "icon": {
+        "icon_name": "globe",
+        "use_accent_color": false
+      },
+      "icon_url": {
+        "64_1x": "https://persistent.oaistatic.com/chatgpt/icons/use-case-icons//gray/globe@3x.png",
+        "64_2x": "https://persistent.oaistatic.com/chatgpt/icons/use-case-icons//gray/globe@3x.png",
+        "228_1x": "https://persistent.oaistatic.com/chatgpt/icons/use-case-icons//gray/globe@3x.png",
+        "228_2x": "https://persistent.oaistatic.com/chatgpt/icons/use-case-icons//gray/globe@3x.png"
+      },
+      "system_hints": [
+        "search"
+      ]
+    }
+  ],
+  "total": 3,
+  "limit": 4,
+  "offset": 0,
+  "ui_style": "divider",
+  "greeting": null
+}

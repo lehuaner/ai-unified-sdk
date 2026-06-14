@@ -1,0 +1,633 @@
+# ChatGPT Provider 使用指南
+
+## 安装
+
+```bash
+npm install ai-sdk
+```
+
+## 快速开始
+
+### 1. 文本对话
+
+```typescript
+import { ChatGPTProvider } from 'ai-sdk/providers/chatgpt'
+
+// 使用 access_token（登录用户模式）
+const provider = new ChatGPTProvider({
+  accessToken: 'your-access-token',
+  proxy: 'http://127.0.0.1:7897',  // 可选，代理地址
+})
+
+// 流式对话
+for await (const event of provider.textToText.stream({
+  messages: [{ role: 'user', content: '你好' }],
+  model: 'auto',
+})) {
+  if (event.delta) process.stdout.write(event.delta)
+  if (event.finishReason === 'stop') console.log('\n[完成]')
+}
+```
+
+### 2. 匿名模式
+
+不传 `accessToken` 即可使用匿名模式（功能受限）：
+
+```typescript
+const provider = new ChatGPTProvider()
+```
+
+---
+
+## 注册账号
+
+SDK 提供注册能力，邮箱和验证码由调用者提供：
+
+```typescript
+import { ChatGPTRegister } from 'ai-sdk/providers/chatgpt'
+
+const register = new ChatGPTRegister({ proxy: 'http://127.0.0.1:7897' })
+
+const result = await register.register({
+  email: 'user@example.com',
+  waitForCode: async () => {
+    // 调用者负责从邮箱中获取验证码
+    // 返回 6 位数字验证码
+    return '123456'
+  },
+  proxy: 'http://127.0.0.1:7897',  // 可选，覆盖构造函数中的代理
+})
+
+console.log(result)
+// {
+//   email: 'user@example.com',
+//   password: '随机生成的密码',
+//   accessToken: '...',
+//   refreshToken: '...',
+//   idToken: '...',
+//   sourceType: 'web',
+//   createdAt: '2026-01-01T00:00:00.000Z'
+// }
+```
+
+### RegisterOptions
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| `email` | `string` | 是 | 注册邮箱地址 |
+| `waitForCode` | `() => Promise<string>` | 是 | 验证码回调，SDK 调用此函数获取验证码 |
+| `proxy` | `string` | 否 | 代理地址，覆盖构造函数中的设置 |
+
+---
+
+## Token 刷新
+
+```typescript
+import { ChatGPTTokenRefresh } from 'ai-sdk/providers/chatgpt'
+
+const tokenRefresh = new ChatGPTTokenRefresh()
+
+// 刷新单个 token
+const result = await tokenRefresh.refresh('your-refresh-token')
+if (result.success) {
+  console.log('新 accessToken:', result.accessToken)
+  console.log('过期时间:', result.expiresIn, '秒')
+}
+
+// 批量刷新
+const results = await tokenRefresh.refreshBatch(['token1', 'token2'])
+
+// 智能刷新（仅过期时才刷新）
+const token = await tokenRefresh.refreshIfExpired(accessToken, refreshToken)
+
+// 工具方法
+const isExpired = ChatGPTTokenRefresh.isTokenExpired(accessToken)
+const email = ChatGPTTokenRefresh.getTokenEmail(accessToken)
+```
+
+---
+
+## OAuth 登录
+
+```typescript
+import { ChatGPTOAuthLogin } from 'ai-sdk/providers/chatgpt'
+
+const oauth = new ChatGPTOAuthLogin()
+
+// 1. 启动 OAuth 流程
+const session = await oauth.start({ emailHint: 'user@example.com' })
+console.log('请在浏览器中打开:', session.authorizeUrl)
+
+// 2. 用户在浏览器中完成登录后，获取回调 URL 中的 code
+const callbackUrl = 'https://chatgpt.com/api/auth/callback/login-web?code=xxx&state=xxx'
+
+// 3. 用 code 换取 token
+const tokens = await oauth.complete(session.sessionId, callbackUrl)
+console.log(tokens.accessToken)
+```
+
+---
+
+## 密码登录
+
+使用 `ChatGPTPasswordLogin` 通过邮箱+密码方式登录。
+
+### 基本用法
+
+```typescript
+import { ChatGPTPasswordLogin } from 'ai-sdk/providers/chatgpt'
+
+const login = new ChatGPTPasswordLogin()
+
+const result = await login.login({
+  email: 'user@example.com',
+  password: 'your-password',
+  proxy: 'http://127.0.0.1:7897',  // 可选
+})
+
+console.log(result.accessToken)
+console.log(result.refreshToken)
+console.log(result.sourceType)  // 'password'
+```
+
+### 密码+OTP 登录
+
+当密码验证后 OpenAI 要求输入 OTP 验证码时，需提供 `otpCodeProvider` 回调：
+
+```typescript
+const result = await login.login({
+  email: 'user@example.com',
+  password: 'your-password',
+  otpCodeProvider: async () => {
+    // 从邮箱或短信中获取验证码
+    return '123456'
+  },
+})
+
+console.log(result.sourceType)  // 'password+otp'
+```
+
+### PasswordLoginOptions
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| `email` | `string` | 是 | 登录邮箱地址 |
+| `password` | `string` | 是 | 登录密码 |
+| `proxy` | `string` | 否 | 代理地址 |
+| `otpCodeProvider` | `() => Promise<string>` | 否 | OTP 验证码回调，当密码验证后需要 OTP 时由 SDK 调用 |
+
+### PasswordLoginResult
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `accessToken` | `string` | 访问令牌 |
+| `refreshToken` | `string` | 刷新令牌 |
+| `idToken` | `string` | ID 令牌 |
+| `sourceType` | `'password' \| 'password+otp'` | 登录来源类型 |
+| `email` | `string` | 登录邮箱 |
+
+> **注意**：OpenAI 当前可能要求所有账号走 OTP 验证，此时必须提供 `otpCodeProvider`，否则登录将失败。
+
+---
+
+## OTP 邮箱验证码登录
+
+使用 `ChatGPTOtpLogin` 直接通过邮箱验证码方式登录，无需密码。
+
+### 直接 OTP 登录
+
+```typescript
+import { ChatGPTOtpLogin } from 'ai-sdk/providers/chatgpt'
+
+const login = new ChatGPTOtpLogin()
+
+const result = await login.login({
+  email: 'user@example.com',
+  otpCodeProvider: async () => {
+    // 输入邮箱后，OpenAI 会发送验证码到邮箱
+    // 调用者负责获取验证码并返回
+    return '123456'
+  },
+  proxy: 'http://127.0.0.1:7897',  // 可选
+})
+
+console.log(result.accessToken)
+console.log(result.sourceType)  // 'otp'
+```
+
+### OtpLoginOptions
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| `email` | `string` | 是 | 登录邮箱地址 |
+| `otpCodeProvider` | `() => Promise<string>` | 是 | OTP 验证码回调，由调用者获取验证码后返回 |
+| `proxy` | `string` | 否 | 代理地址 |
+
+### OtpLoginResult
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `accessToken` | `string` | 访问令牌 |
+| `refreshToken` | `string \| undefined` | 刷新令牌（可能为空） |
+| `idToken` | `string \| undefined` | ID 令牌（可能为空） |
+| `sourceType` | `'otp'` | 登录来源类型 |
+| `email` | `string` | 登录邮箱 |
+
+> **注意**：直接 OTP 登录走 chatgpt.com NextAuth 流程，`refreshToken` 和 `idToken` 可能为空。
+
+---
+
+## 账号管理
+
+```typescript
+// 获取账号状态
+const status = await provider.getAccountStatus()
+console.log(status.valid, status.email, status.planType, status.quota)
+
+// 获取用户详细信息
+const userInfo = await provider.api.getUserInfo()
+console.log(userInfo.email, userInfo.type, userInfo.quota)
+
+// 健康检查
+const healthy = await provider.healthCheck()
+```
+
+---
+
+## 图片生成
+
+ChatGPT 仅支持流式接口，所有生图操作通过 `generateStream()` / `editStream()` 实时返回进度事件。
+
+### 文生图
+
+```typescript
+for await (const event of provider.textToImage.generateStream({
+  prompt: '一只可爱的猫咪',
+  model: 'gpt-image-2',
+})) {
+  if (event.type === 'progress') {
+    console.log(`[${event.stage}] ${event.message}`)
+    // event.conversationId 可用于回溯完整会话
+  }
+  if (event.type === 'result') {
+    // event.data.images — 图片数组，每项包含 b64Json
+    for (const img of event.data.images) {
+      // img.b64Json — base64 编码的图片数据
+      // img.revisedPrompt — 模型修改后的提示词
+    }
+  }
+}
+```
+
+### 图生图
+
+```typescript
+for await (const event of provider.imageToImage.editStream({
+  prompt: '把背景换成海滩',
+  images: [{ data: imageBuffer, mimeType: 'image/png' }],
+  model: 'gpt-image-2',
+})) {
+  if (event.type === 'progress') {
+    console.log(`[${event.stage}] ${event.message}`)
+  }
+  if (event.type === 'result') {
+    // event.data.images — 编辑后的图片数组
+  }
+}
+```
+
+### 异步提交
+
+如果不需要实时进度，可以用 `submit()` 一次性等待结果：
+
+```typescript
+const handle = await provider.textToImage.submit({
+  prompt: '一只可爱的猫咪',
+  model: 'gpt-image-2',
+})
+const result = await handle.wait(150000) // 超时 150 秒
+```
+
+### 进度事件
+
+所有生图/生文件操作的进度事件结构相同：
+
+```typescript
+type ProgressEvent = {
+  type: 'progress'
+  stage: string          // 'uploading' | 'generating' | 'polling' | 'resolving_urls' | 'downloading' | 'task_completed_no_result'
+  progress?: number      // 0-100 进度百分比
+  message?: string       // 人类可读的进度描述
+  conversationId?: string // 会话 ID，可用于回溯完整会话内容
+}
+
+type ResultEvent<T> = {
+  type: 'result'
+  data: T               // 最终结果
+}
+```
+
+| stage | 说明 |
+|-------|------|
+| `uploading` | 正在上传图片（图生图时） |
+| `generating` | 正在生成/编辑中（SSE 流进行中） |
+| `responding` | 模型已开始返回内容（assistant 消息开始） |
+| `polling` | SSE 流结束，正在轮询等待结果 |
+| `resolving_urls` | 正在解析图片/文件下载 URL |
+| `downloading` | 正在下载图片/文件 |
+| `task_completed_no_result` | 任务完成但未产出预期结果（如内容策略拦截返回纯文本） |
+
+---
+
+## 文生文件（PPT/PSD/PDF）
+
+免费账户和付费账户均可使用。
+
+```typescript
+for await (const event of provider.textToFile.generateStream({
+  prompt: '设计一个产品宣传海报',
+  fileType: 'psd',
+})) {
+  if (event.type === 'progress') {
+    console.log(`[${event.stage}] ${event.message}`)
+  }
+  if (event.type === 'result') {
+    for (const file of event.data.files) {
+      // file.data — Buffer，文件二进制数据
+      // file.name — 文件名
+      // file.mimeType — MIME 类型
+      // file.size — 文件大小
+    }
+  }
+}
+```
+
+**注意**：SDK 内部完成下载，返回的是已下载好的完整文件二进制数据（Buffer），调用者不需要再下载。
+
+---
+
+## 搜索
+
+```typescript
+const searchResult = await provider.api.search('最新AI技术进展')
+console.log(searchResult.answer)
+console.log(searchResult.sources)
+```
+
+---
+
+## 日志系统
+
+SDK 内部提供日志系统，调用者可通过 `logHandler` 接收所有内部操作日志：
+
+```typescript
+const provider = new ChatGPTProvider({
+  accessToken: 'your-token',
+  logHandler: (level, message, meta) => {
+    // level: 'debug' | 'info' | 'warn' | 'error'
+    // message: 操作描述
+    // meta: 结构化元数据（含脱敏的请求头、conversationId 等）
+    console.log(`[${level}] ${message}`, meta)
+  },
+  logLevel: 'debug',  // 最细粒度，默认 'warn'
+})
+```
+
+### 日志内容
+
+| 日志来源 | scope 前缀 | 说明 |
+|----------|-----------|------|
+| HTTP 请求 | `sdk` | 请求 URL、方法、脱敏请求头、响应状态 |
+| HTTP 错误 | `sdk` | 错误信息、脱敏请求头（Authorization 只显示前20字符） |
+| HTTP 重试 | `sdk` | 重试次数、等待时间、URL |
+| 生图流程 | `sdk` | bootstrap、chat-requirements、上传、SSE 流、轮询、下载 |
+| 进度事件 | 调用者 | `generateStream`/`editStream` 返回的进度事件 |
+
+### 请求头脱敏
+
+- **Authorization**：只显示前 20 字符 + `...`
+- **Cookie**：只显示键名列表，不显示值
+- **其他请求头**（`OAI-Device-Id`、`OAI-Session-Id` 等）：完整保留
+
+---
+
+## 底层 API 客户端
+
+如需更细粒度的控制，可直接使用 `ChatGPTApiClient`：
+
+```typescript
+import { ChatGPTApiClient } from 'ai-sdk/providers/chatgpt'
+
+const api = new ChatGPTApiClient({
+  accessToken: 'your-token',
+  proxy: 'http://127.0.0.1:7897',
+})
+
+// 流式对话（原始 SSE 数据）
+for await (const data of api.streamConversation(
+  [{ role: 'user', content: '你好' }],
+  'auto',
+)) {
+  console.log(data)
+}
+
+// 获取模型列表
+const models = await api.listModels()
+
+// 上传图片
+const meta = await api.uploadImage('data:image/png;base64,...')
+
+// 获取对话详情
+const conversation = await api.getConversation('conversation-id')
+```
+
+---
+
+## HttpClient 会话管理
+
+SDK 内置 `HttpClient` 类，自动管理 Cookie 和重定向，类似 Python 的 `curl_cffi.Session`：
+
+```typescript
+import { HttpClient } from 'ai-sdk'
+
+const client = new HttpClient({
+  defaultHeaders: { 'User-Agent': 'MyApp/1.0' },
+  proxy: 'http://127.0.0.1:7897',
+  timeout: 30000,
+  retry: {
+    retries: 3,
+    retryDelay: 'exponential',  // 指数退避：1500ms, 3000ms, 6000ms
+  },
+  onLog: (level, message, meta) => {
+    console.log(`[${level}] ${message}`, meta)
+  },
+})
+
+// 自动管理 Cookie 和重定向
+const response = await client.request('https://example.com/api', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ key: 'value' }),
+})
+```
+
+### 重试策略
+
+```typescript
+// 固定间隔重试（每次等 2000ms）
+retry: { retries: 3, retryDelay: 2000 }
+
+// 指数退避重试（1500ms, 3000ms, 6000ms）
+retry: { retries: 3, retryDelay: 'exponential' }
+
+// 向后兼容：只传数字
+retry: 3  // 等同于 { retries: 3, retryDelay: 1500 }
+```
+
+---
+
+## PoW (Proof of Work) 工具
+
+SDK 提供底层 PoW 计算工具，用于 ChatGPT 的 sentinel 验证：
+
+```typescript
+import { buildProofToken, buildLegacyRequirementsToken, parsePoWResources } from 'ai-sdk'
+
+// 从 HTML 中提取 PoW 资源
+const { scriptSources, dataBuild } = parsePoWResources(htmlContent)
+
+// 构建 legacy requirements token（用于 chat-requirements 请求）
+const p = buildLegacyRequirementsToken(userAgent, scriptSources, dataBuild)
+
+// 构建 proof token（用于对话请求头）
+const proofToken = buildProofToken(seed, difficulty, userAgent, scriptSources, dataBuild)
+```
+
+---
+
+## 配置选项
+
+### ChatGPTProviderConfig
+
+| 字段 | 类型 | 默认值 | 说明 |
+|------|------|--------|------|
+| `accessToken` | `string` | - | 访问令牌，不传则匿名模式 |
+| `proxy` | `string` | - | 代理地址 |
+| `userAgent` | `string` | Edge UA | 自定义 User-Agent |
+| `deviceId` | `string` | 随机 UUID | 自定义设备 ID |
+| `sessionId` | `string` | 随机 UUID | 自定义会话 ID |
+| `fingerprint` | `ChatGPTFingerprint` | - | 浏览器指纹 |
+| `timeout` | `number` | 30000 | Provider 级请求超时（毫秒），覆盖 SDK 全局默认值 |
+| `imagePollTimeout` | `number` | 90 | 生图轮询超时（秒） |
+| `imagePollInitialWait` | `number` | 5 | 生图轮询初始等待（秒） |
+| `imagePollInterval` | `number` | 2 | 生图轮询间隔（秒） |
+| `logHandler` | `LogHandler` | - | 日志处理器，接收 SDK 内部操作日志 |
+| `logLevel` | `string` | `'warn'` | 日志级别：`debug`/`info`/`warn`/`error`/`silent` |
+
+### 三层超时架构
+
+| 层级 | 配置项 | 默认值 | 说明 |
+|------|--------|--------|------|
+| SDK 全局默认 | `DEFAULT_TIMEOUT_MS` | 30000ms | 所有 Provider 共享 |
+| Provider 实例 | `ChatGPTProviderConfig.timeout` | - | 覆盖全局默认 |
+| 单次请求 | `req.timeoutMs` | - | 覆盖 Provider 级配置 |
+
+---
+
+## 错误处理
+
+SDK 提供结构化错误类：
+
+```typescript
+import {
+  AISDKError,
+  AuthenticationError,
+  NetworkError,
+  ContentPolicyError,
+  PollTimeoutError,
+  TaskCompletedNoResultError,
+  RegisterError,
+  OAuthLoginError,
+} from 'ai-sdk'
+
+try {
+  for await (const event of provider.textToImage.generateStream({ prompt: '...' })) {
+    // ...
+  }
+} catch (error) {
+  if (error instanceof ContentPolicyError) {
+    // 内容策略拦截（SSE 流中 blocked=true 且无图片）
+    console.log('内容策略违规，traceId:', error.traceId) // conversationId
+  } else if (error instanceof TaskCompletedNoResultError) {
+    // 任务完成但未产出预期结果（如模型返回纯文本拒绝）
+    console.log('任务完成无图片:', error.assistantContentType) // 'text'
+    console.log('模型回复:', error.assistantText) // 拒绝文本
+    console.log('conversationId:', error.conversationId) // 可回溯
+    console.log('conversation JSON:', error.conversationJson) // 完整会话数据
+  } else if (error instanceof PollTimeoutError) {
+    // 轮询超时
+    console.log('超时 conversationId:', error.conversationId)
+    console.log('已等待:', error.waitedSecs, '秒')
+    console.log('回退数据:', error.conversationJson) // 完整会话 JSON
+  } else if (error instanceof NetworkError) {
+    console.log('网络错误:', error.retryable ? '可重试' : '不可重试')
+  } else if (error instanceof AuthenticationError) {
+    console.log('认证失败:', error.authType)
+  }
+}
+```
+
+### 错误类一览
+
+| 错误类 | code | 说明 |
+|--------|------|------|
+| `AISDKError` | - | 基类 |
+| `AuthenticationError` | `AUTH_*` | 认证失败（token 过期/撤销/封号）。authType 包括：`password_login_failed`、`authorize_error`、`authorize_failed`、`unsupported_region`、`invalid_password`、`invalid_state`、`need_verification_code`、`no_auth_code`、`token_exchange_failed` |
+| `NetworkError` | `NETWORK_TEMPORARY` / `NETWORK_PERMANENT` | 网络错误（retryable 区分） |
+| `ContentPolicyError` | `CONTENT_POLICY_VIOLATION` | 内容策略拦截，traceId 为 conversationId |
+| `PollTimeoutError` | `POLL_TIMEOUT` | 轮询超时，含 conversationJson 回退 |
+| `TaskCompletedNoResultError` | `TASK_COMPLETED_NO_RESULT` | 任务完成但无预期结果，含 assistantText |
+| `RegisterError` | `REGISTER_ERROR` | 注册失败 |
+| `OAuthLoginError` | `OAUTH_LOGIN_ERROR` | OAuth 登录失败 |
+
+---
+
+## 常见问题
+
+### Q: 对话返回 403 怎么办？
+
+403 通常是因为 PoW token 无效或缺失。SDK 内部已自动处理 PoW 流程：
+1. `bootstrap()` 访问首页获取 PoW 脚本资源
+2. `getChatRequirements()` 获取 sentinel token 并计算 proof
+3. 对话请求自动携带所有必要 token
+
+如果仍然 403，检查：
+- 代理是否正常
+- `accessToken` 是否过期（用 `ChatGPTTokenRefresh.isTokenExpired()` 检查）
+- 网络环境是否被 ChatGPT 风控
+
+### Q: 如何获取 access_token？
+
+四种方式：
+1. **注册**：使用 `ChatGPTRegister.register()` 获取
+2. **OAuth 登录**：使用 `ChatGPTOAuthLogin` 通过浏览器授权获取
+3. **密码登录**：使用 `ChatGPTPasswordLogin` 通过邮箱+密码获取（可能需要 OTP）
+4. **OTP 登录**：使用 `ChatGPTOtpLogin` 通过邮箱验证码直接获取
+
+### Q: 匿名模式有什么限制？
+
+匿名模式不支持图片生成、搜索、可编辑文件等功能，且对话模型受限。
+
+### Q: Cookie 和会话如何管理？
+
+SDK 内部通过 `HttpClient` 自动管理 Cookie 和会话，调用者无需手动处理。所有请求（bootstrap、chat-requirements、conversation）共享同一个会话，Cookie 自动跟随。
+
+### Q: 生图返回纯文本而非图片？
+
+ChatGPT 可能因额度不足、内容策略等原因返回纯文本拒绝。此时：
+- 如果 SSE 流中 `blocked=true`：抛出 `ContentPolicyError`
+- 如果任务完成但 `content_type=text`：抛出 `TaskCompletedNoResultError`，包含 `assistantText`（拒绝文本）和 `conversationId`（可回溯）
+
+### Q: SDK 是否进行文件操作？
+
+SDK **不进行任何文件操作**（零 `fs` 模块引用）。所有文件/图片数据以 Buffer/base64 形式返回给调用者，由调用者决定如何存储。

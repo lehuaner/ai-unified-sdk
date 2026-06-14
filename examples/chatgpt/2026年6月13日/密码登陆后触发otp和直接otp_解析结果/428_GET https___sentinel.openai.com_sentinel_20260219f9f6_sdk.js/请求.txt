@@ -1,0 +1,17 @@
+GET https://sentinel.openai.com/sentinel/20260219f9f6/sdk.js HTTP/2
+:method: GET
+:authority: sentinel.openai.com
+:scheme: https
+:path: /sentinel/20260219f9f6/sdk.js
+sec-ch-ua-platform: "Windows"
+user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36
+sec-ch-ua: "Google Chrome";v="149", "Chromium";v="149", "Not)A;Brand";v="24"
+sec-ch-ua-mobile: ?0
+accept: */*
+sec-fetch-site: same-site
+sec-fetch-mode: no-cors
+sec-fetch-dest: script
+referer: https://auth.openai.com/
+accept-encoding: gzip, deflate, br, zstd
+accept-language: zh-CN,zh;q=0.9
+cookie: oai-did=0734f623-8b01-4670-a205-ecf091ba5fba; unified_session_manifest=eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJuYW1lcyI6W119.cW1K9-VhoMRQqgdh8PaEhFq6AcurS2F2H5MLctAOeoqVQUaM_-HutEkYzkFufusEU_1M6Dww7yh_RJoW9_7cdg; __cflb=0H28vzvP5FJafnkHxispCB9CkURGby1QD6iZUPtTRqV; __cf_bm=M0Gp5c0A18qM2jlI.siT5riA744_T2CjAr0_Em3QLQ4-1781366095.7260168-1.0.1.1-ZdV.eDR_bWZa7WpUy0uPqcmjFLi_hLfW_Xze6vt7RIFmDE0aEnYO8zy3ckFQc4_yuvKKNi.JoNYyD8AVmxslugzBwwYPAyAw3D9doI8qdSgt2Z1_67KpUTwn4g.RgIZ_

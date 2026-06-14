@@ -1,0 +1,19 @@
+HTTP/2 200
+date: Sat, 13 Jun 2026 15:56:39 GMT
+content-type: application/json
+server: cloudflare
+set-cookie: oai-sc=0gAAAAABqLX23e4bmbi-NqX2mHYqUxJXNPCufnfL2CrFNMuxI8Z0tWGsdVjBkK5zWrujuII6LXT4cgjyzd5KUSvyELj-gE5DkP1D7wyFU0Om2OZl5TMaOV9cvjp2sVxN4mP39AQomd7ivdJFvN2UGQAV1ieKmpxfn5YluayJaLa9fYCXhRl2zpLxVs6NanAKrj0Uts9g1pkZTtRE-QrtTDWstH-yvnOeTkN7EksOcSTEcCbLi5hODxC4; Domain=.chatgpt.com; Max-Age=31536000; Path=/; SameSite=none; Secure
+access-control-allow-credentials: true
+access-control-allow-origin: https://chatgpt.com
+vary: Origin
+x-oai-request-id: 18327f06-dc1c-400d-babc-c3bc38150b55
+x-build: 588a349f6a35
+cf-cache-status: DYNAMIC
+strict-transport-security: max-age=31536000; includeSubDomains; preload
+x-content-type-options: nosniff
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=R7krshDWutD%2Fy2Llh%2Bqat0WzNhxu%2BqM%2FOmuzvNO09oNXU6mMykij7oPv9OZu2VSO45v0gwXqZS2X2Ys3ocBpbkgaTZN7QX%2B9MQNTjdH9AuXKzJub3VRxZUELJBDn"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.01,"max_age":604800}
+referrer-policy: strict-origin-when-cross-origin
+cross-origin-opener-policy: same-origin-allow-popups
+cf-ray: a0b24957ee3bdfd5-NRT
+alt-svc: h3=":443"; ma=86400

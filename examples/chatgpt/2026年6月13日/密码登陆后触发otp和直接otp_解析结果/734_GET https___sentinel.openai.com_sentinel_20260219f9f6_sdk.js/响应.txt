@@ -1,0 +1,15 @@
+HTTP/2 304
+date: Sat, 13 Jun 2026 15:56:09 GMT
+cf-ray: a0b2489eba411314-NRT
+cf-cache-status: DYNAMIC
+accept-ranges: bytes
+cache-control: public, max-age=0
+etag: W/"7890-19ebded9e98"
+last-modified: Fri, 12 Jun 2026 22:22:07 GMT
+server: cloudflare
+set-cookie: __cf_bm=8aouVEtBFQLFkYnqlma41TEKeywED1UAq9A.vppctrU-1781366169-1.0.1.1-Uv4GpDJgkqmtYr4AHIdp3w71ePgmTuyy6t08jsIGe5ww8_F4lGS7LIVhFwMsnglf8HvgNRl5FC.BUoDSHpJ8SrNBDsq4nOnOeGVTqpW4T3k; path=/; expires=Sat, 13-Jun-26 16:26:09 GMT; domain=.chatgpt.com; HttpOnly; Secure; SameSite=None
+strict-transport-security: max-age=31536000; includeSubDomains; preload
+cross-origin-opener-policy: same-origin-allow-popups
+referrer-policy: strict-origin-when-cross-origin
+x-content-type-options: nosniff
+alt-svc: h3=":443"; ma=86400

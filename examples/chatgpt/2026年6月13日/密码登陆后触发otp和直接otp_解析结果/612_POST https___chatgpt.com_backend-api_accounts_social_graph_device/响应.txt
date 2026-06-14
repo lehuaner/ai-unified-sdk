@@ -1,0 +1,17 @@
+HTTP/2 204
+date: Sat, 13 Jun 2026 15:55:51 GMT
+server: cloudflare
+access-control-allow-credentials: true
+access-control-allow-origin: https://chatgpt.com
+vary: Origin
+x-oai-request-id: 9c6b9417-8871-446d-8952-b495f92b3674
+x-build: 588a349f6a35
+cf-cache-status: DYNAMIC
+strict-transport-security: max-age=31536000; includeSubDomains; preload
+x-content-type-options: nosniff
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=5v3%2BItVaW8f4p%2BPB7S%2FE%2Fa2SxdNOJOto22uLSc1M2lFbR0uo%2FVSoqoW3ZOvY0RPbEspyPB%2FW8AOvXUhWjyUwiShh88UpsXbBauO8BgVWmXYdOJYGf9TdCc7YWNe3"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.01,"max_age":604800}
+referrer-policy: strict-origin-when-cross-origin
+cross-origin-opener-policy: same-origin-allow-popups
+cf-ray: a0b2482aaaa7f6e1-NRT
+alt-svc: h3=":443"; ma=86400

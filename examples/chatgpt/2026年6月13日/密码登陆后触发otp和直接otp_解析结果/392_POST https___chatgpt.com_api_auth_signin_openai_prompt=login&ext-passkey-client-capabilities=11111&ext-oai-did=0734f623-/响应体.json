@@ -1,0 +1,3 @@
+{
+  "url": "https://auth.openai.com/api/accounts/authorize?client_id=app_X8zY6vW2pQ9tR3dE7nK1jL5gH&scope=openid%20email%20profile%20offline_access%20model.request%20model.read%20organization.read%20organization.write&response_type=code&redirect_uri=https%3A%2F%2Fchatgpt.com%2Fapi%2Fauth%2Fcallback%2Fopenai&audience=https%3A%2F%2Fapi.openai.com%2Fv1&device_id=0734f623-8b01-4670-a205-ecf091ba5fba&prompt=login&ext-passkey-client-capabilities=11111&ext-oai-did=0734f623-8b01-4670-a205-ecf091ba5fba&auth_session_logging_id=6a0f48a9-499d-4982-9898-cec07ac23ee2&screen_hint=login_or_signup&login_hint=we6kqcm0iw%40lehuan.vip&state=r3sq0xgWR2aKARIoxOfy8IMsL1pok9zZLc2MZm1aFaM"
+}

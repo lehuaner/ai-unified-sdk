@@ -1,0 +1,16 @@
+HTTP/2 200
+date: Sat, 13 Jun 2026 15:55:17 GMT
+content-type: application/json
+cf-ray: a0b24756d9381314-NRT
+cf-cache-status: DYNAMIC
+server: cloudflare
+set-cookie: oai-sc=0gAAAAABqLX1l_i_og7GuHqfVjW2XhIoMzVVL2-aaC1L9zb6OhXfqUiMZg0AI63k2Atw23OSkVpGzsNXGUfoop8KAsCnp_Yt76quf20tG2OT3cZ-ydA-u6xNuFFlhMSYqyJB8Vp4ZTrDoD0o7gbwVCuQ8c3S-3IX3v3Cq3VfblRyEMwPZsOWCkemPlTdsb7P3mtPoCc44xFksUpvcwKvBnrea7VorX7zNxhZLqyWeqp2Ciy8UVF7GWeZqaHl1tJ_Wt9wSLA2AYZve; Domain=.openai.com; Max-Age=31536000; Path=/; SameSite=none; Secure
+set-cookie: __cf_bm=3IEErjGwAIR086y3vHi1P_mNy_G419XCRofmAXprKIo-1781366117-1.0.1.1-QWVWuR0iY6wiYm2uCe7G4weU00c__Y0qvnQGdwgJNpiDiboYGyfPQAPBLzBJjPSgpZtJM6v_eAZ4TljLOBPI0LKjEoOM6Li0LbNr0ZPJPKU; path=/; expires=Sat, 13-Jun-26 16:25:17 GMT; domain=.chatgpt.com; HttpOnly; Secure; SameSite=None
+strict-transport-security: max-age=31536000; includeSubDomains; preload
+cross-origin-opener-policy: same-origin-allow-popups
+referrer-policy: strict-origin-when-cross-origin
+x-content-type-options: nosniff
+access-control-allow-credentials: true
+x-build: 588a349f6a35
+x-oai-request-id: 0c01cf86-12f2-42d7-9904-73bc3b550587
+alt-svc: h3=":443"; ma=86400

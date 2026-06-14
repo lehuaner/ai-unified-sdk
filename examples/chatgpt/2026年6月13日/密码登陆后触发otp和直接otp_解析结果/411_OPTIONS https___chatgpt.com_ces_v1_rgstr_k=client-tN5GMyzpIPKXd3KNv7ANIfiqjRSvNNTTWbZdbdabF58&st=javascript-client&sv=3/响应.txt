@@ -1,0 +1,24 @@
+HTTP/2 200
+date: Sat, 13 Jun 2026 15:54:55 GMT
+content-type: text/plain; charset=utf-8
+content-length: 2
+vary: Origin
+access-control-allow-methods: DELETE, GET, HEAD, OPTIONS, PATCH, POST, PUT
+access-control-max-age: 600
+access-control-allow-credentials: true
+access-control-allow-origin: https://auth.openai.com
+access-control-allow-headers: statsig-event-count,statsig-retry-count,statsig-sdk-type,statsig-sdk-version
+server: cloudflare
+x-openai-proxy-wasm: v0.1
+cf-cache-status: DYNAMIC
+set-cookie: __cf_bm=que6hVFMoi.Jhc5HdTN6dquYBz1.AHoKLY1newT.TiA-1781366094.993067-1.0.1.1-DwW2oYAUbWRRNK_nnV2UEiI.wdUOI2M9hFf5yTCJDdUangVNRy8A3QHxGZhH9R.hWqc6EKz6f8m_vKMgWwNHIMHU3o9j2XZ2uf2riY26uxAGgzZGQY8wYsxVnex3T4I5; HttpOnly; SameSite=None; Secure; Path=/; Domain=chatgpt.com; Expires=Sat, 13 Jun 2026 16:24:55 GMT
+set-cookie: __cflb=04dTofELUVCxHqRn2Xc6nT13L148FBrPF7KtMK7Jnw; HttpOnly; SameSite=None; Secure; Path=/; Expires=Sat, 13 Jun 2026 16:54:55 GMT
+set-cookie: _cfuvid=4.dEAju9QAHxi4FOsFFv2h1VqR4.yejWKiTe5z15XF0-1781366094.993067-1.0.1.1-EmjX5jMntnnTTOT7T5PpNSlR_i4zbKcwUQchstuGApE; HttpOnly; SameSite=None; Secure; Path=/; Domain=chatgpt.com
+strict-transport-security: max-age=31536000; includeSubDomains; preload
+x-content-type-options: nosniff
+nel: {"report_to":"cf-nel","success_fraction":0.01,"max_age":604800}
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=ZzouG%2F14Sz3qKI5Y2z88PEY51UCh%2FugWk3E2ZIMwyyfpvSpF13MDD%2FriWOKBd%2F%2BjrZUM9OAsFYr5WhfD%2BUi1zJuhR99Qizq69NnVIJ93cTvHgumCBQIijan8UNkF"}]}
+referrer-policy: strict-origin-when-cross-origin
+cross-origin-opener-policy: same-origin-allow-popups
+cf-ray: a0b246cdbfb3981b-NRT
+alt-svc: h3=":443"; ma=86400

@@ -1,0 +1,40 @@
+{
+  "continue_url": "https://auth.openai.com/email-verification",
+  "method": "GET",
+  "page": {
+    "type": "email_otp_verification",
+    "backstack_behavior": "default",
+    "payload": {
+      "email_verification_mode": "login_challenge"
+    }
+  },
+  "oai-client-auth-session": {
+    "app_name_enum": "chat",
+    "auth_session_logging_id": "6a0f48a9-499d-4982-9898-cec07ac23ee2",
+    "country_code_hint": "JP",
+    "destination_app_name": "ChatGPT Web",
+    "email": "we6kqcm0iw@lehuan.vip",
+    "email_verification_mode": "passwordless_login",
+    "openai_client_id": "app_X8zY6vW2pQ9tR3dE7nK1jL5gH",
+    "original_screen_hint": "login_or_signup",
+    "passwordless_disabled": false,
+    "passwordless_otp_from_password_redirect": false,
+    "promo": "",
+    "requested_oauth_scopes": [
+      "email",
+      "model.read",
+      "model.request",
+      "offline_access",
+      "openid",
+      "organization.read",
+      "organization.write",
+      "profile"
+    ],
+    "session_id": "authsess_QZtxLnouJtj94tr6iMaBNo1I",
+    "signup_source": "",
+    "username": {
+      "kind": "email",
+      "value": "we6kqcm0iw@lehuan.vip"
+    }
+  }
+}

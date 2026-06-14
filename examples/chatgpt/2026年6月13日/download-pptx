@@ -1,0 +1,46 @@
+fetch("https://chatgpt.com/backend-api/conversation/6a2d06a9-8ed4-83ee-a171-65aed7236cbd/interpreter/download?message_id=05b9486d-71f3-42b1-84db-a6bda9013b07&sandbox_path=%2Fmnt%2Fdata%2FDeepSeek%25E4%25BB%258B%25E7%25BB%258D.pptx", {
+  "headers": {
+    "accept": "*/*",
+    "accept-language": "zh-CN,zh;q=0.9,en-US;q=0.8,en;q=0.7,bn-IN;q=0.6,bn;q=0.5,en-GB;q=0.4",
+    "authorization": "Bearer eyJhbGciOiJSUzI1NiIsImtpZCI6IjE5MzQ0ZTY1LWJiYzktNDRkMS1hOWQwLWY5NTdiMDc5YmQwZSIsInR5cCI6IkpXVCJ9.eyJhdWQiOlsiaHR0cHM6Ly9hcGkub3BlbmFpLmNvbS92MSJdLCJjbGllbnRfaWQiOiJhcHBfWDh6WTZ2VzJwUTl0UjNkRTduSzFqTDVnSCIsImV4cCI6MTc4MjA2NDkzNSwiaHR0cHM6Ly9hcGkub3BlbmFpLmNvbS9hdXRoIjp7ImFtciI6WyJwd2QiXSwiY2hhdGdwdF9hY2NvdW50X2lkIjoiOWJhZjU2NDctZTVkMi00NGFlLWJjOTQtNmM5ODdhZWY5YmNkIiwiY2hhdGdwdF9hY2NvdW50X3VzZXJfaWQiOiJ1c2VyLVVCelJ2SG9KTTFMQVVUTVhaQklUNWlyN19fOWJhZjU2NDctZTVkMi00NGFlLWJjOTQtNmM5ODdhZWY5YmNkIiwiY2hhdGdwdF9jb21wdXRlX3Jlc2lkZW5jeSI6Im5vX2NvbnN0cmFpbnQiLCJjaGF0Z3B0X3BsYW5fdHlwZSI6ImZyZWUiLCJjaGF0Z3B0X3VzZXJfaWQiOiJ1c2VyLVVCelJ2SG9KTTFMQVVUTVhaQklUNWlyNyIsInVzZXJfaWQiOiJ1c2VyLVVCelJ2SG9KTTFMQVVUTVhaQklUNWlyNyJ9LCJodHRwczovL2FwaS5vcGVuYWkuY29tL3Byb2ZpbGUiOnsiZW1haWwiOiIyNDIzNTgzNTEyQHFxLmNvbSIsImVtYWlsX3ZlcmlmaWVkIjp0cnVlfSwiaWF0IjoxNzgxMjAwOTM0LCJpc3MiOiJodHRwczovL2F1dGgub3BlbmFpLmNvbSIsImp0aSI6IjNkOWNkYTE5LTQ2OTItNGViNS1hNjk2LWYxMTdmZGZjYTRhNyIsIm5iZiI6MTc4MTIwMDkzNCwicHdkX2F1dGhfdGltZSI6MTc4MTIwMDkzMzYzNSwic2NwIjpbIm9wZW5pZCIsImVtYWlsIiwicHJvZmlsZSIsIm9mZmxpbmVfYWNjZXNzIiwibW9kZWwucmVxdWVzdCIsIm1vZGVsLnJlYWQiLCJvcmdhbml6YXRpb24ucmVhZCIsIm9yZ2FuaXphdGlvbi53cml0ZSJdLCJzZXNzaW9uX2lkIjoiYXV0aHNlc3NfZGI1cUpYMW9oVVRnRERDN0l4QTFVdFVPIiwic2wiOnRydWUsInN1YiI6ImF1dGgwfDYzYTZlNmZhMWE0ZGU0NDA2NjM2Y2I3NyJ9.huf99zStAnAe3_Vf046-aM3-9Y9r2YKUggyS2hOnlwA732Iol9cGWXv4HaZCWqnpC__vbb0F3vSpWYD0goXOC_92DBfuO9xSuKchfajDsV9WxKLiv4xfiYEPM7-BEwlP88TMgubje8CAcgJQjvnHzI4uMPpVpQEx3wsd5K7hl2Tudk7liNylSZz9xHeCACOj823brtFsPqRYumNMpvTQ8zdamrQN5E1G1O_yek5YyRlLq2tRaevJjRWg4qc26exbV6Bf05xTRdmSwCIr_GNdmhgWLrMMm3pNcXtDSySsA0CJuDQCfkjigyvVEFo3Sb_6OU9jF0O7_ds03fQe10SY9GgXF-ZEcgDDBIM1_VnP2j99ExODeSIJJzpIzc5_RfNPqVomH9lXrNkjBxO94XSoNU74Vw1yLcbyI8aZ7KcwhlOlX_6rFMLiOHBPHQZZmK04ypEoPXNFG6fu7LasmAaFnauZhwkD7fh5ipyxqSyMsyT4u_qXgMruVoHe6sg-7QRVchyQWFLSZGwQntfmiIVKhUdRXJdyt7lvSg5eo3htdVfA4O1Q0OpvDOoLcnmRTOCofnxll61mVyfqYSXwiiVrRGv9hzOzDuRTVE8SSjU1bwuOkhSMM-w3b0MinSz7ZQSV9NvQSwi0x4tLvzQhaMoxn1DvUuE99VIXNfrZBMOTDHM",
+    "oai-client-build-number": "7436895",
+    "oai-client-version": "prod-5e453451adb2de3afe642039d5230eb40e1f57b9",
+    "oai-device-id": "53338f8e-3d4b-456b-b74e-fcec8e1e97ce",
+    "oai-language": "zh-CN",
+    "oai-session-id": "27e58592-4bb3-4ff3-b4c0-36d73bd845ee",
+    "priority": "u=1, i",
+    "sec-ch-ua": "\"Microsoft Edge\";v=\"149\", \"Chromium\";v=\"149\", \"Not)A;Brand\";v=\"24\"",
+    "sec-ch-ua-arch": "\"x86\"",
+    "sec-ch-ua-bitness": "\"64\"",
+    "sec-ch-ua-full-version": "\"149.0.4022.62\"",
+    "sec-ch-ua-full-version-list": "\"Microsoft Edge\";v=\"149.0.4022.62\", \"Chromium\";v=\"149.0.7827.103\", \"Not)A;Brand\";v=\"24.0.0.0\"",
+    "sec-ch-ua-mobile": "?0",
+    "sec-ch-ua-model": "\"\"",
+    "sec-ch-ua-platform": "\"Windows\"",
+    "sec-ch-ua-platform-version": "\"19.0.0\"",
+    "sec-fetch-dest": "empty",
+    "sec-fetch-mode": "cors",
+    "sec-fetch-site": "same-origin",
+    "x-openai-target-path": "/backend-api/conversation/6a2d06a9-8ed4-83ee-a171-65aed7236cbd/interpreter/download",
+    "x-openai-target-route": "/backend-api/conversation/{conversation_id}/interpreter/download"
+  },
+  "referrer": "https://chatgpt.com/c/6a2d06a9-8ed4-83ee-a171-65aed7236cbd",
+  "body": null,
+  "method": "GET",
+  "mode": "cors",
+  "credentials": "include"
+});
+
+
+response:
+
+{
+    "status": "success",
+    "download_url": "https://chatgpt.com/backend-api/estuary/content?id=file_00000000c6a072068650b131f2093cf9&fn=DeepSeek%E4%BB%8B%E7%BB%8D.pptx&cd=attachment&ts=494818&p=fs&cid=1&sig=7870a580d325a7c2469cf6ef009c06c16ca16d860fc4460f3496a4ed0eb90228&v=0",
+    "metadata": null,
+    "file_name": "DeepSeek介绍.pptx",
+    "creation_time": null,
+    "no_auth_user_upload": null,
+    "mime_type": null,
+    "file_size_bytes": null
+}

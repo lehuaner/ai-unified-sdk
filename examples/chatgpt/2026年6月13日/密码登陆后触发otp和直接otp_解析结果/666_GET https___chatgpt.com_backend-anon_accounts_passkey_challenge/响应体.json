@@ -1,0 +1,11 @@
+{
+  "credential_request_options": {
+    "challenge": "57DrX4RLfj1e2VaWUPNmUeJBjLxT2PSyzsO5IhHyRUU",
+    "timeout": 600000,
+    "rpId": "openai.com",
+    "userVerification": "required"
+  },
+  "mfa_request_id": "6a2d7d8c01748191ad683d5cd37fe828",
+  "issued_at": 1781366156,
+  "signature": "fl998mUtAOB9-ElV7h7mj6WJw9v6yy3toRY_WtQPhwk"
+}

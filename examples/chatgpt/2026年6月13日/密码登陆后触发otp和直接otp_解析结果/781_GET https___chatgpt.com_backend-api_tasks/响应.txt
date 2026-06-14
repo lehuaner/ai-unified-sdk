@@ -1,0 +1,15 @@
+HTTP/2 200
+date: Sat, 13 Jun 2026 15:56:39 GMT
+content-type: application/json
+server: cloudflare
+x-oai-request-id: 1efc08ff-c2af-43b4-ab08-b0d8a9583508
+x-build: 588a349f6a35
+cf-cache-status: DYNAMIC
+strict-transport-security: max-age=31536000; includeSubDomains; preload
+x-content-type-options: nosniff
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=8ziuOLw9LhEMQZNgvINDRlEk9GIgQAmd5EHL4KebgY2r%2B4ZwZ6QfUUekmyFBQrgOAl1SUbyThrdbs%2Fp1OIDxIbHJAiBq7j3MHZB7%2FGw6lhE2ZjjfE7Oq%2FFHtUss9"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.01,"max_age":604800}
+referrer-policy: strict-origin-when-cross-origin
+cross-origin-opener-policy: same-origin-allow-popups
+cf-ray: a0b249586c80d756-NRT
+alt-svc: h3=":443"; ma=86400

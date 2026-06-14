@@ -1,0 +1,181 @@
+{
+  "tasks": [
+    {
+      "user_id": "user-gY6xwfVfZBn9aT7pqNGb9ON7",
+      "task_id": "imagegen_6a2d704ab7e88191a0be5ad041bccda3",
+      "title": "雪山风光与画笔痕迹",
+      "prompt": "",
+      "created_at": "2026-06-13 14:59:22.718637+00:00",
+      "updated_at": "2026-06-13 14:59:46.569561+00:00",
+      "conversation_id": "6a2d7048-7acc-83e8-8b51-6d33820d42cc",
+      "status": "completed",
+      "messages": [],
+      "final_message": null,
+      "original_conversation_id": "6a2d7048-7acc-83e8-8b51-6d33820d42cc",
+      "response_message_id": "aad65a42-9c96-4ff9-8489-83df585508cd",
+      "response_canvas_textdoc_id": null,
+      "original_conversation_user_message_id": "150e4dc4-4981-4f6f-9e60-c82c4bdcf33c",
+      "image_gen_message": {
+        "id": "bfaefa98-7706-41a1-8950-c3fa660c9ce1",
+        "author": {
+          "role": "tool",
+          "name": "t2uay3k.sj1i4kz",
+          "metadata": {}
+        },
+        "create_time": 1781362761.832506,
+        "update_time": null,
+        "content": {
+          "content_type": "multimodal_text",
+          "parts": [
+            {
+              "content_type": "image_asset_pointer",
+              "asset_pointer": "sediment://file_0000000017507209b78262f1ff1e872a",
+              "size_bytes": 3329848,
+              "width": 1369,
+              "height": 1149,
+              "fovea": null,
+              "metadata": {
+                "dalle": {
+                  "gen_id": "cb433ba0-01a8-4690-a4c3-5d332a3706dd",
+                  "prompt": "",
+                  "seed": null,
+                  "parent_gen_id": null,
+                  "edit_op": null,
+                  "serialization_title": "DALL-E generation metadata"
+                },
+                "gizmo": null,
+                "generation": {
+                  "gen_id": "cb433ba0-01a8-4690-a4c3-5d332a3706dd",
+                  "gen_size": "smimage",
+                  "gen_size_v2": "16",
+                  "seed": null,
+                  "parent_gen_id": null,
+                  "height": 1149,
+                  "width": 1369,
+                  "transparent_background": false,
+                  "serialization_title": "Image Generation metadata",
+                  "orientation": "landscape",
+                  "projection": "rectilinear"
+                },
+                "container_pixel_height": 1149,
+                "container_pixel_width": 1369,
+                "emu_omit_glimpse_image": null,
+                "emu_patches_override": null,
+                "lpe_keep_patch_ijhw": null,
+                "lpe_delta_encoding_channel": null,
+                "sanitized": false,
+                "asset_pointer_link": null,
+                "watermarked_asset_pointer": null,
+                "is_no_auth_placeholder": null
+              }
+            }
+          ]
+        },
+        "status": "finished_successfully",
+        "end_turn": null,
+        "weight": 0.0,
+        "metadata": {
+          "image_gen_title": "雪山风光与画笔痕迹",
+          "turn_exchange_id": "b1af8c72-61af-4f0a-8740-b4f296f1da26",
+          "working_turn_id": "b1af8c72-61af-4f0a-8740-b4f296f1da26",
+          "response_message_id": "aad65a42-9c96-4ff9-8489-83df585508cd",
+          "async_task_id": "imagegen_6a2d704ab7e88191a0be5ad041bccda3",
+          "async_task_type": "image_gen",
+          "async_task_title": "雪山风光与画笔痕迹"
+        },
+        "recipient": "all",
+        "channel": null
+      },
+      "interruptions_disabled": null
+    },
+    {
+      "user_id": "user-gY6xwfVfZBn9aT7pqNGb9ON7",
+      "task_id": "imagegen_6a2d70232e5c819199ce68c4ed229cd9",
+      "title": "可爱小猫在温馨房间里",
+      "prompt": "",
+      "created_at": "2026-06-13 14:58:43.181471+00:00",
+      "updated_at": "2026-06-13 14:59:12.760305+00:00",
+      "conversation_id": "6a2d701d-9c60-83e8-ac4d-694c4ca09984",
+      "status": "completed",
+      "messages": [],
+      "final_message": null,
+      "original_conversation_id": "6a2d701d-9c60-83e8-ac4d-694c4ca09984",
+      "response_message_id": "9e68fbdb-a936-4553-ab44-c811f5b45631",
+      "response_canvas_textdoc_id": null,
+      "original_conversation_user_message_id": "230c05c4-1541-4d65-925c-c89bec08fc6c",
+      "image_gen_message": {
+        "id": "1381de3e-b458-48a3-91c9-b9b97ca8bfca",
+        "author": {
+          "role": "tool",
+          "name": "t2uay3k.sj1i4kz",
+          "metadata": {}
+        },
+        "create_time": 1781362720.659106,
+        "update_time": null,
+        "content": {
+          "content_type": "multimodal_text",
+          "parts": [
+            {
+              "content_type": "image_asset_pointer",
+              "asset_pointer": "sediment://file_000000000898720981e30f6a4f583c2c",
+              "size_bytes": 1770704,
+              "width": 1254,
+              "height": 1254,
+              "fovea": null,
+              "metadata": {
+                "dalle": {
+                  "gen_id": "8b184131-f38f-4aed-8c36-a32dc27b0a83",
+                  "prompt": "",
+                  "seed": null,
+                  "parent_gen_id": null,
+                  "edit_op": null,
+                  "serialization_title": "DALL-E generation metadata"
+                },
+                "gizmo": null,
+                "generation": {
+                  "gen_id": "8b184131-f38f-4aed-8c36-a32dc27b0a83",
+                  "gen_size": "smimage",
+                  "gen_size_v2": "16",
+                  "seed": null,
+                  "parent_gen_id": null,
+                  "height": 1254,
+                  "width": 1254,
+                  "transparent_background": false,
+                  "serialization_title": "Image Generation metadata",
+                  "orientation": "square",
+                  "projection": "rectilinear"
+                },
+                "container_pixel_height": 1254,
+                "container_pixel_width": 1254,
+                "emu_omit_glimpse_image": null,
+                "emu_patches_override": null,
+                "lpe_keep_patch_ijhw": null,
+                "lpe_delta_encoding_channel": null,
+                "sanitized": false,
+                "asset_pointer_link": null,
+                "watermarked_asset_pointer": null,
+                "is_no_auth_placeholder": null
+              }
+            }
+          ]
+        },
+        "status": "finished_successfully",
+        "end_turn": null,
+        "weight": 0.0,
+        "metadata": {
+          "image_gen_title": "可爱小猫在温馨房间里",
+          "turn_exchange_id": "5ea7efc4-e532-4a73-bc7d-d6a58c5f7b8a",
+          "working_turn_id": "5ea7efc4-e532-4a73-bc7d-d6a58c5f7b8a",
+          "response_message_id": "9e68fbdb-a936-4553-ab44-c811f5b45631",
+          "async_task_id": "imagegen_6a2d70232e5c819199ce68c4ed229cd9",
+          "async_task_type": "image_gen",
+          "async_task_title": "可爱小猫在温馨房间里"
+        },
+        "recipient": "all",
+        "channel": null
+      },
+      "interruptions_disabled": null
+    }
+  ],
+  "cursor": null
+}

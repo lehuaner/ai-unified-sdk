@@ -1,0 +1,38 @@
+{
+  "continue_url": "https://chatgpt.com/api/auth/callback/openai?code=ac_Sd6kssrVEw7uBwLRZFv7qY9KDqansx1TQ55keshW_9k.i2BkOiQbuZWlQy7Bp_GmILLdn3TqCeXvPp-RshaQ4Z0&scope=openid+email+profile+offline_access+model.request+model.read+organization.read+organization.write&state=qHx352BD3v9zJ8WpW3syTvs5yXNFwSi4_HuwmDEyVr8",
+  "method": "GET",
+  "page": {
+    "type": "external_url",
+    "backstack_behavior": "default",
+    "payload": {
+      "url": "https://chatgpt.com/api/auth/callback/openai?code=ac_Sd6kssrVEw7uBwLRZFv7qY9KDqansx1TQ55keshW_9k.i2BkOiQbuZWlQy7Bp_GmILLdn3TqCeXvPp-RshaQ4Z0&scope=openid+email+profile+offline_access+model.request+model.read+organization.read+organization.write&state=qHx352BD3v9zJ8WpW3syTvs5yXNFwSi4_HuwmDEyVr8"
+    }
+  },
+  "oai-client-auth-session": {
+    "app_name_enum": "chat",
+    "auth_session_logging_id": "3c8fd8bb-eb88-41d8-81fd-860de5d22614",
+    "country_code_hint": "JP",
+    "destination_app_name": "ChatGPT Web",
+    "email": "we6kqcm0iw@lehuan.vip",
+    "email_verification_mode": "passwordless_login",
+    "openai_client_id": "app_X8zY6vW2pQ9tR3dE7nK1jL5gH",
+    "original_screen_hint": "login_or_signup",
+    "passwordless_disabled": false,
+    "passwordless_otp_from_password_redirect": false,
+    "promo": "",
+    "requested_oauth_scopes": [
+      "email",
+      "model.read",
+      "model.request",
+      "offline_access",
+      "openid",
+      "organization.read",
+      "organization.write",
+      "profile"
+    ],
+    "session_id": "authsess_WfEHJTFNjF5IG3TPSYZyhLCN",
+    "signup_source": "",
+    "email_verified": true,
+    "name": "Robert Garcia"
+  }
+}

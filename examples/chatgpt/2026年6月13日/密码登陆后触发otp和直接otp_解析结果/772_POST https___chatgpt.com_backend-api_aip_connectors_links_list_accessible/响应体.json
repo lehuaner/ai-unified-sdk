@@ -1,0 +1,53 @@
+{
+  "links": [
+    {
+      "id": "implicit_link::connector_openai_deep_research",
+      "created_at": "1970-01-01T00:00:00Z",
+      "connector_id": "connector_openai_deep_research",
+      "name": "Deep Research App",
+      "actions": [
+        "export",
+        "get_inline_images",
+        "get_state",
+        "pause",
+        "skip_sleep",
+        "start",
+        "steer",
+        "stop",
+        "subscribe"
+      ],
+      "auth_type": "NONE",
+      "requested_scopes": null,
+      "scopes": [],
+      "oauth_client_id": null,
+      "owners": [],
+      "link_params": null,
+      "labels": {
+        "implicit_link": "true"
+      },
+      "owner_profile": null,
+      "refreshing": null,
+      "auth_status": "ACTIVE",
+      "auth_status_updated_at": "1970-01-01T00:00:00Z",
+      "visibility": "HIDDEN",
+      "disable_auto_invocation": true,
+      "action_param_schemas": null,
+      "connector_status": "ENABLED",
+      "connector_type": "FIRST_PARTY_ECOSYSTEM",
+      "connector_name": "Deep Research App",
+      "connector_description": "The deep research app is a tool that allows you to perform deep research on a given topic and/or to create artifacts like documents, presentations, spreadsheets, etc from that research. After calling this tool, do NOT directly respond to any part of the user's query or mention details like the deep research session id. Instead let the user know that deep research has started working on their query. Deep Research will update the user instead of you. See instructions on specific tools for specifics.",
+      "connector_logo_url": "connectors://connector_openai_deep_research/logo?theme=light",
+      "connector_logo_url_dark": null,
+      "connector_keywords_for_triggering": [
+        "deep research"
+      ],
+      "connector_distribution_channel": "ECOSYSTEM_DIRECTORY",
+      "connector_tier_level": null,
+      "tool_settings": {
+        "personalized": "UNSET"
+      },
+      "approved_context_scopes": null,
+      "apps_privacy_control": null
+    }
+  ]
+}

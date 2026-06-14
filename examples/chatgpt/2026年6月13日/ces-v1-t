@@ -1,0 +1,149 @@
+fetch("https://chatgpt.com/ces/v1/t", {
+  "headers": {
+    "accept": "*/*",
+    "accept-language": "zh-CN,zh;q=0.9,en-US;q=0.8,en;q=0.7,bn-IN;q=0.6,bn;q=0.5,en-GB;q=0.4",
+    "authorization": "Bearer eyJhbGciOiJSUzI1NiIsImtpZCI6IjE5MzQ0ZTY1LWJiYzktNDRkMS1hOWQwLWY5NTdiMDc5YmQwZSIsInR5cCI6IkpXVCJ9.eyJhdWQiOlsiaHR0cHM6Ly9hcGkub3BlbmFpLmNvbS92MSJdLCJjbGllbnRfaWQiOiJhcHBfWDh6WTZ2VzJwUTl0UjNkRTduSzFqTDVnSCIsImV4cCI6MTc4MjA2NDkzNSwiaHR0cHM6Ly9hcGkub3BlbmFpLmNvbS9hdXRoIjp7ImFtciI6WyJwd2QiXSwiY2hhdGdwdF9hY2NvdW50X2lkIjoiOWJhZjU2NDctZTVkMi00NGFlLWJjOTQtNmM5ODdhZWY5YmNkIiwiY2hhdGdwdF9hY2NvdW50X3VzZXJfaWQiOiJ1c2VyLVVCelJ2SG9KTTFMQVVUTVhaQklUNWlyN19fOWJhZjU2NDctZTVkMi00NGFlLWJjOTQtNmM5ODdhZWY5YmNkIiwiY2hhdGdwdF9jb21wdXRlX3Jlc2lkZW5jeSI6Im5vX2NvbnN0cmFpbnQiLCJjaGF0Z3B0X3BsYW5fdHlwZSI6ImZyZWUiLCJjaGF0Z3B0X3VzZXJfaWQiOiJ1c2VyLVVCelJ2SG9KTTFMQVVUTVhaQklUNWlyNyIsInVzZXJfaWQiOiJ1c2VyLVVCelJ2SG9KTTFMQVVUTVhaQklUNWlyNyJ9LCJodHRwczovL2FwaS5vcGVuYWkuY29tL3Byb2ZpbGUiOnsiZW1haWwiOiIyNDIzNTgzNTEyQHFxLmNvbSIsImVtYWlsX3ZlcmlmaWVkIjp0cnVlfSwiaWF0IjoxNzgxMjAwOTM0LCJpc3MiOiJodHRwczovL2F1dGgub3BlbmFpLmNvbSIsImp0aSI6IjNkOWNkYTE5LTQ2OTItNGViNS1hNjk2LWYxMTdmZGZjYTRhNyIsIm5iZiI6MTc4MTIwMDkzNCwicHdkX2F1dGhfdGltZSI6MTc4MTIwMDkzMzYzNSwic2NwIjpbIm9wZW5pZCIsImVtYWlsIiwicHJvZmlsZSIsIm9mZmxpbmVfYWNjZXNzIiwibW9kZWwucmVxdWVzdCIsIm1vZGVsLnJlYWQiLCJvcmdhbml6YXRpb24ucmVhZCIsIm9yZ2FuaXphdGlvbi53cml0ZSJdLCJzZXNzaW9uX2lkIjoiYXV0aHNlc3NfZGI1cUpYMW9oVVRnRERDN0l4QTFVdFVPIiwic2wiOnRydWUsInN1YiI6ImF1dGgwfDYzYTZlNmZhMWE0ZGU0NDA2NjM2Y2I3NyJ9.huf99zStAnAe3_Vf046-aM3-9Y9r2YKUggyS2hOnlwA732Iol9cGWXv4HaZCWqnpC__vbb0F3vSpWYD0goXOC_92DBfuO9xSuKchfajDsV9WxKLiv4xfiYEPM7-BEwlP88TMgubje8CAcgJQjvnHzI4uMPpVpQEx3wsd5K7hl2Tudk7liNylSZz9xHeCACOj823brtFsPqRYumNMpvTQ8zdamrQN5E1G1O_yek5YyRlLq2tRaevJjRWg4qc26exbV6Bf05xTRdmSwCIr_GNdmhgWLrMMm3pNcXtDSySsA0CJuDQCfkjigyvVEFo3Sb_6OU9jF0O7_ds03fQe10SY9GgXF-ZEcgDDBIM1_VnP2j99ExODeSIJJzpIzc5_RfNPqVomH9lXrNkjBxO94XSoNU74Vw1yLcbyI8aZ7KcwhlOlX_6rFMLiOHBPHQZZmK04ypEoPXNFG6fu7LasmAaFnauZhwkD7fh5ipyxqSyMsyT4u_qXgMruVoHe6sg-7QRVchyQWFLSZGwQntfmiIVKhUdRXJdyt7lvSg5eo3htdVfA4O1Q0OpvDOoLcnmRTOCofnxll61mVyfqYSXwiiVrRGv9hzOzDuRTVE8SSjU1bwuOkhSMM-w3b0MinSz7ZQSV9NvQSwi0x4tLvzQhaMoxn1DvUuE99VIXNfrZBMOTDHM",
+    "content-type": "text/plain",
+    "oai-client-build-number": "7436895",
+    "oai-client-version": "prod-5e453451adb2de3afe642039d5230eb40e1f57b9",
+    "oai-device-id": "53338f8e-3d4b-456b-b74e-fcec8e1e97ce",
+    "oai-language": "zh-CN",
+    "oai-session-id": "27e58592-4bb3-4ff3-b4c0-36d73bd845ee",
+    "priority": "u=1, i",
+    "sec-ch-ua": "\"Microsoft Edge\";v=\"149\", \"Chromium\";v=\"149\", \"Not)A;Brand\";v=\"24\"",
+    "sec-ch-ua-arch": "\"x86\"",
+    "sec-ch-ua-bitness": "\"64\"",
+    "sec-ch-ua-full-version": "\"149.0.4022.62\"",
+    "sec-ch-ua-full-version-list": "\"Microsoft Edge\";v=\"149.0.4022.62\", \"Chromium\";v=\"149.0.7827.103\", \"Not)A;Brand\";v=\"24.0.0.0\"",
+    "sec-ch-ua-mobile": "?0",
+    "sec-ch-ua-model": "\"\"",
+    "sec-ch-ua-platform": "\"Windows\"",
+    "sec-ch-ua-platform-version": "\"19.0.0\"",
+    "sec-fetch-dest": "empty",
+    "sec-fetch-mode": "cors",
+    "sec-fetch-site": "same-origin"
+  },
+  "referrer": "https://chatgpt.com/c/6a2d06a9-8ed4-83ee-a171-65aed7236cbd",
+  "body": "{\"timestamp\":\"2026-06-13T10:42:52.896Z\",\"integrations\":{\"Segment.io\":true},\"event\":\"ChatGPT Convo Stream: Stream Completed\",\"type\":\"track\",\"properties\":{\"conversation_id\":\"6a2d06a9-8ed4-83ee-a171-65aed7236cbd\",\"turn_trace_id\":\"39f6088a-9a39-40a4-a66c-4c8f87b34956\",\"trigger\":\"submit\",\"result\":\"success\",\"time_since_prompt_sent_ms\":\"5678.800000000745\",\"time_to_last_token_ms\":\"3346\",\"stream_update_event_count\":\"20\",\"model_message_update_count\":\"9\",\"time_since_last_event_ms\":\"2744.800000000745\",\"api_open_delay\":\"651\",\"effective_connection_type\":\"4g\",\"rtt_ms\":\"50\",\"downlink_mbps\":\"10\",\"first_token_lat\":\"1764\",\"api_start_delay\":\"60\",\"completion_request_time_to_first_visible_message\":\"1703\",\"bytes_received\":\"14513\",\"stream_encoding\":\"v1\",\"stream_buffering\":\"true\",\"completion_endpoint\":\"/f/conversation\",\"model_slug\":\"auto\",\"last_message_model_slug\":\"gpt-5-5\",\"tools_used\":\"\",\"num_tools_used\":\"0\",\"system_hints\":\"\",\"attachments\":\"{\\\"files\\\":0,\\\"images\\\":0,\\\"total\\\":0}\",\"has_kaur1br5_context_attachments\":\"false\",\"has_kaur1br5_context_image_content\":\"false\",\"is_kaur1br5\":\"false\",\"plan_type\":\"free\",\"temporary_chat\":\"false\",\"server_ste_metadata\":\"{\\\"conduit_prewarmed\\\":true,\\\"plan_type\\\":\\\"free\\\",\\\"plan_type_bucket\\\":\\\"free\\\",\\\"user_agent\\\":\\\"web_desktop\\\",\\\"service\\\":null,\\\"tool_name\\\":null,\\\"tool_invoked\\\":false,\\\"fast_convo\\\":true,\\\"warmup_state\\\":\\\"warm\\\",\\\"is_first_turn\\\":false,\\\"cluster_region\\\":\\\"japanwest\\\",\\\"model_slug\\\":\\\"gpt-5-5\\\",\\\"region\\\":null,\\\"is_multimodal\\\":null,\\\"did_auto_switch_to_reasoning\\\":false,\\\"auto_switcher_race_winner\\\":null,\\\"is_autoswitcher_enabled\\\":false,\\\"is_search\\\":null,\\\"did_prompt_contain_image\\\":false,\\\"search_tool_call_count\\\":null,\\\"search_tool_query_types\\\":null,\\\"message_id\\\":\\\"25c13191-8ff8-4c83-8293-38ac9da9bb4f\\\",\\\"request_id\\\":\\\"0f553b2b-5c28-4c7e-9709-2feea2922cf7\\\",\\\"turn_exchange_id\\\":\\\"c77f36d8-8b22-4fbf-8c7b-77ee9fc85af4\\\",\\\"turn_trace_id\\\":\\\"39f6088a-9a39-40a4-a66c-4c8f87b34956\\\",\\\"a32e6ebcb\\\":1,\\\"resume_with_websockets\\\":true,\\\"low_turn_topic_ttl\\\":false,\\\"streaming_async_status\\\":false,\\\"replace_stream_status\\\":true,\\\"temporal_conversation_turn\\\":false,\\\"pro_mode_turn_topic_streaming\\\":true,\\\"turn_use_case\\\":\\\"text\\\",\\\"turn_mode\\\":\\\"default\\\"}\",\"received_final_assistant_message\":\"true\",\"rendered_final_assistant_message\":\"not_tracked\",\"final_assistant_message_id\":\"1e0accfe-2d6e-41e9-b284-c1da39024c01\",\"final_assistant_content_type\":\"text\",\"final_assistant_text_length\":\"174\",\"message_marker_latencies\":\"{\\\"user_visible_token\\\":{\\\"first_received\\\":1764.3999999985099},\\\"final_channel_token\\\":{\\\"first_received\\\":1764.699999999255},\\\"last_token\\\":{\\\"last_received\\\":3346.5}}\",\"afterRetryCount\":\"0\",\"successfulResumeCount\":\"0\",\"success_method\":\"initial_stream\",\"xlsx_generated\":\"false\",\"pptx_generated\":\"false\",\"origin\":\"chat\",\"app_version\":\"5e453451adb2de3afe642039d5230eb40e1f57b9\"},\"context\":{\"page\":{\"path\":\"/c/6a2d06a9-8ed4-83ee-a171-65aed7236cbd\",\"referrer\":\"\",\"search\":\"/\",\"title\":\"DeepSeek PPT介绍\",\"url\":\"https://chatgpt.com/c/6a2d06a9-8ed4-83ee-a171-65aed7236cbd\",\"hash\":\"\"},\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0\",\"userAgentData\":{\"brands\":[{\"brand\":\"Microsoft Edge\",\"version\":\"149\"},{\"brand\":\"Chromium\",\"version\":\"149\"},{\"brand\":\"Not)A;Brand\",\"version\":\"24\"}],\"mobile\":false,\"platform\":\"Windows\"},\"locale\":\"zh-CN\",\"library\":{\"name\":\"analytics.js\",\"version\":\"npm:next-1.81.1\"},\"campaign\":{},\"timezone\":\"Asia/Shanghai\",\"app_name\":\"chatgpt\",\"app_version\":\"5e453451adb2de3afe642039d5230eb40e1f57b9\",\"browser_locale\":\"zh-CN\",\"device_id\":\"53338f8e-3d4b-456b-b74e-fcec8e1e97ce\",\"auth_status\":\"logged_in\",\"user_traits\":{\"plan_type\":\"free\",\"workspace_id\":null,\"workspace_type\":null,\"is_openai_internal\":false},\"is_business_ip2\":\"true\"},\"messageId\":\"ajs-next-1781347372896-3567aae1-1a60-43cb-a1fe-cb18aac06de1\",\"userId\":\"user-UBzRvHoJM1LAUTMXZBIT5ir7\",\"anonymousId\":\"2ae7ed0a-49c0-46ab-9a4a-46fc8da96118\",\"writeKey\":\"oai\",\"sentAt\":\"2026-06-13T10:42:52.921Z\",\"_metadata\":{\"bundled\":[\"Segment.io\"],\"unbundled\":[],\"bundledIds\":[]}}",
+  "method": "POST",
+  "mode": "cors",
+  "credentials": "include"
+});
+
+response:
+
+{
+    "timestamp": "2026-06-13T10:42:52.896Z",
+    "integrations": {
+        "Segment.io": true
+    },
+    "event": "ChatGPT Convo Stream: Stream Completed",
+    "type": "track",
+    "properties": {
+        "conversation_id": "6a2d06a9-8ed4-83ee-a171-65aed7236cbd",
+        "turn_trace_id": "39f6088a-9a39-40a4-a66c-4c8f87b34956",
+        "trigger": "submit",
+        "result": "success",
+        "time_since_prompt_sent_ms": "5678.800000000745",
+        "time_to_last_token_ms": "3346",
+        "stream_update_event_count": "20",
+        "model_message_update_count": "9",
+        "time_since_last_event_ms": "2744.800000000745",
+        "api_open_delay": "651",
+        "effective_connection_type": "4g",
+        "rtt_ms": "50",
+        "downlink_mbps": "10",
+        "first_token_lat": "1764",
+        "api_start_delay": "60",
+        "completion_request_time_to_first_visible_message": "1703",
+        "bytes_received": "14513",
+        "stream_encoding": "v1",
+        "stream_buffering": "true",
+        "completion_endpoint": "/f/conversation",
+        "model_slug": "auto",
+        "last_message_model_slug": "gpt-5-5",
+        "tools_used": "",
+        "num_tools_used": "0",
+        "system_hints": "",
+        "attachments": "{\"files\":0,\"images\":0,\"total\":0}",
+        "has_kaur1br5_context_attachments": "false",
+        "has_kaur1br5_context_image_content": "false",
+        "is_kaur1br5": "false",
+        "plan_type": "free",
+        "temporary_chat": "false",
+        "server_ste_metadata": "{\"conduit_prewarmed\":true,\"plan_type\":\"free\",\"plan_type_bucket\":\"free\",\"user_agent\":\"web_desktop\",\"service\":null,\"tool_name\":null,\"tool_invoked\":false,\"fast_convo\":true,\"warmup_state\":\"warm\",\"is_first_turn\":false,\"cluster_region\":\"japanwest\",\"model_slug\":\"gpt-5-5\",\"region\":null,\"is_multimodal\":null,\"did_auto_switch_to_reasoning\":false,\"auto_switcher_race_winner\":null,\"is_autoswitcher_enabled\":false,\"is_search\":null,\"did_prompt_contain_image\":false,\"search_tool_call_count\":null,\"search_tool_query_types\":null,\"message_id\":\"25c13191-8ff8-4c83-8293-38ac9da9bb4f\",\"request_id\":\"0f553b2b-5c28-4c7e-9709-2feea2922cf7\",\"turn_exchange_id\":\"c77f36d8-8b22-4fbf-8c7b-77ee9fc85af4\",\"turn_trace_id\":\"39f6088a-9a39-40a4-a66c-4c8f87b34956\",\"a32e6ebcb\":1,\"resume_with_websockets\":true,\"low_turn_topic_ttl\":false,\"streaming_async_status\":false,\"replace_stream_status\":true,\"temporal_conversation_turn\":false,\"pro_mode_turn_topic_streaming\":true,\"turn_use_case\":\"text\",\"turn_mode\":\"default\"}",
+        "received_final_assistant_message": "true",
+        "rendered_final_assistant_message": "not_tracked",
+        "final_assistant_message_id": "1e0accfe-2d6e-41e9-b284-c1da39024c01",
+        "final_assistant_content_type": "text",
+        "final_assistant_text_length": "174",
+        "message_marker_latencies": "{\"user_visible_token\":{\"first_received\":1764.3999999985099},\"final_channel_token\":{\"first_received\":1764.699999999255},\"last_token\":{\"last_received\":3346.5}}",
+        "afterRetryCount": "0",
+        "successfulResumeCount": "0",
+        "success_method": "initial_stream",
+        "xlsx_generated": "false",
+        "pptx_generated": "false",
+        "origin": "chat",
+        "app_version": "5e453451adb2de3afe642039d5230eb40e1f57b9"
+    },
+    "context": {
+        "page": {
+            "path": "/c/6a2d06a9-8ed4-83ee-a171-65aed7236cbd",
+            "referrer": "",
+            "search": "/",
+            "title": "DeepSeek PPT介绍",
+            "url": "https://chatgpt.com/c/6a2d06a9-8ed4-83ee-a171-65aed7236cbd",
+            "hash": ""
+        },
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36 Edg/149.0.0.0",
+        "userAgentData": {
+            "brands": [
+                {
+                    "brand": "Microsoft Edge",
+                    "version": "149"
+                },
+                {
+                    "brand": "Chromium",
+                    "version": "149"
+                },
+                {
+                    "brand": "Not)A;Brand",
+                    "version": "24"
+                }
+            ],
+            "mobile": false,
+            "platform": "Windows"
+        },
+        "locale": "zh-CN",
+        "library": {
+            "name": "analytics.js",
+            "version": "npm:next-1.81.1"
+        },
+        "campaign": {},
+        "timezone": "Asia/Shanghai",
+        "app_name": "chatgpt",
+        "app_version": "5e453451adb2de3afe642039d5230eb40e1f57b9",
+        "browser_locale": "zh-CN",
+        "device_id": "53338f8e-3d4b-456b-b74e-fcec8e1e97ce",
+        "auth_status": "logged_in",
+        "user_traits": {
+            "plan_type": "free",
+            "workspace_id": null,
+            "workspace_type": null,
+            "is_openai_internal": false
+        },
+        "is_business_ip2": "true"
+    },
+    "messageId": "ajs-next-1781347372896-3567aae1-1a60-43cb-a1fe-cb18aac06de1",
+    "userId": "user-UBzRvHoJM1LAUTMXZBIT5ir7",
+    "anonymousId": "2ae7ed0a-49c0-46ab-9a4a-46fc8da96118",
+    "writeKey": "oai",
+    "sentAt": "2026-06-13T10:42:52.921Z",
+    "_metadata": {
+        "bundled": [
+            "Segment.io"
+        ],
+        "unbundled": [],
+        "bundledIds": []
+    }
+}

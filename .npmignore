@@ -1,0 +1,7 @@
+src/
+test/
+docs/
+*.tsbuildinfo
+.gitignore
+.npmignore
+CHANGELOG.md

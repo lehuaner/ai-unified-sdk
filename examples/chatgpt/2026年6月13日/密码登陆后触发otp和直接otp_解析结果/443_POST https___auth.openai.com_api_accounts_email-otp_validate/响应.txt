@@ -1,0 +1,28 @@
+HTTP/2 200
+date: Sat, 13 Jun 2026 15:55:40 GMT
+content-type: application/json
+server: cloudflare
+openai-version: 2020-10-01
+x-request-id: 864f8498-0d04-4068-8611-84030d8e8c21
+openai-processing-ms: 1319
+access-control-allow-origin: *
+set-cookie: auth_provider=; path=/; Domain=auth.openai.com; expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; samesite=lax; secure; httponly
+set-cookie: login_session=; path=/; Domain=auth.openai.com; expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; samesite=lax; secure; httponly
+set-cookie: hydra_redirect=eyJvYWktbG9naW4tY3NyZl9kZXZfMzc3MjI5MTQ0NSI6Ik1UYzRNVE0yTmpBNU1IeHBObEpVUjFkcGFtMVZSbEpDTVVSNU5FOU1SbHBxUm1vd1MzUk1SblZJY25sdFFWZHBZa1JJUWpGWGFGZzJUbGx3WW1NM2FVcG5WRkkzVkd4aFNYQkRMVzlMWHkxcmEzbHlhblF0YkhkR1lXTnhla3BqZW1wbmNGVkRaR0ZSVTNCZmQzcE1OMWRWU2tveVRIbEhNbWhYY1VSNVFVdDRSREYwVTNkbWZCUExhT0ZsWEJnRWJzSi1GZWZWaTkxS2JmcFFiOHJHcUxUQ0hkRUxYVlFwIiwib2FpLXNlc3Npb25fZGV2IjoiTVRjNE1UTTJOakUwTUh4TmRHZHlTRTlzVUhNd05rZG1NM1E1TnpsM1N6SnBaWEI1VG10SE1raEdNVnBhZFUwNVNVTlNTVjlzWlRWWVZFSTVkRXhqUjA1cmFqZDFWblppZUZCaWNrZFNUblV4VjFNMlJIUlRWMDlLWm56RE1ZV3hKZHJQbDk5UWZJNTR6dk81VGdPc3Q5SFEwT0VoLUp6a2dKWVBXUT09Iiwib2FpLWNvbnNlbnQtY3NyZl9kZXZfMzc3MjI5MTQ0NSI6Ik1UYzRNVE0yTmpFME1IeHBUMWhwVVVzNGFrZENXRFpwUWxCT1EwMVJhV04zWjI1NGRWUm5YMEpGY1UxS1VFSm1Ta3AxYjAwdGNGcHFTVjlIZUU5emNFRmxVREJOVldwS09HdG9kVzlDWm1OaWFWcFpaa0pTVTE4MFVUZHVURlJQVm5OTVMxTk1Ta2hXTWs0elpEbHlibFp6V2xsNmNrdDNkMHRpZWtwZmVXNTRibGs1TldsaWZQWDJXVXFvX2hkZ0N6TGo0N2lCUjZqWlhYM0dtTkhVU2dCRVVTNEZjMW1OIn0=.ai19fA.KbRqYsmLJkkVaB93KTrK3VmJvny7bkD30QLc-0iBt6k; path=/; Domain=auth.openai.com; Max-Age=2700; samesite=lax; secure; httponly
+set-cookie: oai-client-auth-session=eyJhcHBfbmFtZV9lbnVtIjoiY2hhdCIsImF1dGhfc2Vzc2lvbl9sb2dnaW5nX2lkIjoiNmEwZjQ4YTktNDk5ZC00OTgyLTk4OTgtY2VjMDdhYzIzZWUyIiwiY291bnRyeV9jb2RlX2hpbnQiOiJKUCIsImRlc3RpbmF0aW9uX2FwcF9uYW1lIjoiQ2hhdEdQVCBXZWIiLCJlbWFpbCI6IndlNmtxY20waXdAbGVodWFuLnZpcCIsImVtYWlsX3ZlcmlmaWNhdGlvbl9tb2RlIjoicGFzc3dvcmRsZXNzX2xvZ2luIiwib3BlbmFpX2NsaWVudF9pZCI6ImFwcF9YOHpZNnZXMnBROXRSM2RFN25LMWpMNWdIIiwib3JpZ2luYWxfc2NyZWVuX2hpbnQiOiJsb2dpbl9vcl9zaWdudXAiLCJwYXNzd29yZGxlc3NfZGlzYWJsZWQiOmZhbHNlLCJwYXNzd29yZGxlc3Nfb3RwX2Zyb21fcGFzc3dvcmRfcmVkaXJlY3QiOmZhbHNlLCJwcm9tbyI6IiIsInJlcXVlc3RlZF9vYXV0aF9zY29wZXMiOlsiZW1haWwiLCJtb2RlbC5yZWFkIiwibW9kZWwucmVxdWVzdCIsIm9mZmxpbmVfYWNjZXNzIiwib3BlbmlkIiwib3JnYW5pemF0aW9uLnJlYWQiLCJvcmdhbml6YXRpb24ud3JpdGUiLCJwcm9maWxlIl0sInNlc3Npb25faWQiOiJhdXRoc2Vzc19RWnR4TG5vdUp0ajk0dHI2aU1hQk5vMUkiLCJzaWdudXBfc291cmNlIjoiIiwiZW1haWxfdmVyaWZpZWQiOnRydWUsIm5hbWUiOiJSb2JlcnQgR2FyY2lhIn0=.ai19fA.shtOd0iqYUuLIS1f36s9QYeNyooOQES6gkYQfZfw61Q; path=/; Domain=auth.openai.com; Max-Age=2700; samesite=lax; secure
+set-cookie: oai-client-auth-info=eyJsYXN0X2xvZ2luX2lkZW50aWZpZXIiOnsidHlwZSI6ImVtYWlsIiwidmFsdWUiOiJ3ZTZrcWNtMGl3QGxlaHVhbi52aXAifSwibGFzdF9sb2dpbl9zdHJhdGVneSI6ImF1dGgwIiwibGFzdF9sb2dpbl9tZXRob2RfYnlfdXNlcl9pZCI6eyJ1c2VyLWdZNnh3ZlZmWkJuOWFUN3BxTkdiOU9ONyI6InBhc3N3b3JkIn19.ai19fA.v2-PhSy5_hLBY7h3KxYAAFnG7DTMCZ3miLG2iCEOCUI; path=/; Domain=auth.openai.com; Max-Age=2592000; samesite=lax; secure
+set-cookie: usc_OnzRnWV4Ktx1aoveDsRBrdgb=eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0eXBlIjoidXMiLCJwcm90b2NvbF92ZXJzaW9uIjoiMSIsImNvb2tpZV9pZCI6Ik9uelJuV1Y0S3R4MWFvdmVEc1JCcmRnYiIsImVuY3J5cHRlZF9hdXRoZW50aWNhdGVkX2RhdGEiOiJ1c19Ya2tqaU1GTDh6MG84cmZ3ZmR5cmNRdGMiLCJjbGllbnRfc2VjcmV0IjoiRWF5WlVveHFqRGEweDNjemtFZ3ZDWG51In0.fPKpcT3eT5rHEEflYPK6U4WQfrhHivJiE0ZQuAS4DPq3GTdRBjMpFRIq520gEJDgasvmej7Jv8sTk3h-SD6NLA; path=/; Domain=openai.com; Max-Age=34560000; samesite=lax; httponly; secure
+set-cookie: unified_session_manifest=eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJuYW1lcyI6WyJ1c2NfT256Um5XVjRLdHgxYW92ZURzUkJyZGdiIl19.pTtpDFl2PkeRCu7TnNYy4idAX4yfaVsR6AwXPtUqONe9z4twbKg1ZBKdBYTYxNbw3CMRrKhGSeBblYdcWDyRDg; path=/; Domain=openai.com; Max-Age=34560000; samesite=lax; httponly; secure
+set-cookie: unified_session_manifest=; path=/; Domain=auth.openai.com; expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; samesite=lax; httponly; secure
+set-cookie: usc_OnzRnWV4Ktx1aoveDsRBrdgb=; path=/; Domain=auth.openai.com; expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; samesite=lax; httponly; secure
+set-cookie: auth-session-minimized=; path=/; Domain=auth.openai.com; expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; samesite=lax; secure; httponly
+set-cookie: auth-session-minimized-client-checksum=; path=/; Domain=auth.openai.com; expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; samesite=lax; secure
+x-openai-proxy-wasm: v0.1
+timing-allow-origin: *
+cf-cache-status: DYNAMIC
+strict-transport-security: max-age=31536000; includeSubDomains; preload
+x-content-type-options: nosniff
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=Ssis5U7soATJdK%2BBLnKOdLQ%2BAbRz4Q1UAJvKkA3OgY53FmpS4qL%2FAaiwv3Zs9MkosCJr%2FAVdxuBmhipTquMhUZej1%2FGbEnv%2F9HFp7nrFlx8bMPZr9mD%2BRiz4NG5%2Bvdj9zQ%3D%3D"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.1,"max_age":604800}
+cf-ray: a0b247e09cbaa72a-NRT
+alt-svc: h3=":443"; ma=86400

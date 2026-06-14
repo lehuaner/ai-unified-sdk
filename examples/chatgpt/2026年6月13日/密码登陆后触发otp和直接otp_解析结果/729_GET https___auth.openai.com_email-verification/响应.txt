@@ -1,0 +1,21 @@
+HTTP/2 200
+date: Sat, 13 Jun 2026 15:56:07 GMT
+content-type: text/html; charset=utf-8
+x-powered-by: Express
+nel: {"report_to":"cf-nel","success_fraction":0.1,"max_age":604800}
+x-request-id: 30288abc-c707-4218-a377-e678e857ee6b
+cache-control: no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0
+content-security-policy: default-src 'self'; script-src 'report-sample' 'nonce-lxapj+61gpCw+4FjkLmmOQ==' 'strict-dynamic' 'wasm-unsafe-eval' https://openaiapi-site.azureedge.net https://auth-cdn.oaistatic.com; style-src 'report-sample' 'self' 'unsafe-inline' https://openaiapi-site.azureedge.net https://auth-cdn.oaistatic.com; img-src 'self' https: data:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; connect-src 'self' blob: https://api.openai.com https://api.openai.org http://localhost:3000 https://browser-intake-datadoghq.com https://api.statsig.com https://api.oaistatsig.com https://featuregates.org https://statsigapi.net https://events.statsigapi.net https://api.statsigcdn.com https://statsigcdn.openai.com https://featureassets.org https://assetsconfigcdn.org https://prodregistryv2.org https://cloudflare-dns.com https://beyondwickedmapping.org https://accounts.openai.com https://auth-cdn.oaistatic.com https://chatgpt.com https://sentinel.openai.com https://client-events.apps.openai.com https://ab.chatgpt.com; font-src 'self' data: https://openaiapi-site.azureedge.net https://auth-cdn.oaistatic.com https://cdn.openai.com/; child-src 'self' https://inquiry.withpersona.com https://chatgpt.com https://integrity.openai.com https://sentinel.openai.com https://auth-cdn.oaistatic.com; manifest-src 'self' https://openaiapi-site.azureedge.net https://auth-cdn.oaistatic.com; media-src 'self' https://cdn.openai.com/ https://auth-cdn.oaistatic.com; form-action 'self'; worker-src 'self' https://inquiry.withpersona.com https://chatgpt.com https://integrity.openai.com https://sentinel.openai.com blob: https://auth-cdn.oaistatic.com ; report-uri https://browser-intake-datadoghq.com/api/v2/logs?dd-api-key=pub87c677d9c9bf34b387f60a689c1990a6&dd-evp-origin=content-security-policy&ddsource=csp-report&ddtags=env%3Aproduction%2Cservice%3Alogin-web%2Cversion%3Ab368f6a4b461e53f5b907bbc650634424dd56d11; report-to csp-endpoint
+reporting-endpoints: csp-endpoint="https://browser-intake-datadoghq.com/api/v2/logs?dd-api-key=pub87c677d9c9bf34b387f60a689c1990a6&dd-evp-origin=content-security-policy&ddsource=csp-report&ddtags=env%3Aproduction%2Cservice%3Alogin-web%2Cversion%3Ab368f6a4b461e53f5b907bbc650634424dd56d11"
+x-robots-tag: none
+x-openai-proxy-wasm: v0.1
+server: cloudflare
+timing-allow-origin: *
+cf-cache-status: DYNAMIC
+strict-transport-security: max-age=31536000; includeSubDomains; preload
+x-content-type-options: nosniff
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=OsSKxZLM6S0ZKCZqiI%2B2L67cNeYsihEz6jBTxFjzuWXO1iwyhKiifUmL3QB32Md80dvRsUPEXmCPfVg%2BNCclWm7FtPvlbVQGzEGKlAK6B%2FPsOK%2FuQRY7m54CmH2mGuYNlw%3D%3D"}]}
+set-cookie: oai-did=0734f623-8b01-4670-a205-ecf091ba5fba; Max-Age=31536000; Domain=openai.com; Path=/; Expires=Sun, 13 Jun 2027 15:56:07 GMT; SameSite=Lax
+set-cookie: __cflb=0H28w2ZepuU3KZxNdeQ1aFPy7qqzg8Ygcvq8rqbzS4M; HttpOnly; SameSite=None; Secure; Path=/; Expires=Sat, 13 Jun 2026 16:26:07 GMT
+cf-ray: a0b248944e3ca72a-NRT
+alt-svc: h3=":443"; ma=86400

@@ -1,0 +1,78 @@
+{
+  "entities": {
+    "access_sources": {},
+    "sync_sources": {}
+  },
+  "modes": {
+    "drLegacy": {
+      "capabilities": {
+        "web_search": "implicit",
+        "cloud_browser": "unavailable",
+        "sync_connectors": "unavailable",
+        "connect_more": "visible"
+      },
+      "access_source_refs": [],
+      "sync_source_refs": []
+    },
+    "draDefault": {
+      "capabilities": {
+        "web_search": "implicit",
+        "cloud_browser": "unavailable",
+        "sync_connectors": "unavailable",
+        "connect_more": "visible"
+      },
+      "access_source_refs": [],
+      "sync_source_refs": []
+    },
+    "draHealthConversation": {
+      "capabilities": {
+        "web_search": "implicit",
+        "cloud_browser": "unavailable",
+        "sync_connectors": "unavailable",
+        "connect_more": "hidden"
+      },
+      "access_source_refs": [],
+      "sync_source_refs": []
+    },
+    "slurm": {
+      "capabilities": {
+        "web_search": "unavailable",
+        "cloud_browser": "unavailable",
+        "sync_connectors": "unavailable",
+        "connect_more": "visible"
+      },
+      "access_source_refs": [],
+      "sync_source_refs": []
+    },
+    "apiTool": {
+      "capabilities": {
+        "web_search": "unavailable",
+        "cloud_browser": "unavailable",
+        "sync_connectors": "unavailable",
+        "connect_more": "visible"
+      },
+      "access_source_refs": [],
+      "sync_source_refs": []
+    },
+    "odyssey": {
+      "capabilities": {
+        "web_search": "unavailable",
+        "cloud_browser": "toggle",
+        "sync_connectors": "unavailable",
+        "connect_more": "visible"
+      },
+      "access_source_refs": [],
+      "sync_source_refs": []
+    },
+    "glaux": {
+      "capabilities": {
+        "web_search": "unavailable",
+        "cloud_browser": "unavailable",
+        "sync_connectors": "rows",
+        "connect_more": "visible"
+      },
+      "access_source_refs": [],
+      "sync_source_refs": []
+    }
+  }
+}
