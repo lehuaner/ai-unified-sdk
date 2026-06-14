@@ -1,0 +1,105 @@
+HTTP/1.1 200 Connection established
+
+Encrypted HTTPS traffic flows through this CONNECT tunnel. HTTPS Decryption is enabled in Fiddler, so decrypted sessions running in this tunnel will be shown in the Web Sessions list.
+
+Secure Protocol: TLS 1.3
+Cipher Suite: TLS_AES_256_GCM_SHA384
+
+== Server Certificate ==========
+[Version]
+  V3
+
+[Subject]
+  CN=accounts.google.com
+  Simple Name: accounts.google.com
+  DNS Name: accounts.google.com
+
+[Issuer]
+  CN=WE2, O=Google Trust Services, C=US
+  Simple Name: WE2
+  DNS Name: WE2
+
+[Serial Number]
+  00E831F2909C98E0180A9DA6B6760EFACB
+
+[Not Before]
+  2026/5/25 16:39:18
+
+[Not After]
+  2026/8/17 16:39:17
+
+[Thumbprint]
+  39347F14E88260428ABAF8114C52512B300E9A8A
+
+[Signature Algorithm]
+  sha256ECDSA(1.2.840.10045.4.3.2)
+
+[Public Key]
+  Algorithm: ECC
+  Length: 
+  Key Blob: 04 b1 34 7e 3c 52 37 90 c0 12 78 90 a3 d3 4d e0 69 57 35 e2 58 53 d6 89 93 d2 6b df a2 d0 7c a3 d4 4a 79 20 3f 00 4c 07 c4 f4 a7 c6 03 48 a4 2e 63 76 a3 46 29 d0 58 fd 5a 99 6f 2a df ba 77 d5 cb
+  Parameters: 06 08 2a 86 48 ce 3d 03 01 07
+
+[Extensions]
+* 密钥用法(2.5.29.15):
+  Digital Signature (80)
+
+* 增强型密钥用法(2.5.29.37):
+  服务器身份验证 (1.3.6.1.5.5.7.3.1)
+
+* 基本约束(2.5.29.19):
+  Subject Type=End Entity
+Path Length Constraint=None
+
+* 使用者密钥标识符(2.5.29.14):
+  f7c7e7d219789451908378f9dbebe63b4601357e
+
+* 授权密钥标识符(2.5.29.35):
+  KeyID=75bec477ae89f644377dcfb1681f1d1aebdc3459
+
+* 授权信息访问(1.3.6.1.5.5.7.1.1):
+  [1]Authority Info Access
+     Access Method=联机证书状态协议 (1.3.6.1.5.5.7.48.1)
+     Alternative Name:
+          URL=http://o.pki.goog/we2
+[2]Authority Info Access
+     Access Method=证书颁发机构颁发者 (1.3.6.1.5.5.7.48.2)
+     Alternative Name:
+          URL=http://i.pki.goog/we2.crt
+
+* 使用者可选名称(2.5.29.17):
+  DNS Name=accounts.google.com
+DNS Name=*.partner.android.com
+DNS Name=mtls.accounts.google.com
+
+* 证书策略(2.5.29.32):
+  [1]Certificate Policy:
+     Policy Identifier=2.23.140.1.2.1
+
+* CRL 分发点(2.5.29.31):
+  [1]CRL Distribution Point
+     Distribution Point Name:
+          Full Name:
+               URL=http://c.pki.goog/we2/xuzt3PU9F_w.crl
+
+* SCT 列表(1.3.6.1.4.1.11129.2.4.2):
+  v1
+d76d7d10d1a7f577c2c7e95fd700bff982c9335a65e1d0b3017317c0c8c56977
+‎2026‎年‎5‎月‎25‎日 17:39:19
+SHA256
+ECDSA
+304502201195d9b2df87fb4a9af4f4f3484cfe996714c3616b077fdb111236f5abcc725b022100f55471de89079234b4e1e7e765d2197c49020d50f2300c6e2aae2de99b182572
+
+v1
+af67883b57b04edd8fa6d97ef62ea8eb810ac77160f0245e55d60c2fe785873a
+‎2026‎年‎5‎月‎25‎日 17:39:20
+SHA256
+ECDSA
+304602210095d5356965cade6ff15329b2753d5861de5dad9d4ebe3f9ba26806b86f696b5d022100eb3f2125df8de35ae7933eebb04a0402853dbb69de4a61ab82b1477546477493
+
+
+[SubjectAltNames]
+DNS Name=accounts.google.com
+DNS Name=*.partner.android.com
+DNS Name=mtls.accounts.google.com
+

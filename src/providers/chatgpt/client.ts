@@ -71,9 +71,22 @@ export class ChatGPTProvider extends BaseProvider {
     this.textToFile = new TextToFileImpl(this.api)
     this.conversation = new ConversationImpl(this.api)
 
-    this.register = new ChatGPTRegister({ proxy: config.proxy })
-    this.oauthLogin = new ChatGPTOAuthLogin()
-    this.tokenRefresh = new ChatGPTTokenRefresh()
+    this.register = new ChatGPTRegister({
+      proxy: config.proxy,
+      logHandler: config.logHandler,
+      logLevel: config.logLevel,
+      environment: config.environment,
+    })
+    this.oauthLogin = new ChatGPTOAuthLogin({
+      logHandler: config.logHandler,
+      logLevel: config.logLevel,
+      environment: config.environment,
+    })
+    this.tokenRefresh = new ChatGPTTokenRefresh({
+      logHandler: config.logHandler,
+      logLevel: config.logLevel,
+      environment: config.environment,
+    })
   }
 
   /** 健康检查 */

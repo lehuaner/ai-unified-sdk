@@ -1,0 +1,15 @@
+HTTP/2 200
+server: nginx
+content-type: application/json
+vary: Accept-Encoding
+vary: Origin
+vary: Access-Control-Request-Method
+vary: Access-Control-Request-Headers
+access-control-allow-origin: https://www.runninghub.cn
+access-control-expose-headers: *
+access-control-allow-credentials: true
+x-frame-options: SAMEORIGIN
+age: 0
+date: Sun, 14 Jun 2026 05:52:57 GMT
+eo-log-uuid: 8293630406089692631
+eo-cache-status: MISS

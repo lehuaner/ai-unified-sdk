@@ -1,0 +1,18 @@
+HTTP/2 200
+last-modified: Fri, 29 Aug 2025 02:24:11 GMT
+etag: "4bd-pkoy0BOw6ke84C2pp7+tcf/XVGQ"
+server: nginx
+content-type: text/javascript; charset=utf-8
+vary: Accept-Encoding
+access-control-allow-origin: *
+access-control-allow-credentials: true
+access-control-allow-methods: GET,POST,OPTIONS,PUT
+access-control-allow-headers: *
+x-frame-options: SAMEORIGIN
+cache-control: public, immutable, max-age=31536000
+age: 24255757
+content-length: 946
+accept-ranges: bytes
+date: Sun, 14 Jun 2026 05:50:47 GMT
+eo-log-uuid: 4574415688804797590
+eo-cache-status: HIT

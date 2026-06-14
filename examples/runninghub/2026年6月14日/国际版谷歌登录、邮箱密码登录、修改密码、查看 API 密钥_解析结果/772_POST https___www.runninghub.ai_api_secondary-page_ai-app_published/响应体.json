@@ -1,0 +1,342 @@
+{
+  "code": 0,
+  "msg": "success",
+  "errorMessages": null,
+  "data": {
+    "pageType": "SECONDARY_AI_APP",
+    "platform": "WEB",
+    "siteCode": "AI",
+    "language": "zh_CN",
+    "versionId": "1156",
+    "versionNo": 47,
+    "versionStatus": "PUBLISHED",
+    "pageForm": {
+      "pc": {
+        "banner": {
+          "imageUrl": "https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/22820eb19d5010de41dbf6856e984340/2026-05-08/1affe2fa5a1cb1aec442f2c5dca17ba0.jpg",
+          "jumpEnabled": "yes",
+          "buttonText": "立即尝试",
+          "buttonTextEn": "Try Now",
+          "jumpUrl": "https://www.runninghub.ai/ai-detail/2037066655557226498"
+        },
+        "banners": [
+          {
+            "imageUrl": "https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/22820eb19d5010de41dbf6856e984340/2026-06-04/8bccabc14cce1abd13f7b57dd81c2c5a.webp",
+            "jumpEnabled": "yes",
+            "buttonText": "",
+            "buttonTextEn": "",
+            "jumpUrl": "https://www.runninghub.ai/ai-detail/2037365179167543298"
+          }
+        ],
+        "autoplayInterval": 5000,
+        "bigCard": {
+          "imageUrl": "https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/22820eb19d5010de41dbf6856e984340/2026-06-04/30efc526a83a91167dff1a70da6ad168.webp",
+          "jumpUrl": "https://www.runninghub.ai/ai-detail/2037048798156951553"
+        },
+        "squareCards": [
+          {
+            "imageUrl": "https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/22820eb19d5010de41dbf6856e984340/2026-05-07/71dc63982aebf09af95ba2f9f71a1893.jpg",
+            "jumpUrl": "https://www.runninghub.ai/ai-detail/1985998030614736898",
+            "sort": 1
+          },
+          {
+            "imageUrl": "https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/22820eb19d5010de41dbf6856e984340/2026-05-07/3927e1ff2fff2f6446169c51e97e64c0.mp4",
+            "jumpUrl": "https://www.runninghub.ai/ai-detail/2031016553440878594",
+            "sort": 2
+          },
+          {
+            "imageUrl": "https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/22820eb19d5010de41dbf6856e984340/2026-05-07/7c4dd54e077cf19fc8b4786e90de319a.png",
+            "jumpUrl": "https://www.runninghub.ai/ai-detail/2012848202482978818",
+            "sort": 3
+          },
+          {
+            "imageUrl": "https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/22820eb19d5010de41dbf6856e984340/2026-05-07/ad9b442a11695963ad246c96064f2aec.png",
+            "jumpUrl": "https://www.runninghub.ai/ai-detail/1964753754237095937",
+            "sort": 4
+          }
+        ],
+        "rectCards": [
+          {
+            "imageUrl": "https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/22820eb19d5010de41dbf6856e984340/2026-05-07/be6e1237cc14996af632cd34e27b4577.png",
+            "jumpUrl": "https://www.runninghub.ai/ai-detail/2035653343107883009",
+            "sort": 1
+          },
+          {
+            "imageUrl": "https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/22820eb19d5010de41dbf6856e984340/2026-05-13/a0f511c062a835cc914c8a5cdcefe040.png",
+            "jumpUrl": "https://www.runninghub.ai/ai-detail/2013570680079523842",
+            "sort": 2
+          }
+        ],
+        "recommendGroups": [
+          {
+            "id": 1,
+            "title": "",
+            "titleCn": "",
+            "subTitle": "",
+            "description": "",
+            "iconUrl": "",
+            "sort": 1,
+            "enabled": true,
+            "slots": [
+              {
+                "imageUrl": "https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/431c8b65e23401f0645b6af625430999/2026-06-03/7fcc562c2c4730fd8b0f9636a92fc5ae.mp4",
+                "jumpUrl": "https://www.runninghub.ai/ai-detail/2061787954460323842",
+                "title": "Almighty Video X Image-to-Video Official Stable Version v1.5",
+                "author": "Little Wrangler",
+                "collectCount": 1,
+                "likeCount": 1,
+                "playCount": 12,
+                "configTitle": "全能视频X-v1.5-图生视频-官方稳定版",
+                "configTitleEn": "Grok Imagin Video-v1.5- Image-to-Video Official Stable Version"
+              },
+              {
+                "imageUrl": "https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/22820eb19d5010de41dbf6856e984340/2026-05-29/dd3fad9037cc68c519a6b0ae2600a57b.jpg",
+                "jumpUrl": "https://www.runninghub.ai/ai-detail/2027211316242423809",
+                "title": "All-in-one Image 2.0",
+                "author": "Little Wrangler",
+                "collectCount": 1939,
+                "likeCount": 458,
+                "playCount": 261404,
+                "configTitle": "",
+                "configTitleEn": ""
+              },
+              {
+                "imageUrl": "https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/22820eb19d5010de41dbf6856e984340/2026-06-11/4a5d5f7f17a2380b3ebb3132c55a2286.jpeg",
+                "jumpUrl": "https://www.runninghub.ai/ai-detail/2064315574909497346",
+                "title": "Modify video environment and weather! Bernini prompt P video! Ai Orange Creek",
+                "author": "艾橘溪",
+                "collectCount": 2,
+                "likeCount": 0,
+                "playCount": 19,
+                "configTitle": "",
+                "configTitleEn": ""
+              },
+              {
+                "imageUrl": "https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/8eed36271f26fa9d6ed8c9e4a90ccaed/2025-10-28/da3ef84a01c04571131c9d2362330c95.png",
+                "jumpUrl": "https://www.runninghub.ai/ai-detail/1983009649588875265",
+                "title": "Character model generation",
+                "author": "魅力创意",
+                "collectCount": 792,
+                "likeCount": 183,
+                "playCount": 18131,
+                "configTitle": "",
+                "configTitleEn": ""
+              },
+              {
+                "imageUrl": "https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/71ea1a54c47729a6246e83fcdff2f139/2025-11-21/5f5449d6ac5c774de87b70a7491caa3d.gif",
+                "jumpUrl": "https://www.runninghub.ai/ai-detail/1991685224960573441",
+                "title": "Character replacement Image editing V3 Ashuo",
+                "author": "阿硕讲ai",
+                "collectCount": 1011,
+                "likeCount": 275,
+                "playCount": 75550,
+                "configTitle": "",
+                "configTitleEn": ""
+              },
+              {
+                "imageUrl": "https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/45bf1906424d539b13ea594ed6d5b7d5/0c689a4934eb4227b0ee06c47196fb8f.webp",
+                "jumpUrl": "https://www.runninghub.ai/ai-detail/1965684535247650818",
+                "title": "IndexTTS2 ",
+                "author": "天青青c",
+                "collectCount": 873,
+                "likeCount": 190,
+                "playCount": 60096,
+                "configTitle": "",
+                "configTitleEn": ""
+              },
+              {
+                "imageUrl": "https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/8ec74153b07d45eb5c1df30f268c52ed/2025-11-26/e46638ebc1fd365a4bff553fae64eda2.png",
+                "jumpUrl": "https://www.runninghub.ai/ai-detail/1993329676842106882",
+                "title": "Qwen Text-to-Image Realistic 3D Fashion Style",
+                "author": "Aquila",
+                "collectCount": 271,
+                "likeCount": 68,
+                "playCount": 5842,
+                "configTitle": "",
+                "configTitleEn": ""
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "title": "短剧工具",
+            "titleCn": "短剧工具",
+            "subTitle": "",
+            "description": "",
+            "iconUrl": "",
+            "sort": 2,
+            "enabled": true,
+            "slots": [
+              {
+                "imageUrl": "https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/22820eb19d5010de41dbf6856e984340/2026-05-25/2376cb54defc87e70d63343435ec9a15.png",
+                "jumpUrl": "https://www.runninghub.ai/ai-detail/2003681895185563650",
+                "title": "Z imageZIB SeedVR2.5.1 Hyper-realistic AI short drama makeup photo text-to-image",
+                "author": "迎风",
+                "collectCount": 190,
+                "likeCount": 40,
+                "playCount": 5105,
+                "configTitle": "",
+                "configTitleEn": ""
+              },
+              {
+                "imageUrl": "https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/22820eb19d5010de41dbf6856e984340/2026-05-25/bf7955e1322482d555ec9816512c7fd5.png",
+                "jumpUrl": "https://www.runninghub.ai/ai-detail/2013835413944803329",
+                "title": "01 AI Comic Script Automatic Generation Prompt (Character, Storyboard, Video)",
+                "author": "AI小陈",
+                "collectCount": 174,
+                "likeCount": 39,
+                "playCount": 1759,
+                "configTitle": "",
+                "configTitleEn": ""
+              },
+              {
+                "imageUrl": "https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/22820eb19d5010de41dbf6856e984340/2026-05-25/b38d9a7958115cb64b6c2036ea651ae5.png",
+                "jumpUrl": "https://www.runninghub.ai/ai-detail/2005959329352216578",
+                "title": "02 AI Comic Batch Asset Creation: Character Design, Scene Design Drawings, Prop Design (supports up to 10 pieces at a time)",
+                "author": "AI小陈",
+                "collectCount": 1224,
+                "likeCount": 316,
+                "playCount": 18649,
+                "configTitle": "",
+                "configTitleEn": ""
+              },
+              {
+                "imageUrl": "https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/22820eb19d5010de41dbf6856e984340/2026-05-26/1ca7038bb087e08334212f1ed1d62747.jpg",
+                "jumpUrl": "https://www.runninghub.ai/ai-detail/2012065350921228290",
+                "title": "03 AI comic storyboard batch generation",
+                "author": "AI小陈",
+                "collectCount": 160,
+                "likeCount": 48,
+                "playCount": 1602,
+                "configTitle": "",
+                "configTitleEn": ""
+              },
+              {
+                "imageUrl": "https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/377e6f4bb50eba7e37a3f9be34e8b2ae/2026-03-03/b5187aaf3efb7f214048741b2bf6cdf3.mp4",
+                "jumpUrl": "https://www.runninghub.ai/ai-detail/2028846733316333570",
+                "title": "Short drama production full process (multi-shot storyboard, image-to-video)",
+                "author": "傲雪AIGC",
+                "collectCount": 26,
+                "likeCount": 9,
+                "playCount": 93,
+                "configTitle": "",
+                "configTitleEn": ""
+              },
+              {
+                "imageUrl": "https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/22820eb19d5010de41dbf6856e984340/2026-05-14/8455b16c7ad20b721e39c2f0dd211ffd.png",
+                "jumpUrl": "https://www.runninghub.ai/ai-detail/2052744677727715329",
+                "title": "【Best Partners in Short Drama】Supported Scenarios | Roles",
+                "author": "Work-Fisher",
+                "collectCount": 35,
+                "likeCount": 8,
+                "playCount": 283,
+                "configTitle": "",
+                "configTitleEn": ""
+              },
+              {
+                "imageUrl": "https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/22820eb19d5010de41dbf6856e984340/2026-05-14/97732b6bf0ceb80980d97f5a065066b2.webp",
+                "jumpUrl": "https://www.runninghub.ai/ai-detail/2027544162089832450",
+                "title": "【Character Profile】Universal Image 2.0 (Suitable for Comics and Short Films)",
+                "author": "晨曦之光",
+                "collectCount": 676,
+                "likeCount": 162,
+                "playCount": 5191,
+                "configTitle": "",
+                "configTitleEn": ""
+              }
+            ]
+          },
+          {
+            "id": 4,
+            "title": "创意玩法",
+            "titleCn": "创意玩法",
+            "subTitle": "",
+            "description": "",
+            "iconUrl": "",
+            "sort": 3,
+            "enabled": true,
+            "slots": [
+              {
+                "imageUrl": "https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/26f700b271af00bf29b3aa2525401666/d0e54d85f60e4f6d85862aa7aceffb24.webp",
+                "jumpUrl": "https://www.runninghub.ai/ai-detail/1965719821155500034",
+                "title": "Haute couture version HD restoration [Remove AI feel and add details]",
+                "author": "PAISHU",
+                "collectCount": 2698,
+                "likeCount": 515,
+                "playCount": 68639,
+                "configTitle": "",
+                "configTitleEn": ""
+              },
+              {
+                "imageUrl": "https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/22820eb19d5010de41dbf6856e984340/2026-05-22/44cff3ba00c3a23004684f290cfea135.jpg",
+                "jumpUrl": "https://www.runninghub.ai/ai-detail/1889155568379092993",
+                "title": "Rapid face swap (strongest light and shadow adaptation)",
+                "author": "昊纯",
+                "collectCount": 119,
+                "likeCount": 19,
+                "playCount": 32174,
+                "configTitle": "",
+                "configTitleEn": ""
+              },
+              {
+                "imageUrl": "https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/22820eb19d5010de41dbf6856e984340/2026-06-04/5b5c82708aebc9a936cd0c6d9f2151e4.jpg",
+                "jumpUrl": "https://www.runninghub.ai/ai-detail/1895383006192795650",
+                "title": "Fairy Tale Cover Design Master",
+                "author": "骏马",
+                "collectCount": 44,
+                "likeCount": 2,
+                "playCount": 225,
+                "configTitle": "",
+                "configTitleEn": ""
+              },
+              {
+                "imageUrl": "https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/b0e815de19c2a03c9e28e78cc9524c78/2026-05-19/95f4c15110feb5e34452e274b6c247d7.png",
+                "jumpUrl": "https://www.runninghub.ai/ai-detail/2056582640228200449",
+                "title": "One-click convert to Perler bead style",
+                "author": "摩托小姐姐",
+                "collectCount": 2,
+                "likeCount": 1,
+                "playCount": 11,
+                "configTitle": "",
+                "configTitleEn": ""
+              },
+              {
+                "imageUrl": "https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/22820eb19d5010de41dbf6856e984340/2026-05-26/81ddc11e4710b07e62cf2b815f7aa3a4.jpg",
+                "jumpUrl": "https://www.runninghub.ai/ai-detail/2029970835850665985",
+                "title": "Forced outfit change (no background removal)",
+                "author": "麻花-AIGC",
+                "collectCount": 307,
+                "likeCount": 29,
+                "playCount": 6995,
+                "configTitle": "",
+                "configTitleEn": ""
+              },
+              {
+                "imageUrl": "https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/22820eb19d5010de41dbf6856e984340/2026-05-27/8aaf2a34d612e9a98e99f8bcd106f58d.jpg",
+                "jumpUrl": "https://www.runninghub.ai/ai-detail/1950866462321876993",
+                "title": "(Regular version) Qianhui Cloud Commerce Main Body Extraction (Cutout/Cropping, White Background/Transparent)",
+                "author": "千绘云商",
+                "collectCount": 274,
+                "likeCount": 67,
+                "playCount": 9488,
+                "configTitle": "",
+                "configTitleEn": ""
+              },
+              {
+                "imageUrl": "https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/22820eb19d5010de41dbf6856e984340/2026-06-04/799a6c020aebb0f39ff50841f0b92715.jpg",
+                "jumpUrl": "https://www.runninghub.ai/ai-detail/1972205898703761410",
+                "title": "Pattern print extraction (nunchaku qwen edit)",
+                "author": "Jimmy",
+                "collectCount": 104,
+                "likeCount": 20,
+                "playCount": 19728,
+                "configTitle": "",
+                "configTitleEn": ""
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

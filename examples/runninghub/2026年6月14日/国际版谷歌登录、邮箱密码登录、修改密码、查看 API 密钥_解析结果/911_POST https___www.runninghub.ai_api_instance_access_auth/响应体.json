@@ -1,0 +1,9 @@
+{
+  "code": 0,
+  "msg": "success",
+  "errorMessages": null,
+  "data": {
+    "accessKey": "eyJ1c2VySWQiOiIzZDhkYzUxNGQxOWU1ZWNkOTQ1ZWE1MTY2YzhkZDM0NyIsInNpZ25FeHBpcmUiOjE3ODIwMjE3NTA2MzcsInRzIjoxNzgxNDE2OTUwNjM3LCJzaWduIjoiOWYwOGNlN2RkZDBiNjJhZjQ4YTAxYTZhZDQ2NDQ3NmYifQ==",
+    "expire_in": "1782021750637"
+  }
+}

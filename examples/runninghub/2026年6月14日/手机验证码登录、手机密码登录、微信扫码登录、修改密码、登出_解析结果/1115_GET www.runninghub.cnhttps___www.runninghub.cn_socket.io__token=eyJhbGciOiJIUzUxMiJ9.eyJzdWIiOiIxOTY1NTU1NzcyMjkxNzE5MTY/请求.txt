@@ -1,0 +1,14 @@
+GET https://www.runninghub.cn/socket.io/?token=eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiIxOTY1NTU1NzcyMjkxNzE5MTY5IiwiZXhwIjoxNzg0MDA4Mjg5LCJjcmVhdGVkIjoxNzgxNDE2Mjg5MDUzLCJ1c2VybmFtZSI6IjE0YTI3ZTc5MWIwZjI3Yzc5NDk0NTYyM2VjOWY3MWIxIiwidXNlclJlZ2lvbiI6InpoX0NOIn0.jDYGU2HEg05iaUmnMz6aycAEVhRaC08_Svd5ph7BI0ous9ZRIpQepZvP_Q4kpSl5Yl-wrzQl-bVdfi-LICHtBA&workflowId=0&clientId=9d6ce3208bacc4bc725d736aefcce6b3&userId=1965555772291719169&EIO=4&transport=websocket HTTP/1.1
+Host: www.runninghub.cn
+Connection: Upgrade
+Pragma: no-cache
+Cache-Control: no-cache
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36
+Upgrade: websocket
+Origin: https://www.runninghub.cn
+Sec-WebSocket-Version: 13
+Accept-Encoding: gzip, deflate, br, zstd
+Accept-Language: zh-CN,zh;q=0.9
+Cookie: Hm_lvt_183559298e888165ed7493cc9bde965d=1781416247; HMACCOUNT=DB65AB6A16EE8822; AGL_USER_ID=1eca157d-12ed-481e-ad9b-73f983693087; _gcl_au=1.1.355361848.1781416248; _ga=GA1.1.2087759521.1781416248; rh_cpu_menu_show=true; Hm_lpvt_183559298e888165ed7493cc9bde965d=1781416332; i18n_redirected=zh; _ga_M7HK0PR04Z=GS2.1.s1781416247$o1$g1$t1781416332$j53$l0$h902345732; Rh-Accesstoken=eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiIxOTY1NTU1NzcyMjkxNzE5MTY5IiwiZXhwIjoxNzg0MDA4MzM1LCJjcmVhdGVkIjoxNzgxNDE2MzM1Mjg3LCJ1c2VybmFtZSI6IjE0YTI3ZTc5MWIwZjI3Yzc5NDk0NTYyM2VjOWY3MWIxIiwidXNlclJlZ2lvbiI6InpoX0NOIn0.7n_p3Ds0YTorR-rg2DbxGVayQ4cJ0e1AiShLgvwYufZm6tNvvosQgGAG1vP1m8hgcy0gatdpq510IIFRZW6bWg; Rh-Refreshtoken=eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiIxOTY1NTU1NzcyMjkxNzE5MTY5IiwiZXhwIjoxNzg2NjAwMzM1LCJjcmVhdGVkIjoxNzgxNDE2MzM1Mjg3LCJ1c2VybmFtZSI6IjE0YTI3ZTc5MWIwZjI3Yzc5NDk0NTYyM2VjOWY3MWIxIiwidXNlclJlZ2lvbiI6InpoX0NOIn0.5a4VpF2oklfGndNlDfO-hImDczOXGhkG2zcP_hYhqXmHOp4fr_odveNgLEJI0aM7ztRnSJtZao5jHL7YVzIS7w; Rh-Identify=14a27e791b0f27c794945623ec9f71b1; Rh-first-login=false; userId=1965555772291719169
+Sec-WebSocket-Key: b9Obyg7FHRyDDF/q/58jiQ==
+Sec-WebSocket-Extensions: permessage-deflate; client_max_window_bits

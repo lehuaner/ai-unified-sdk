@@ -1,0 +1,25 @@
+HTTP/2 401
+content-type: text/html; charset=utf-8
+vary: Sec-Fetch-Dest, Sec-Fetch-Mode, Sec-Fetch-Site
+sec-session-google-challenge: session_id=sidts_session; challenge=AFPwwuXRVBPWi_wP6jezapaKEA2tAfcXhDbdVCS6f85JbQlnJWJjFAVvycRb4M6HLO2RTkyygvc
+cache-control: no-cache, no-store, max-age=0, must-revalidate
+pragma: no-cache
+expires: Mon, 01 Jan 1990 00:00:00 GMT
+date: Sun, 14 Jun 2026 06:00:16 GMT
+strict-transport-security: max-age=31536000; includeSubDomains
+cross-origin-opener-policy: same-origin
+content-security-policy: script-src 'report-sample' 'nonce-FNG2mWinCrOuv_53GpM6gg' 'unsafe-inline';object-src 'none';base-uri 'self';report-uri /_/IdentityRotateCookiesDeviceBoundHttp/cspreport;worker-src 'self'
+content-security-policy: script-src 'unsafe-inline' 'unsafe-eval' blob: data: 'self' https://apis.google.com https://ssl.gstatic.com https://www.google.com https://www.googletagmanager.com https://www.gstatic.com https://www.google-analytics.com;report-uri /_/IdentityRotateCookiesDeviceBoundHttp/cspreport/allowlist
+content-security-policy: require-trusted-types-for 'script';report-uri /_/IdentityRotateCookiesDeviceBoundHttp/cspreport
+content-security-policy-report-only: script-src 'unsafe-inline' 'unsafe-eval' blob: data:;report-uri /_/IdentityRotateCookiesDeviceBoundHttp/cspreport/fine-allowlist
+permissions-policy: ch-ua-arch=*, ch-ua-bitness=*, ch-ua-full-version=*, ch-ua-full-version-list=*, ch-ua-model=*, ch-ua-wow64=*, ch-ua-form-factors=*, ch-ua-platform=*, ch-ua-platform-version=*
+accept-ch: Sec-CH-UA-Arch, Sec-CH-UA-Bitness, Sec-CH-UA-Full-Version, Sec-CH-UA-Full-Version-List, Sec-CH-UA-Model, Sec-CH-UA-WoW64, Sec-CH-UA-Form-Factors, Sec-CH-UA-Platform, Sec-CH-UA-Platform-Version
+server: ESF
+content-length: 0
+x-xss-protection: 0
+x-frame-options: SAMEORIGIN
+x-content-type-options: nosniff
+set-cookie: SIDCC=AKEyXzXIQencmzHz94eSPlkpDgBTFx9SEtLu59PuxDGZcZvMz3Xjz2D07FJ6CKtflbyuD-U3; expires=Mon, 14-Jun-2027 06:00:16 GMT; path=/; domain=.google.com; priority=high
+set-cookie: __Secure-1PSIDCC=AKEyXzX6-sQ5-iHIEpmGt-SWzAq1NMgsAg_07V6jEUagH8oGhQoesd82axo4AwTPQA5pKl3L; expires=Mon, 14-Jun-2027 06:00:16 GMT; path=/; domain=.google.com; Secure; HttpOnly; priority=high
+set-cookie: __Secure-3PSIDCC=AKEyXzXCdvUX7WZMLvL9fDaWG50En1incD_Nc2JiYdiXzQufJrl7_UrhaSdimOgB3Lr4emhpzg; expires=Mon, 14-Jun-2027 06:00:16 GMT; path=/; domain=.google.com; Secure; HttpOnly; priority=high; SameSite=none
+alt-svc: h3=":443"; ma=2592000,h3-29=":443"; ma=2592000

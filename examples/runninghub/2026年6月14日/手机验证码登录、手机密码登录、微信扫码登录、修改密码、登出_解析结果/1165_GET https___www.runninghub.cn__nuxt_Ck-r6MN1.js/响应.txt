@@ -1,0 +1,17 @@
+HTTP/2 304
+etag: "6bd-yObzvxd7OHlpWRdXFMeyXh3SbJU"
+server: nginx
+content-type: text/javascript; charset=utf-8
+pragma: no-cache
+expires: 0
+vary: Accept-Encoding
+access-control-allow-origin: *
+access-control-allow-credentials: true
+access-control-allow-methods: GET,POST,OPTIONS,PUT
+access-control-allow-headers: *
+x-frame-options: SAMEORIGIN
+cache-control: public, immutable, max-age=31536000
+age: 19596061
+date: Sun, 14 Jun 2026 05:52:36 GMT
+eo-log-uuid: 6695617425978834711
+eo-cache-status: HIT

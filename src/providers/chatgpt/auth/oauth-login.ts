@@ -3,15 +3,25 @@ import { OAuthLoginError } from '../../../core/errors.js'
 import { newUuid } from '../../../utils/uuid.js'
 import { generatePKCE } from '../utils/pkce.js'
 import { BASE_URL } from '../constants.js'
+import { createLogger, type Logger, type LoggerOptions } from '../../../core/logger.js'
 
-/** ChatGPT OAuth 登录能力实现 */
+export interface ChatGPTOAuthLoginOptions extends LoggerOptions {}
+
 export class ChatGPTOAuthLogin implements OAuthLoginCapability {
   private sessions = new Map<string, { codeVerifier: string; codeChallenge: string }>()
+  private readonly logger: Logger
+
+  constructor(options?: ChatGPTOAuthLoginOptions) {
+    this.logger = createLogger(options)
+  }
+
+
 
   async start(options?: { emailHint?: string }): Promise<OAuthSession> {
     const pkce = await generatePKCE()
     const sessionId = newUuid()
     this.sessions.set(sessionId, { codeVerifier: pkce.codeVerifier, codeChallenge: pkce.codeChallenge })
+    this.logger.log('debug', 'OAuth 登录会话创建', { sessionId, hasEmailHint: !!options?.emailHint })
 
     const params = new URLSearchParams({
       response_type: 'code',
@@ -35,6 +45,7 @@ export class ChatGPTOAuthLogin implements OAuthLoginCapability {
   async finish(sessionId: string, callbackUrl: string): Promise<OAuthTokens> {
     const session = this.sessions.get(sessionId)
     if (!session) throw new OAuthLoginError({ message: '无效的 session ID', provider: 'chatgpt' })
+    this.logger.log('debug', 'OAuth 登录完成回调', { sessionId })
 
     try {
       const url = new URL(callbackUrl)
@@ -62,6 +73,7 @@ export class ChatGPTOAuthLogin implements OAuthLoginCapability {
 
       const data = await tokenResponse.json() as { access_token?: string; refresh_token?: string; id_token?: string }
       this.sessions.delete(sessionId)
+      this.logger.log('info', 'OAuth 登录成功', { hasAccessToken: !!data.access_token, hasRefreshToken: !!data.refresh_token })
 
       return {
         accessToken: data.access_token ?? '',
@@ -69,6 +81,7 @@ export class ChatGPTOAuthLogin implements OAuthLoginCapability {
         idToken: data.id_token ?? '',
       }
     } catch (error) {
+      this.logger.log('error', 'OAuth 登录失败', { error: error instanceof Error ? error.message : String(error) })
       if (error instanceof OAuthLoginError) throw error
       throw new OAuthLoginError({
         message: `OAuth 登录失败: ${error instanceof Error ? error.message : String(error)}`,

@@ -246,7 +246,7 @@ export async function sendSSERequest(
   const controller = new AbortController()
   const timeoutId = setTimeout(() => controller.abort(), timeout)
 
-  ctx.log('debug', `SSE POST ${path}`, {
+  ctx.logger.log('debug', `SSE POST ${path}`, {
     url,
     headers: ctx.sanitizeHeaders(headers),
     hasBody: true,
@@ -262,7 +262,7 @@ export async function sendSSERequest(
     })
 
     if (!response.ok) {
-      ctx.log('warn', `SSE POST ${path} → ${response.status}`, {
+      ctx.logger.log('warn', `SSE POST ${path} → ${response.status}`, {
         status: response.status,
         statusText: response.statusText,
       })
@@ -270,7 +270,7 @@ export async function sendSSERequest(
 
     return response
   } catch (error) {
-    ctx.log('error', `SSE POST ${path} 请求失败`, {
+    ctx.logger.log('error', `SSE POST ${path} 请求失败`, {
       error: safeErrorMessage(error),
       errorType: error instanceof Error ? error.name : 'Unknown',
     })

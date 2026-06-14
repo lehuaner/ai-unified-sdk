@@ -1,0 +1,11 @@
+HTTP/2 401
+server: nginx
+access-control-allow-origin: *
+access-control-allow-methods: POST, GET, DELETE, PUT, OPTIONS, PATCH
+access-control-allow-headers: *
+access-control-allow-credentials: true
+age: 0
+content-length: 0
+date: Sun, 14 Jun 2026 05:59:26 GMT
+eo-log-uuid: 10012794535519301344
+eo-cache-status: MISS

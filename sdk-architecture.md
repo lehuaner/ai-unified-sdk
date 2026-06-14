@@ -1456,22 +1456,109 @@ export class ChatGPTProvider extends BaseProvider {
 }
 ```
 
-### 5.3 能力 → Provider 支持矩阵
+### 5.3 RunningHub Provider 完整结构
 
-| 能力 | ChatGPT | OpenAI | Claude | Gemini | Kling | Runway |
-|------|---------|--------|--------|--------|-------|--------|
-| 文生文 | ✅ | ✅ | ✅ | ✅ | - | - |
-| 文生图 | ✅ | ✅ | - | ✅ | - | - |
-| 图生图 | ✅ | ✅ | - | ✅ | - | - |
-| 文生视频 | - | - | - | ✅ | ✅ | ✅ |
-| 图生视频 | - | - | - | ✅ | ✅ | ✅ |
-| 文生文件 | ✅ | - | - | - | - | - |
-| 完整对话 | ✅ | - | - | - | - | - |
-| 注册 | ✅ | - | - | - | - | - |
-| OAuth 登录 | ✅ | ✅ | - | - | - | - |
-| 密码登录 | ✅ | - | - | - | - | - |
-| OTP 登录 | ✅ | - | - | - | - | - |
-| Token 刷新 | ✅ | ✅ | - | - | - | - |
+```
+src/providers/runninghub/
+├── index.ts                             # RunningHubProvider 主类 + 导出
+├── types.ts                             # RunningHub 专属类型定义
+├── client.ts                            # HTTP 客户端（日志 + 认证）
+├── constants.ts                         # API 路径 + 126+ 模型注册表
+│
+├── capabilities/                        # 适配 SDK 能力接口
+│   ├── text-to-video.ts                 # 文生视频 (全能视频S/V3.1等)
+│   ├── image-to-video.ts                # 图生视频 (Vidu/可灵/海螺等)
+│   ├── text-to-image.ts                 # 文生图 (Seedream/悠船/FLUX等)
+│   ├── image-to-image.ts                # 图生图
+│   ├── text-to-audio.ts                 # 文生音频/TTS (MiniMax)
+│   └── text-to-music.ts                 # 文生音乐 (Suno)
+│
+├── modules/                             # 功能模块
+│   ├── account.ts                       # 账户信息/余额/队列
+│   ├── model.ts                         # 标准模型 API (list/run/price)
+│   ├── ai-app.ts                        # AI 应用 (run/demo/models)
+│   ├── comfyui.ts                       # ComfyUI 工作流 (run/json/cancel)
+│   ├── upload.ts                        # 文件上传
+│   ├── lora.ts                          # LoRA 上传
+│   ├── workflow.ts                      # 工作流价格预估
+│   ├── webhook.ts                       # Webhook 管理
+│   └── search.ts                        # 搜索/浏览 (Cookie 模拟)
+│
+└── auth/
+    └── api-key-auth.ts                  # API Key 认证 (预留 OAuth)
+```
+
+### 5.4 RunningHub Provider 实现
+
+```typescript
+// providers/runninghub/index.ts
+import { BaseProvider, type ProviderInfo, type CapabilityType } from '../../core/base-provider'
+import { createLogger } from '../../core/logger'
+import { RHClient } from './client'
+import { RHModel } from './modules/model'
+import { RHImageToVideo } from './capabilities/image-to-video'
+import { RHTextToVideo } from './capabilities/text-to-video'
+import { RHTextToImage } from './capabilities/text-to-image'
+import { RHImageToImage } from './capabilities/image-to-image'
+
+export class RunningHubProvider extends BaseProvider {
+  readonly info: ProviderInfo = {
+    name: 'runninghub',
+    displayName: 'RunningHub',
+    supportedCapabilities: ['text-to-video', 'image-to-video', 'text-to-image', 'image-to-image'],
+  }
+
+  // SDK 标准能力
+  readonly textToVideo: RHTextToVideo
+  readonly imageToVideo: RHImageToVideo
+  readonly textToImage: RHTextToImage
+  readonly imageToImage: RHImageToImage
+
+  // 扩展能力 (非标准 SDK 接口)
+  readonly textToAudio: RHTextToAudio
+  readonly textToMusic: RHTextToMusic
+
+  // 功能模块
+  readonly account: RHAccount
+  readonly model: RHModel
+  readonly aiApp: RHAIApp
+  readonly comfyui: RHComfyUI
+  readonly upload: RHUpload
+  readonly lora: RHLora
+  readonly workflow: RHWorkflow
+  readonly webhook: RHWebhook
+  readonly search: RHSearch
+  readonly auth: RHAuth
+
+  constructor(options: RunningHubProviderOptions) {
+    super()
+    this.client = new RHClient(options)
+    this.model = new RHModel(this.client)
+    this.textToVideo = new RHTextToVideo(this.client, this.model)
+    this.imageToVideo = new RHImageToVideo(this.client, this.model)
+    // ... 初始化其他能力
+  }
+}
+```
+
+### 5.5 能力 → Provider 支持矩阵
+
+| 能力 | ChatGPT | OpenAI | Claude | Gemini | Kling | Runway | RunningHub |
+|------|---------|--------|--------|--------|-------|--------|------------|
+| 文生文 | ✅ | ✅ | ✅ | ✅ | - | - | - |
+| 文生图 | ✅ | ✅ | - | ✅ | - | - | ✅ |
+| 图生图 | ✅ | ✅ | - | ✅ | - | - | ✅ |
+| 文生视频 | - | - | - | ✅ | ✅ | ✅ | ✅ |
+| 图生视频 | - | - | - | ✅ | ✅ | ✅ | ✅ |
+| 文生文件 | ✅ | - | - | - | - | - | - |
+| 完整对话 | ✅ | - | - | - | - | - | - |
+| 注册 | ✅ | - | - | - | - | - | - |
+| OAuth 登录 | ✅ | ✅ | - | - | - | - | - |
+| 密码登录 | ✅ | - | - | - | - | - | - |
+| OTP 登录 | ✅ | - | - | - | - | - | - |
+| Token 刷新 | ✅ | ✅ | - | - | - | - | - |
+
+> **RunningHub 扩展能力**: 文生音频/TTS (MiniMax)、文生音乐 (Suno)、ComfyUI 工作流、AI 应用、搜索/浏览、LoRA 上传等
 
 ---
 

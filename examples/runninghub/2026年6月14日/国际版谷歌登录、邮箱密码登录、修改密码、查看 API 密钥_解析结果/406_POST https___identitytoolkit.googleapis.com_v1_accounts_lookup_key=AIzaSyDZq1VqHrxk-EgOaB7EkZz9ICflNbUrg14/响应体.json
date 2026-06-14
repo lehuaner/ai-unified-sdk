@@ -1,0 +1,26 @@
+{
+  "kind": "identitytoolkit#GetAccountInfoResponse",
+  "users": [
+    {
+      "localId": "Vh2UHy1ceBREGS6ppWpeC6MyEd52",
+      "email": "s2384335609@gmail.com",
+      "displayName": "孙焕然",
+      "photoUrl": "https://lh3.googleusercontent.com/a/ACg8ocIre3FfqnBzJb18Wbq3er0znqVjgG8Vi2UYzegQzzZ8bYywmw=s96-c",
+      "emailVerified": true,
+      "providerUserInfo": [
+        {
+          "providerId": "google.com",
+          "displayName": "孙焕然",
+          "photoUrl": "https://lh3.googleusercontent.com/a/ACg8ocIre3FfqnBzJb18Wbq3er0znqVjgG8Vi2UYzegQzzZ8bYywmw=s96-c",
+          "federatedId": "105647878774790354783",
+          "email": "s2384335609@gmail.com",
+          "rawId": "105647878774790354783"
+        }
+      ],
+      "validSince": "1781238550",
+      "lastLoginAt": "1781416827932",
+      "createdAt": "1781238550592",
+      "lastRefreshAt": "2026-06-14T06:00:27.932Z"
+    }
+  ]
+}

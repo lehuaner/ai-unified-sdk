@@ -1,24 +1,15 @@
 import type { RegisterCapability, RegisterOptions, RegisterResult } from '../../../auth/index.js'
-import type { LogHandler } from '../../../core/config.js'
 import { RegisterError } from '../../../core/errors.js'
 import { HttpClient } from '../../../utils/http-client.js'
 import { generatePKCE } from '../utils/pkce.js'
 import { newUuid } from '../../../utils/uuid.js'
+import { createLogger, type Logger, type LoggerOptions } from '../../../core/logger.js'
 import {
   DEFAULT_USER_AGENT,
   DEFAULT_SEC_CH_UA,
   DEFAULT_SEC_CH_UA_MOBILE,
   DEFAULT_SEC_CH_UA_PLATFORM,
 } from '../constants.js'
-
-/** 日志优先级映射 */
-const LOG_LEVELS: Record<string, number> = {
-  debug: 0,
-  info: 1,
-  warn: 2,
-  error: 3,
-  silent: 4,
-}
 
 /** Auth0 基础 URL */
 const AUTH_BASE = 'https://auth.openai.com'
@@ -33,23 +24,14 @@ const PLATFORM_AUTH0_CLIENT = 'eyJuYW1lIjoiYXV0aDAtc3BhLWpzIiwidmVyc2lvbiI6IjEuM
 /** ChatGPT 注册能力实现 - 基于 Auth0 注册流程 */
 export class ChatGPTRegister implements RegisterCapability {
   private proxy?: string
-  private readonly _logHandler?: LogHandler
-  private readonly _logLevel: string
+  private readonly logger: Logger
 
-  constructor(options?: { proxy?: string; logHandler?: LogHandler; logLevel?: string }) {
+  constructor(options?: { proxy?: string } & LoggerOptions) {
     this.proxy = options?.proxy
-    this._logHandler = options?.logHandler
-    this._logLevel = options?.logLevel ?? 'warn'
+    this.logger = createLogger(options)
   }
 
-  /** 内部日志 */
-  private log(level: string, message: string, meta?: Record<string, unknown>): void {
-    if (!this._logHandler) return
-    const currentPriority = LOG_LEVELS[this._logLevel] ?? 2
-    const msgPriority = LOG_LEVELS[level] ?? 0
-    if (msgPriority < currentPriority) return
-    this._logHandler(level, message, meta ?? {})
-  }
+
 
   async register(options: RegisterOptions): Promise<RegisterResult> {
     const proxy = options.proxy ?? this.proxy
@@ -65,30 +47,30 @@ export class ChatGPTRegister implements RegisterCapability {
 
     try {
       const email = options.email
-      this.log('info', '注册开始', { email, deviceId })
+      this.logger.log('info', '注册开始', { email, deviceId })
 
       // 1. 生成 PKCE
-      this.log('debug', '步骤 1/8: 生成 PKCE')
+      this.logger.log('debug', '步骤 1/8: 生成 PKCE')
       const pkce = await generatePKCE()
-      this.log('debug', '步骤 1/8: PKCE 生成完成')
+      this.logger.log('debug', '步骤 1/8: PKCE 生成完成')
 
       // 2. Platform authorize - 发起 Auth0 授权（设置会话 Cookie）
-      this.log('info', '步骤 2/8: 发起 Auth0 授权', { email })
+      this.logger.log('info', '步骤 2/8: 发起 Auth0 授权', { email })
       await this.platformAuthorize(client, email, pkce.codeChallenge, deviceId)
-      this.log('info', '步骤 2/8: Auth0 授权成功')
+      this.logger.log('info', '步骤 2/8: Auth0 授权成功')
 
       // 3. Register user - 提交注册（需要会话 Cookie）
-      this.log('info', '步骤 3/8: 提交注册信息')
+      this.logger.log('info', '步骤 3/8: 提交注册信息')
       await this.registerUser(client, email, password, deviceId)
-      this.log('info', '步骤 3/8: 注册信息提交成功')
+      this.logger.log('info', '步骤 3/8: 注册信息提交成功')
 
       // 4. Send OTP - 发送验证码
-      this.log('info', '步骤 4/8: 发送邮箱验证码')
+      this.logger.log('info', '步骤 4/8: 发送邮箱验证码')
       await this.sendOtp(client, deviceId)
-      this.log('info', '步骤 4/8: 验证码已发送')
+      this.logger.log('info', '步骤 4/8: 验证码已发送')
 
       // 5. 等待验证码 - 由调用者提供
-      this.log('info', '步骤 5/8: 等待用户输入验证码')
+      this.logger.log('info', '步骤 5/8: 等待用户输入验证码')
       const code = await options.waitForCode()
       if (!code) {
         throw new RegisterError({
@@ -97,29 +79,29 @@ export class ChatGPTRegister implements RegisterCapability {
           provider: 'chatgpt',
         })
       }
-      this.log('info', '步骤 5/8: 收到验证码', { codeLength: code.length })
+      this.logger.log('info', '步骤 5/8: 收到验证码', { codeLength: code.length })
 
       // 6. Validate OTP - 校验验证码
-      this.log('info', '步骤 6/8: 校验验证码')
+      this.logger.log('info', '步骤 6/8: 校验验证码')
       await this.validateOtp(client, code, deviceId)
-      this.log('info', '步骤 6/8: 验证码校验通过')
+      this.logger.log('info', '步骤 6/8: 验证码校验通过')
 
       // 7. Create account - 创建账号资料
-      this.log('info', '步骤 7/8: 创建账号资料', { name: `${firstName} ${lastName}`, birthdate })
+      this.logger.log('info', '步骤 7/8: 创建账号资料', { name: `${firstName} ${lastName}`, birthdate })
       const authCode = await this.createAccount(
         client,
         `${firstName} ${lastName}`,
         birthdate,
         deviceId,
       )
-      this.log('info', '步骤 7/8: 账号资料创建成功')
+      this.logger.log('info', '步骤 7/8: 账号资料创建成功')
 
       // 8. Exchange tokens - 换取 token
-      this.log('info', '步骤 8/8: 换取 access token')
+      this.logger.log('info', '步骤 8/8: 换取 access token')
       const tokens = await this.exchangeTokens(client, authCode, pkce.codeVerifier)
-      this.log('info', '步骤 8/8: Token 换取成功')
+      this.logger.log('info', '步骤 8/8: Token 换取成功')
 
-      this.log('info', '注册完成', {
+      this.logger.log('info', '注册完成', {
         email,
         accessTokenPrefix: (tokens.access_token ?? '').substring(0, 20) + '...',
         refreshTokenPrefix: (tokens.refresh_token ?? '').substring(0, 20) + '...',
@@ -135,7 +117,7 @@ export class ChatGPTRegister implements RegisterCapability {
         createdAt: new Date().toISOString(),
       }
     } catch (error) {
-      this.log('error', '注册失败', {
+      this.logger.log('error', '注册失败', {
         email: options.email,
         error: error instanceof Error ? error.message : String(error),
         stage: error instanceof RegisterError ? error.stage : 'unknown',

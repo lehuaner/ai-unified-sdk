@@ -1,0 +1,18 @@
+HTTP/2 200
+last-modified: Sat, 21 Mar 2026 21:12:50 GMT
+etag: "69bf09d2-1a75"
+server: nginx
+content-type: image/gif
+expires: Fri, 29 May 2026 08:03:46 GMT
+access-control-allow-origin: *
+access-control-allow-credentials: true
+access-control-allow-methods: GET,POST,OPTIONS,PUT
+access-control-allow-headers: *
+x-frame-options: SAMEORIGIN
+cache-control: max-age=2592000
+age: 1374418
+content-length: 6773
+accept-ranges: bytes
+date: Sun, 14 Jun 2026 05:51:15 GMT
+eo-log-uuid: 6627804690128772042
+eo-cache-status: HIT

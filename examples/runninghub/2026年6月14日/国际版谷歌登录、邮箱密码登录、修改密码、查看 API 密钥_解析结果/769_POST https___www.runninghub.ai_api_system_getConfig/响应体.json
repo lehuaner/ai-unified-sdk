@@ -1,0 +1,10 @@
+{
+  "code": 0,
+  "msg": "success",
+  "errorMessages": null,
+  "data": {
+    "loginDailyCoin": 100,
+    "h5payEnable": true,
+    "disableSmsCaptcha": false
+  }
+}

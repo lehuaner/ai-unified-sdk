@@ -1,0 +1,12 @@
+HTTP/2 200
+server: nginx
+content-type: application/json
+vary: Accept-Encoding
+vary: Origin
+vary: Access-Control-Request-Method
+vary: Access-Control-Request-Headers
+x-frame-options: SAMEORIGIN
+age: 0
+date: Sun, 14 Jun 2026 06:01:42 GMT
+eo-log-uuid: 15415069754441426265
+eo-cache-status: MISS

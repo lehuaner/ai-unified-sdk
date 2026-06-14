@@ -1,0 +1,31 @@
+HTTP/2 200
+content-type: text/html; charset=utf-8
+cache-control: no-cache, no-store, max-age=0, must-revalidate
+pragma: no-cache
+expires: Mon, 01 Jan 1990 00:00:00 GMT
+date: Sun, 14 Jun 2026 06:00:16 GMT
+set-cookie: HSID=AP-qD1fIri4q0-PvW; Domain=.google.com.tw; Expires=Tue, 13-Jun-2028 06:00:16 GMT; Path=/; HttpOnly; Priority=HIGH
+set-cookie: SSID=AvV9LQIZUIkWYr-KK; Domain=.google.com.tw; Expires=Tue, 13-Jun-2028 06:00:16 GMT; Path=/; Secure; HttpOnly; Priority=HIGH
+set-cookie: APISID=hC9TOizgFV2RMVwP/AzzpXg3Dqs4hABsvl; Domain=.google.com.tw; Expires=Tue, 13-Jun-2028 06:00:16 GMT; Path=/; Priority=HIGH
+set-cookie: SAPISID=YH-YHbeODsRUTdLJ/AU-UlmT_jCY-9vhrN; Domain=.google.com.tw; Expires=Tue, 13-Jun-2028 06:00:16 GMT; Path=/; Secure; Priority=HIGH
+set-cookie: __Secure-1PAPISID=YH-YHbeODsRUTdLJ/AU-UlmT_jCY-9vhrN; Domain=.google.com.tw; Expires=Tue, 13-Jun-2028 06:00:16 GMT; Path=/; Secure; Priority=HIGH; SameParty
+set-cookie: __Secure-3PAPISID=YH-YHbeODsRUTdLJ/AU-UlmT_jCY-9vhrN; Domain=.google.com.tw; Expires=Tue, 13-Jun-2028 06:00:16 GMT; Path=/; Secure; Priority=HIGH; SameSite=none
+set-cookie: NID=532=GcmP8IAveI3srDIR_LiKfxj0LMVz_yyoKOkMZJ4nZyfq_GGCElWN2CEX0CDTA8TmmIjlbtCuuOyKqUE9GnDRO_gEVeJuSZcS0go7Hmsu6IbcDPGQ-X1puJAmp9IFVb86lmV1EUZwDOaso3mS2LyUaAphgWFHJ9lDNhZR5GT6E8cRqtQw5flee1CvKiszMoMY4NxaS0Qv1NBQM7lV; expires=Mon, 14-Dec-2026 06:00:16 GMT; path=/; domain=.google.com.tw; Secure; HttpOnly; SameSite=none
+set-cookie: SID=g.a000_AhwKUCv8wO4sg4BBZbWxRP8pa2nXfnOfyhUSO9wNiKqPZOzIF2SLnccOwAqT-xOnfgksgACgYKAbsSARESFQHGX2Mis7UbSe-UwxbvQbG0HlZO5BoVAUF8yKppFoDgHc_y-ERQkkcsnGdm0076; Domain=.google.com.tw; Expires=Tue, 13-Jun-2028 06:00:16 GMT; Path=/; Priority=HIGH
+set-cookie: __Secure-1PSID=g.a000_AhwKUCv8wO4sg4BBZbWxRP8pa2nXfnOfyhUSO9wNiKqPZOzHY-BGc0M_pGerhGV55nmUQACgYKAb0SARESFQHGX2Mi2VaGjLr0jfJW4cK4PPtC1RoVAUF8yKqzAOBTHNJ6NxbLIw1XgpB_0076; Domain=.google.com.tw; Expires=Tue, 13-Jun-2028 06:00:16 GMT; Path=/; Secure; HttpOnly; Priority=HIGH; SameParty
+set-cookie: __Secure-3PSID=g.a000_AhwKUCv8wO4sg4BBZbWxRP8pa2nXfnOfyhUSO9wNiKqPZOzHdsmFuY12E6REzu4PkT-lwACgYKARISARESFQHGX2MiGh5RTqy1R49VmRRvdQjrGxoVAUF8yKrPXDdVcCj8rR6fJ37bQul40076; Domain=.google.com.tw; Expires=Tue, 13-Jun-2028 06:00:16 GMT; Path=/; Secure; HttpOnly; Priority=HIGH; SameSite=none
+p3p: CP="This is not a P3P policy! See g.co/p3phelp for more info."
+cross-origin-resource-policy: cross-origin
+cross-origin-opener-policy: unsafe-none
+content-security-policy: script-src 'report-sample' 'nonce-SVuWjdNU9RQKyJ3I4SUFAg' 'unsafe-inline';object-src 'none';base-uri 'self';report-uri https://csp.withgoogle.com/csp/AccountsDomainCookiesHttpSupportedHttp;worker-src 'self'
+content-security-policy: script-src 'unsafe-inline' 'unsafe-eval' blob: data: 'self' https://apis.google.com https://ssl.gstatic.com https://www.google.com https://www.googletagmanager.com https://www.gstatic.com https://www.google-analytics.com;report-uri https://csp.withgoogle.com/csp/AccountsDomainCookiesHttpSupportedHttp/allowlist
+content-security-policy: require-trusted-types-for 'script';report-uri https://csp.withgoogle.com/csp/AccountsDomainCookiesHttpSupportedHttp
+content-security-policy-report-only: script-src 'unsafe-inline' 'unsafe-eval' blob: data:;report-uri https://csp.withgoogle.com/csp/AccountsDomainCookiesHttpSupportedHttp/fine-allowlist
+permissions-policy: ch-ua-arch=*, ch-ua-bitness=*, ch-ua-full-version=*, ch-ua-full-version-list=*, ch-ua-model=*, ch-ua-wow64=*, ch-ua-form-factors=*, ch-ua-platform=*, ch-ua-platform-version=*
+accept-ch: Sec-CH-UA-Arch, Sec-CH-UA-Bitness, Sec-CH-UA-Full-Version, Sec-CH-UA-Full-Version-List, Sec-CH-UA-Model, Sec-CH-UA-WoW64, Sec-CH-UA-Form-Factors, Sec-CH-UA-Platform, Sec-CH-UA-Platform-Version
+reporting-endpoints: default="/_/AccountsDomainCookiesHttpSupportedHttp/web-reports?context=eJzjytHikmJw05BiWMS_i6n15jnWyUBcsug8axMQdwHxDCA2VLjEag_ERRJXWBuA-FPVDVaB6husJ6_cYT0LxJp6vmy6QPyt2JeNpcSX7VmVL9srIDaf6M9mDcSmIYFszkAsxMPxoW3nRTaBFROPXmVW0kvKL4zPTEnNK8ksqUzJz03MzEvOz8_OTC0uTi0qSy2KNzIwMjMwMzDXM7CILzAAAN9zP0Y"
+server: ESF
+x-xss-protection: 0
+x-frame-options: SAMEORIGIN
+x-content-type-options: nosniff
+alt-svc: h3=":443"; ma=2592000,h3-29=":443"; ma=2592000

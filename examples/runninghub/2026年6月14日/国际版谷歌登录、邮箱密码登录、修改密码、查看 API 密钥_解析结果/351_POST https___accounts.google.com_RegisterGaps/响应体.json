@@ -1,0 +1,14 @@
+{
+  "session_identifier": "gapsts_session",
+  "credentials": [
+    {
+      "type": "cookie",
+      "name": "__Host-GAPSTS",
+      "scope": {
+        "domain": "accounts.google.com",
+        "path": "/"
+      }
+    }
+  ],
+  "refresh_url": "/RotateBoundGaps"
+}

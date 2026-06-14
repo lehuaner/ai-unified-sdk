@@ -23,5 +23,25 @@ export { HttpClient, type HttpClientOptions, type RetryStrategy } from './utils/
 export { ChatGPTProvider, ChatGPTApiClient } from './providers/chatgpt/index.js'
 export type { ChatGPTProviderConfig, ChatRequirements, ChatRequirementsResponse, ImageUploadMeta, ConversationState, ConversationEvent, ImageOutput, BackendTask, ChatGPTUserInfo, SearchResult, EditableFileArtifact, EditableFileExportResult, CodexResponseEvent, ChatGPTFingerprint } from './providers/chatgpt/types.js'
 
+export { RunningHubProvider } from './providers/runninghub/index.js'
+export type { RunningHubProviderOptions } from './providers/runninghub/index.js'
+export { MODEL_REGISTRY, API_PATHS } from './providers/runninghub/constants.js'
+export type {
+  RHResponse,
+  TaskStatus,
+  TaskCreateResult,
+  TaskQueryResult,
+  ModelInfo,
+  ModelCategory,
+  AccountStatus as RHAccountStatus,
+  ApiKeyInfo,
+  QueueStatus,
+  ComfyUITaskOptions,
+  AIAppRunOptions,
+  SearchResult as RHSearchResult,
+  WorkflowRecord,
+  DownloadResult,
+} from './providers/runninghub/types.js'
+
 // SDK 主类
 export { AISDK, type ProviderConfigs } from './sdk.js'

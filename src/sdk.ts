@@ -4,10 +4,12 @@ import { BaseProvider, type ProviderInfo, type CapabilityType } from './core/bas
 import { AISDKError } from './core/errors.js'
 import { loggingMiddleware, errorNormalizeMiddleware, type Middleware } from './core/middleware.js'
 import { ChatGPTProvider, type ChatGPTProviderConfig } from './providers/chatgpt/index.js'
+import { RunningHubProvider, type RunningHubProviderOptions } from './providers/runninghub/index.js'
 
 /** Provider 配置类型映射 */
 export interface ProviderConfigs {
   chatgpt?: ChatGPTProviderConfig
+  runninghub?: RunningHubProviderOptions
   openai?: Record<string, unknown>
   kling?: Record<string, unknown>
 }
@@ -39,6 +41,9 @@ export class AISDK extends EventEmitter<SDKEvents> {
     if (options?.providers?.chatgpt) {
       this.addProvider('chatgpt', new ChatGPTProvider(options.providers.chatgpt))
     }
+    if (options?.providers?.runninghub) {
+      this.addProvider('runninghub', new RunningHubProvider(options.providers.runninghub))
+    }
   }
 
   /** 获取 SDK 配置 */
@@ -66,6 +71,11 @@ export class AISDK extends EventEmitter<SDKEvents> {
   /** 获取 ChatGPT Provider（快捷方法） */
   get chatgpt(): ChatGPTProvider {
     return this.getProvider<ChatGPTProvider>('chatgpt')
+  }
+
+  /** 获取 RunningHub Provider（快捷方法） */
+  get runninghub(): RunningHubProvider {
+    return this.getProvider<RunningHubProvider>('runninghub')
   }
 
   /** 列出所有已注册的 Provider */

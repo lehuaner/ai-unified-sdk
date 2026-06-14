@@ -61,7 +61,7 @@ export async function pollImageResults(
   initialSedimentIds?: string[],
 ): Promise<{ fileIds: string[]; sedimentIds: string[] }> {
   const timeout = timeoutSecs ?? ctx.imagePollTimeout
-  ctx.log('debug', '开始轮询图片结果', { conversationId, timeout })
+  ctx.logger.log('debug', '开始轮询图片结果', { conversationId, timeout })
   const start = Date.now()
   const fileIds = [...(initialFileIds ?? [])]
   const sedimentIds = [...(initialSedimentIds ?? [])]
@@ -73,7 +73,7 @@ export async function pollImageResults(
   while (Date.now() - start < timeout * 1000) {
     try {
       const conversation = await getConversation(ctx, conversationId)
-      ctx.log('debug', 'conversation 数据', { conversationId, conversation })
+      ctx.logger.log('debug', 'conversation 数据', { conversationId, conversation })
       lastConversation = conversation
       const mapping = conversation.mapping ?? {}
 
@@ -95,9 +95,9 @@ export async function pollImageResults(
         }
       }
 
-      ctx.log('info', '轮询图片结果', { fileIds, sedimentIds })
+      ctx.logger.log('info', '轮询图片结果', { fileIds, sedimentIds })
       if (fileIds.length > 0 || sedimentIds.length > 0) {
-        ctx.log('info', '轮询完成', { fileIds, sedimentIds })
+        ctx.logger.log('info', '轮询完成', { fileIds, sedimentIds })
         return { fileIds, sedimentIds }
       }
 
@@ -116,7 +116,7 @@ export async function pollImageResults(
     } catch (error) {
       if (error instanceof TaskCompletedNoResultError) throw error
       if (error instanceof NetworkError && error.retryable) {
-        ctx.log('error', '轮询图片结果网络错误', { message: safeErrorMessage(error) })
+        ctx.logger.log('error', '轮询图片结果网络错误', { message: safeErrorMessage(error) })
         await new Promise(r => setTimeout(r, 5000))
         continue
       }
@@ -124,7 +124,7 @@ export async function pollImageResults(
     }
     await new Promise(r => setTimeout(r, ctx.imagePollInterval * 1000))
   }
-  ctx.log('warn', '轮询超时', { conversationId, timeout })
+  ctx.logger.log('warn', '轮询超时', { conversationId, timeout })
   throw new PollTimeoutError({
     message: `ChatGPT 生图超时（已等待 ${timeout} 秒）`,
     conversationId,
@@ -143,7 +143,7 @@ export async function resolveImageUrls(
   sedimentIds: string[],
   poll: boolean = true,
 ): Promise<string[]> {
-  ctx.log('debug', '解析图片URL', { fileIds, sedimentIds })
+  ctx.logger.log('debug', '解析图片URL', { fileIds, sedimentIds })
   if (poll && conversationId) {
     try {
       const polled = await pollImageResults(ctx, conversationId, undefined, fileIds, sedimentIds)
@@ -153,7 +153,7 @@ export async function resolveImageUrls(
       if (error instanceof PollTimeoutError || error instanceof TaskCompletedNoResultError) {
         throw error
       }
-      ctx.log('error', '轮询图片结果失败', { message: safeErrorMessage(error) })
+      ctx.logger.log('error', '轮询图片结果失败', { message: safeErrorMessage(error) })
     }
   }
 
@@ -163,7 +163,7 @@ export async function resolveImageUrls(
       try {
         return await getFileDownloadUrl(ctx, fileId)
       } catch (error) {
-        ctx.log('error', '解析文件URL失败', { fileId, message: safeErrorMessage(error) })
+        ctx.logger.log('error', '解析文件URL失败', { fileId, message: safeErrorMessage(error) })
         return null
       }
     })
@@ -171,13 +171,13 @@ export async function resolveImageUrls(
     try {
       return await getAttachmentDownloadUrl(ctx, conversationId, sedimentId)
     } catch (error) {
-      ctx.log('error', '解析附件URL失败', { sedimentId, message: safeErrorMessage(error) })
+      ctx.logger.log('error', '解析附件URL失败', { sedimentId, message: safeErrorMessage(error) })
       return null
     }
   })
   const allResults = await Promise.all([...fileIdTasks, ...sedimentTasks])
   const urls = [...new Set(allResults.filter((u): u is string => !!u))]
-  ctx.log('info', 'URL解析完成', { urls })
+  ctx.logger.log('info', 'URL解析完成', { urls })
   return urls
 }
 
@@ -207,7 +207,7 @@ export async function getAttachmentDownloadUrl(ctx: ApiContext, conversationId: 
 
 /** 下载图片二进制数据（并行，使用哈希去重） */
 export async function downloadImageBytes(ctx: ApiContext, urls: string[]): Promise<Buffer[]> {
-  ctx.log('debug', '下载图片', { urlCount: urls.length })
+  ctx.logger.log('debug', '下载图片', { urlCount: urls.length })
   const results = await pMap(urls, async (url) => {
     try {
       const response = await ctx.client.request(url, {
@@ -218,12 +218,12 @@ export async function downloadImageBytes(ctx: ApiContext, urls: string[]): Promi
       const arrayBuf = await response.arrayBuffer()
       return Buffer.from(arrayBuf)
     } catch (error) {
-      ctx.log('error', '下载图片失败', { url, message: safeErrorMessage(error) })
+      ctx.logger.log('error', '下载图片失败', { url, message: safeErrorMessage(error) })
       return null
     }
   }, 3)
   const images = deduplicateBuffers(results)
-  ctx.log('info', '图片下载完成', { count: images.length })
+  ctx.logger.log('info', '图片下载完成', { count: images.length })
   return images
 }
 
@@ -233,7 +233,7 @@ export async function uploadImage(ctx: ApiContext, imageData: string, fileName: 
   const data = base64ToBuffer(payload)
   const mimeMatch = imageData.match(/^data:([^;]+);base64,/)
   const mimeType = mimeMatch?.[1] ?? 'image/png'
-  ctx.log('debug', '上传图片开始', { mimeType, dataSize: data.length })
+  ctx.logger.log('debug', '上传图片开始', { mimeType, dataSize: data.length })
 
   const { width, height } = parseImageDimensions(data)
 
@@ -279,7 +279,7 @@ export async function uploadImage(ctx: ApiContext, imageData: string, fileName: 
     width,
     height,
   }
-  ctx.log('info', '上传图片完成', { fileId: result.fileId, width: result.width, height: result.height })
+  ctx.logger.log('info', '上传图片完成', { fileId: result.fileId, width: result.width, height: result.height })
   return result
 }
 
@@ -290,7 +290,7 @@ export async function prepareImageConversation(
   requirements: ChatRequirements,
   model: string,
 ): Promise<string> {
-  ctx.log('debug', '准备图片会话', { prompt, model, imageCount: 0 })
+  ctx.logger.log('debug', '准备图片会话', { prompt, model, imageCount: 0 })
   const path = '/backend-api/f/conversation/prepare'
   const slug = imageModelSlug(model)
   const { timezone, timezoneOffsetMin } = ctx.chatTarget()
@@ -328,7 +328,7 @@ export async function startImageGeneration(
   model: string,
   references?: ImageUploadMeta[],
 ): Promise<Response> {
-  ctx.log('debug', '开始图片生成SSE流', { model })
+  ctx.logger.log('debug', '开始图片生成SSE流', { model })
   const slug = imageModelSlug(model)
   const parts: unknown[] = []
   if (references?.length) {
@@ -405,7 +405,7 @@ export async function* streamPictureConversation(
   model: string,
   images: string[],
 ): AsyncIterable<string> {
-  ctx.log('debug', '流式图片对话', { model, imageCount: images.length })
+  ctx.logger.log('debug', '流式图片对话', { model, imageCount: images.length })
   if (!ctx.accessToken) throw new AuthenticationError({ message: '图片功能需要 access_token', authType: 'token_expired', provider: 'chatgpt' })
 
   const references: ImageUploadMeta[] = images.length > 0

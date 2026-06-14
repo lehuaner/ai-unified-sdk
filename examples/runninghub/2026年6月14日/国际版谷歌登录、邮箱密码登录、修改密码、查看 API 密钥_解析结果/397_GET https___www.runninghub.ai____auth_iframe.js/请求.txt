@@ -1,0 +1,18 @@
+GET https://www.runninghub.ai/__/auth/iframe.js HTTP/2
+:method: GET
+:authority: www.runninghub.ai
+:scheme: https
+:path: /__/auth/iframe.js
+sec-ch-ua-platform: "Windows"
+user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36
+sec-ch-ua: "Google Chrome";v="149", "Chromium";v="149", "Not)A;Brand";v="24"
+sec-ch-ua-mobile: ?0
+accept: */*
+sec-fetch-site: same-origin
+sec-fetch-mode: no-cors
+sec-fetch-dest: script
+referer: https://www.runninghub.ai/__/auth/iframe?apiKey=AIzaSyDZq1VqHrxk-EgOaB7EkZz9ICflNbUrg14&appName=%5BDEFAULT%5D&v=10.14.1&eid=p&usegapi=1&jsh=m%3B%2F_%2Fscs%2Fabc-static%2F_%2Fjs%2Fk%3Dgapi.lb.zh_CN.7hlB9e2t2Wg.O%2Fd%3D1%2Frs%3DAHpOoo-5EuRs_m20rB9AKC_G23_jwZf-LQ%2Fm%3D__features__
+accept-encoding: gzip, deflate, br, zstd
+accept-language: zh-CN,zh;q=0.9
+priority: u=1
+cookie: _gcl_au=1.1.1862771738.1781416715; _ga=GA1.1.1971566336.1781416715; Hm_lvt_ef8abc11ed7bb3f79918144f9ccf3dae=1781416716; HMACCOUNT=DB65AB6A16EE8822; AGL_USER_ID=2db747f0-1787-4624-8745-9db62e3f7e18; userLanguage=false; rh_cpu_menu_show=true; userId=null; _ga_M7HK0PR04Z=GS2.1.s1781416715$o1$g1$t1781416820$j60$l0$h1986301991; Hm_lpvt_ef8abc11ed7bb3f79918144f9ccf3dae=1781416821; i18n_redirected=zh

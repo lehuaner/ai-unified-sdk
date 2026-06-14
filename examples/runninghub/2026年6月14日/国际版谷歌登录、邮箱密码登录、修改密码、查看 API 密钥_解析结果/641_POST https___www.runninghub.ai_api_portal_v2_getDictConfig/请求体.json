@@ -1,0 +1,30 @@
+{
+  "dictTypes": [
+    "comfyui_nodes_home_show",
+    "comfyui_news_home_show",
+    "quick_create_menu_show",
+    "model_training_qw_menu_show",
+    "model_create_menu_show",
+    "model_training_menu_show",
+    "system_contact_way",
+    "model_training_ltx2_show",
+    "list_query_valid_days",
+    "quick_create_menu_nano_show",
+    "quick_create_v2_menu_show",
+    "sku_api_menu_show",
+    "run_cpu_menu_show",
+    "canvas_menu_show",
+    "quick_create_menu_show_V31",
+    "quick_create_menu_show_SK",
+    "quick_create_menu_show_banana",
+    "quick_create_menu_show_spark",
+    "canvas_menu_show_V303",
+    "canvas_menu_show_webapp",
+    "canvas_menu_show_audio",
+    "canvas_menu_show_agent",
+    "canvas_router_rhtv_url",
+    "ai_comic_router_url",
+    "llm_menu_show",
+    "canvas_openclaw_agent"
+  ]
+}

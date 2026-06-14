@@ -1,0 +1,29 @@
+{
+  "code": 0,
+  "msg": "success",
+  "errorMessages": null,
+  "data": {
+    "sharedApi": {
+      "description": null,
+      "currency": "USD",
+      "concurrentLimit": 100,
+      "billingRate": 0.7,
+      "billing48Rate": 0.9,
+      "apiKey": "df31847cb585483aa5e08a13a1285c18",
+      "quickCreateCostMoney": 0.4
+    },
+    "normalApiKey": "1aa5db553a8547969aa3c00a0c0f2250",
+    "exclusiveApi": {
+      "enabled": false,
+      "description": null,
+      "apiKey": null
+    },
+    "balanceInfo": {
+      "currencySymbol": null,
+      "currency": null,
+      "balance": null
+    },
+    "monthlyCost": 0.0,
+    "currentMonthPeriod": "2026.06.01-2026.06.14"
+  }
+}

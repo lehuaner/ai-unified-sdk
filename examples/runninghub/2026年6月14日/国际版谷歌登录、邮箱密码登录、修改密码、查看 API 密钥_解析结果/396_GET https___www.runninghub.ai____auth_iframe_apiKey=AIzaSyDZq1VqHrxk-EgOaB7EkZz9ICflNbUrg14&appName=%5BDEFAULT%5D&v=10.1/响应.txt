@@ -1,0 +1,18 @@
+HTTP/2 200
+server: nginx
+content-type: text/html; charset=utf-8
+strict-transport-security: max-age=31556926; includeSubDomains; preload
+x-served-by: cache-nrt-rjtf7700021-NRT
+x-cache: HIT
+x-cache-hits: 0
+x-timer: S1781416482.365021,VS0,VE1
+vary: x-fh-requested-host, accept-encoding
+alt-svc: h3=":443";ma=86400,h3-29=":443";ma=86400,h3-27=":443";ma=86400
+x-frame-options: SAMEORIGIN
+cache-control: max-age=1800
+age: 342
+content-length: 244
+accept-ranges: bytes
+date: Sun, 14 Jun 2026 06:00:24 GMT
+eo-log-uuid: 5977972521436210385
+eo-cache-status: HIT

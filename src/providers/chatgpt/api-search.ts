@@ -31,7 +31,7 @@ export async function search(
   prompt: string,
   model: string = SEARCH_MODEL,
 ): Promise<SearchResult> {
-  ctx.log('debug', '搜索', { query: prompt })
+  ctx.logger.log('debug', '搜索', { query: prompt })
   if (!ctx.accessToken) throw new AISDKError({ message: '搜索功能需要 access_token', code: 'AUTH_REQUIRED', provider: 'chatgpt' })
 
   // 准备搜索对话
@@ -103,7 +103,7 @@ export async function search(
   while (Date.now() < deadline) {
     try {
       const conv = await getConversation(ctx, conversationId)
-      ctx.log('debug', 'conversation 数据', { conversationId, conversation: conv })
+      ctx.logger.log('debug', 'conversation 数据', { conversationId, conversation: conv })
       lastConversation = conv
       const mapping = conv.mapping ?? {}
       const assistantMessages: Array<{ id: string; content: { content_type: string; parts: string[] }; create_time: number }> = []
@@ -142,7 +142,7 @@ export async function search(
         }
       }
     } catch (error) {
-      ctx.log('error', '搜索轮询失败', { conversationId, message: safeErrorMessage(error) })
+      ctx.logger.log('error', '搜索轮询失败', { conversationId, message: safeErrorMessage(error) })
     }
     await new Promise(r => setTimeout(r, SEARCH_POLL_INTERVAL_SECS * 1000))
   }

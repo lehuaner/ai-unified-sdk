@@ -1,0 +1,133 @@
+HTTP/1.1 200 Connection established
+
+Encrypted HTTPS traffic flows through this CONNECT tunnel. HTTPS Decryption is enabled in Fiddler, so decrypted sessions running in this tunnel will be shown in the Web Sessions list.
+
+Secure Protocol: TLS 1.3
+Cipher Suite: TLS_AES_256_GCM_SHA384
+
+== Server Certificate ==========
+[Version]
+  V3
+
+[Subject]
+  CN=upload.video.google.com
+  Simple Name: upload.video.google.com
+  DNS Name: upload.video.google.com
+
+[Issuer]
+  CN=WR2, O=Google Trust Services, C=US
+  Simple Name: WR2
+  DNS Name: WR2
+
+[Serial Number]
+  5B85BFC798B1F02D122FAA68E5F7EDD1
+
+[Not Before]
+  2026/5/25 16:38:12
+
+[Not After]
+  2026/8/17 16:38:11
+
+[Thumbprint]
+  26CA50BFFCD26781116B91A75FCF26B4FAAAAF2E
+
+[Signature Algorithm]
+  sha256RSA(1.2.840.113549.1.1.11)
+
+[Public Key]
+  Algorithm: ECC
+  Length: 
+  Key Blob: 04 f3 40 29 3f 29 ad 15 f7 90 96 79 9a 22 6b e7 43 6f 8e e0 de 92 a9 10 bd 32 82 11 c4 5f c6 85 ba 0a 47 57 6f 0b 29 a0 86 87 63 84 6c 2a 88 b7 21 88 93 a7 38 75 ec 81 78 be b5 3b c6 46 a8 e1 72
+  Parameters: 06 08 2a 86 48 ce 3d 03 01 07
+
+[Extensions]
+* 密钥用法(2.5.29.15):
+  Digital Signature (80)
+
+* 增强型密钥用法(2.5.29.37):
+  服务器身份验证 (1.3.6.1.5.5.7.3.1)
+
+* 基本约束(2.5.29.19):
+  Subject Type=End Entity
+Path Length Constraint=None
+
+* 使用者密钥标识符(2.5.29.14):
+  df85aaca3bf2effafd6e6951fabe529d313cc43b
+
+* 授权密钥标识符(2.5.29.35):
+  KeyID=de1b1eed7915d43e3724c321bbec34396d42b230
+
+* 授权信息访问(1.3.6.1.5.5.7.1.1):
+  [1]Authority Info Access
+     Access Method=联机证书状态协议 (1.3.6.1.5.5.7.48.1)
+     Alternative Name:
+          URL=http://o.pki.goog/wr2
+[2]Authority Info Access
+     Access Method=证书颁发机构颁发者 (1.3.6.1.5.5.7.48.2)
+     Alternative Name:
+          URL=http://i.pki.goog/wr2.crt
+
+* 使用者可选名称(2.5.29.17):
+  DNS Name=upload.video.google.com
+DNS Name=*.clients.google.com
+DNS Name=*.docs.google.com
+DNS Name=*.drive.google.com
+DNS Name=*.gdata.youtube.com
+DNS Name=*.googleapis.com
+DNS Name=*.photos.google.com
+DNS Name=*.youtube-3rd-party.com
+DNS Name=upload.google.com
+DNS Name=*.upload.google.com
+DNS Name=upload.youtube.com
+DNS Name=*.upload.youtube.com
+DNS Name=uploads.stage.gdata.youtube.com
+DNS Name=bg-call-donation.goog
+DNS Name=bg-call-donation-alpha.goog
+DNS Name=bg-call-donation-canary.goog
+DNS Name=bg-call-donation-dev.goog
+
+* 证书策略(2.5.29.32):
+  [1]Certificate Policy:
+     Policy Identifier=2.23.140.1.2.1
+
+* CRL 分发点(2.5.29.31):
+  [1]CRL Distribution Point
+     Distribution Point Name:
+          Full Name:
+               URL=http://c.pki.goog/wr2/oBFYYahzgVI.crl
+
+* SCT 列表(1.3.6.1.4.1.11129.2.4.2):
+  v1
+d809553b944f7affc816196f944f85abb0f8fc5e8755260f15d12e72bb454b14
+‎2026‎年‎5‎月‎25‎日 17:38:13
+SHA256
+ECDSA
+30440220393aaec507189f04bc9dff4c53d3b25eaa8474ae739d52165750f3bfc34716840220367c8aa6a70a6f2a0cca5a6320e74907db00487fbb7611e8058b4fa8bcc48add
+
+v1
+cb38f715897c84a1445f5bc1ddfbc96ef29a59cd470a690585b0cb14c31458e7
+‎2026‎年‎5‎月‎25‎日 17:38:13
+SHA256
+ECDSA
+30450220407cdaa434f95e101c8e0c90999473d6f6e0ca9b2a91840672d73dda7658efb2022100a2473c6a3cfdb2f79fc0887ac4feaf2f02af4ba3acae7ce1cddfef19b6cf2851
+
+
+[SubjectAltNames]
+DNS Name=upload.video.google.com
+DNS Name=*.clients.google.com
+DNS Name=*.docs.google.com
+DNS Name=*.drive.google.com
+DNS Name=*.gdata.youtube.com
+DNS Name=*.googleapis.com
+DNS Name=*.photos.google.com
+DNS Name=*.youtube-3rd-party.com
+DNS Name=upload.google.com
+DNS Name=*.upload.google.com
+DNS Name=upload.youtube.com
+DNS Name=*.upload.youtube.com
+DNS Name=uploads.stage.gdata.youtube.com
+DNS Name=bg-call-donation.goog
+DNS Name=bg-call-donation-alpha.goog
+DNS Name=bg-call-donation-canary.goog
+DNS Name=bg-call-donation-dev.goog
+

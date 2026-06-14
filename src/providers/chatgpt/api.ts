@@ -207,7 +207,7 @@ export class ChatGPTApiClient implements IChatGPTApiClient {
 
   /** 获取账号信息 */
   async getUserInfo(): Promise<ChatGPTUserInfo> {
-    this._ctx.log('debug', '获取用户信息')
+    this._ctx.logger.log('debug', '获取用户信息')
     if (!this.accessToken) throw new AuthenticationError({ message: '需要 access_token', authType: 'token_expired', provider: 'chatgpt' })
 
     const [meRes, initRes, accountRes] = await Promise.all([
@@ -252,7 +252,7 @@ export class ChatGPTApiClient implements IChatGPTApiClient {
       restoreAt,
       status: imageQuotaUnknown && planType.toLowerCase() !== 'free' ? '正常' : (quota === 0 ? '限流' : '正常'),
     }
-    this._ctx.log('info', '获取用户信息完成', { email: result.email, type: result.type, quota: result.quota, status: result.status })
+    this._ctx.logger.log('info', '获取用户信息完成', { email: result.email, type: result.type, quota: result.quota, status: result.status })
     return result
   }
 

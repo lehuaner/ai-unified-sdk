@@ -50,7 +50,7 @@ export async function getConversation(
   ctx: ApiContext,
   conversationId: string,
 ): Promise<ChatGPTConversation> {
-  ctx.log('debug', '获取conversation', { conversationId })
+  ctx.logger.log('debug', '获取conversation', { conversationId })
   const path = `/backend-api/conversation/${conversationId}`
   const response = await ctx.request('GET', path, {
     headers: { 'Accept': 'application/json' },
@@ -66,7 +66,7 @@ export async function queryBackendTasks(
   conversationId?: string,
   taskId?: string,
 ): Promise<BackendTask[]> {
-  ctx.log('debug', '查询后端任务')
+  ctx.logger.log('debug', '查询后端任务')
   const path = '/backend-api/tasks'
   const response = await ctx.request('GET', path, {
     headers: { 'Accept': 'application/json' },

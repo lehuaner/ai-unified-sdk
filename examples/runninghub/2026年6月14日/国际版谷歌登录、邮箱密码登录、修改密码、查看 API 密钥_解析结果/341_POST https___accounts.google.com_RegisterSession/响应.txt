@@ -1,0 +1,33 @@
+HTTP/2 200
+content-type: application/json; charset=utf-8
+vary: Sec-Fetch-Dest, Sec-Fetch-Mode, Sec-Fetch-Site
+x-content-type-options: nosniff
+cache-control: no-cache, no-store, max-age=0, must-revalidate
+pragma: no-cache
+expires: Mon, 01 Jan 1990 00:00:00 GMT
+date: Sun, 14 Jun 2026 06:00:16 GMT
+content-disposition: attachment; filename="json.txt"; filename*=UTF-8''json.txt
+strict-transport-security: max-age=31536000; includeSubDomains
+accept-ch: Sec-CH-UA-Arch, Sec-CH-UA-Bitness, Sec-CH-UA-Full-Version, Sec-CH-UA-Full-Version-List, Sec-CH-UA-Model, Sec-CH-UA-WoW64, Sec-CH-UA-Form-Factors, Sec-CH-UA-Platform, Sec-CH-UA-Platform-Version
+content-security-policy: script-src 'report-sample' 'nonce-_P6D45AVDmb7sbc9MoKc-g' 'unsafe-inline';object-src 'none';base-uri 'self';report-uri /_/IdentityRotateCookiesDeviceBoundHttp/cspreport;worker-src 'self'
+content-security-policy: script-src 'unsafe-inline' 'unsafe-eval' blob: data: 'self' https://apis.google.com https://ssl.gstatic.com https://www.google.com https://www.googletagmanager.com https://www.gstatic.com https://www.google-analytics.com;report-uri /_/IdentityRotateCookiesDeviceBoundHttp/cspreport/allowlist
+content-security-policy: require-trusted-types-for 'script';report-uri /_/IdentityRotateCookiesDeviceBoundHttp/cspreport
+content-security-policy-report-only: script-src 'unsafe-inline' 'unsafe-eval' blob: data:;report-uri /_/IdentityRotateCookiesDeviceBoundHttp/cspreport/fine-allowlist
+permissions-policy: ch-ua-arch=*, ch-ua-bitness=*, ch-ua-full-version=*, ch-ua-full-version-list=*, ch-ua-model=*, ch-ua-wow64=*, ch-ua-form-factors=*, ch-ua-platform=*, ch-ua-platform-version=*
+cross-origin-resource-policy: same-site
+cross-origin-opener-policy: same-origin
+reporting-endpoints: default="/_/IdentityRotateCookiesDeviceBoundHttp/web-reports?context=eJzjctDikmJw1pBiKJK4wtoAxN-KfdlYSnzZDgf5sx0H4h38gWx7gNg0JJDNGYgLrgSxlQDxwUnBbEeBWIiH40PbzotsAhtenFjNqGSSlF8Yn5mSmleSWVKpm5yfn52ZqluUX5JYkpmfp5tWlJ9XkpqXEm9kYGRmYGZgrmdgEl9gAABM4yz4"
+server: ESF
+x-xss-protection: 0
+x-frame-options: SAMEORIGIN
+set-cookie: __Secure-1PSIDTS=sidts-CjYByojQUzq58bpACzK4RvH9z0yNECXyuT-nfeUsf69VQcB4sm81FzZtzVku6UKIWBRe3ALzVKcQAA; Domain=.google.com; Expires=Mon, 14-Jun-2027 06:00:16 GMT; Path=/; Secure; HttpOnly; Priority=HIGH; SameParty
+set-cookie: __Secure-1PSIDRTS=sidts-CjYByojQUzq58bpACzK4RvH9z0yNECXyuT-nfeUsf69VQcB4sm81FzZtzVku6UKIWBRe3ALzVKcQAA; Domain=.google.com; Expires=Sun, 14-Jun-2026 06:10:16 GMT; Path=/; Secure; HttpOnly; Priority=HIGH; SameParty
+set-cookie: __Secure-3PSIDTS=sidts-CjYByojQUzq58bpACzK4RvH9z0yNECXyuT-nfeUsf69VQcB4sm81FzZtzVku6UKIWBRe3ALzVKcQAA; Domain=.google.com; Expires=Mon, 14-Jun-2027 06:00:16 GMT; Path=/; Secure; HttpOnly; Priority=HIGH; SameSite=none
+set-cookie: __Secure-3PSIDRTS=sidts-CjYByojQUzq58bpACzK4RvH9z0yNECXyuT-nfeUsf69VQcB4sm81FzZtzVku6UKIWBRe3ALzVKcQAA; Domain=.google.com; Expires=Sun, 14-Jun-2026 06:10:16 GMT; Path=/; Secure; HttpOnly; Priority=HIGH; SameSite=none
+set-cookie: SID=g.a000_AhwKRE3phk3XNVL0s5t9n3EwSGsrn9RhKy8ts5e9VCVLBwImrgJiBJpjiyBNkaqsgd9rgACgYKAYwSARESFQHGX2MiPGuvsUW22Udgcg1QRUQOixoVAUF8yKpzt0jXrLJzXTpXhbhZJNNl0076; Domain=.google.com; Expires=Tue, 13-Jun-2028 06:00:16 GMT; Path=/; Priority=HIGH
+set-cookie: __Secure-1PSID=g.a000_AhwKRE3phk3XNVL0s5t9n3EwSGsrn9RhKy8ts5e9VCVLBwIXazC9UlP5-6Yt4XIQh_JgQACgYKAfoSARESFQHGX2Mi3gc6AIgYuCCrhnCCAyiZ2hoVAUF8yKrLj-a7KdwGv1LOos70QUI00076; Domain=.google.com; Expires=Tue, 13-Jun-2028 06:00:16 GMT; Path=/; Secure; HttpOnly; Priority=HIGH; SameParty
+set-cookie: __Secure-3PSID=g.a000_AhwKRE3phk3XNVL0s5t9n3EwSGsrn9RhKy8ts5e9VCVLBwIEnA14be-ZNGvpdv6zfcgFgACgYKAc8SARESFQHGX2MicOThan_JBQIMnRB3ECylBxoVAUF8yKrXcgIrNX9nMEPCoRJBnwdm0076; Domain=.google.com; Expires=Tue, 13-Jun-2028 06:00:16 GMT; Path=/; Secure; HttpOnly; Priority=HIGH; SameSite=none
+set-cookie: SIDCC=AKEyXzVUFPp7OqfWKZUqx0X5oerMq8c-aF5oV_Yx9hkgcBn0f5G6WxRR3IT4uz0VhqC05HJS; expires=Mon, 14-Jun-2027 06:00:16 GMT; path=/; domain=.google.com; priority=high
+set-cookie: __Secure-1PSIDCC=AKEyXzWh6hnINauF5713bEz0HLbiHZLDz-Odz3Mr5P2kLQZRLfCz7Mq2l4griekyUXHXDMs0; expires=Mon, 14-Jun-2027 06:00:16 GMT; path=/; domain=.google.com; Secure; HttpOnly; priority=high
+set-cookie: __Secure-3PSIDCC=AKEyXzWXXAfBQ2nNYxLbJDJjUFJ5bgos2BcuTCqhr3wXoRrslg4lOofPuFzza-tcNhqLHg5GNg; expires=Mon, 14-Jun-2027 06:00:16 GMT; path=/; domain=.google.com; Secure; HttpOnly; priority=high; SameSite=none
+alt-svc: h3=":443"; ma=2592000,h3-29=":443"; ma=2592000

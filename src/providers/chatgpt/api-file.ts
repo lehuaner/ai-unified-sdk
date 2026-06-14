@@ -245,7 +245,7 @@ async function waitEditableOutputArtifacts(
   while (Date.now() < deadline) {
     try {
       const conversation = await getConversation(ctx, conversationId)
-      ctx.log('debug', 'conversation 数据', { conversationId, conversation })
+      ctx.logger.log('debug', 'conversation 数据', { conversationId, conversation })
       lastConversation = conversation
       const artifacts = extractEditableArtifacts(conversation, primaryMimeTypes, primaryMimeKeywords)
       const targeted = artifacts.filter((a: EditableFileArtifact) => {
@@ -272,7 +272,7 @@ async function waitEditableOutputArtifacts(
     } catch (error) {
       if (error instanceof TaskCompletedNoResultError) throw error
       if (error instanceof NetworkError && error.retryable) {
-        ctx.log('error', '等待可编辑文件网络错误', { conversationId, message: safeErrorMessage(error) })
+        ctx.logger.log('error', '等待可编辑文件网络错误', { conversationId, message: safeErrorMessage(error) })
         await new Promise(r => setTimeout(r, EDITABLE_FILE_POLL_INTERVAL_SECS * 1000))
         continue
       }
@@ -431,7 +431,7 @@ async function pollSandboxPaths(
   while (Date.now() < deadline) {
     try {
       const conversation = await getConversation(ctx, conversationId)
-      ctx.log('debug', 'conversation 数据', { conversationId, conversation })
+      ctx.logger.log('debug', 'conversation 数据', { conversationId, conversation })
       lastConversation = conversation
       const mapping = conversation.mapping ?? {}
 
@@ -483,7 +483,7 @@ async function pollSandboxPaths(
     } catch (error) {
       if (error instanceof TaskCompletedNoResultError) throw error
       if (error instanceof NetworkError && error.retryable) {
-        ctx.log('error', '轮询sandbox路径网络错误', { conversationId, message: safeErrorMessage(error) })
+        ctx.logger.log('error', '轮询sandbox路径网络错误', { conversationId, message: safeErrorMessage(error) })
         await new Promise(r => setTimeout(r, EDITABLE_FILE_POLL_INTERVAL_SECS * 1000))
         continue
       }
@@ -510,7 +510,7 @@ export async function exportEditableFile(
   fileType: 'psd' | 'ppt',
   images: string[] = [],
 ): Promise<EditableFileExportResult> {
-  ctx.log('debug', '导出可编辑文件')
+  ctx.logger.log('debug', '导出可编辑文件')
   if (!ctx.accessToken) throw new AuthenticationError({ message: '可编辑文件功能需要 access_token', authType: 'token_expired', provider: 'chatgpt' })
 
   const references: ImageUploadMeta[] = images.length > 0
@@ -554,7 +554,7 @@ export async function exportEditableFile(
 
 /** 下载可编辑文件二进制数据 */
 export async function downloadEditableFile(ctx: ApiContext, url: string): Promise<Buffer> {
-  ctx.log('debug', '下载可编辑文件')
+  ctx.logger.log('debug', '下载可编辑文件')
   const response = await ctx.client.request(url, {
     method: 'GET',
     signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
@@ -571,7 +571,7 @@ export async function downloadSandboxFile(
   sandboxPath: string,
   messageId?: string,
 ): Promise<Buffer> {
-  ctx.log('debug', '下载sandbox文件', { conversationId, sandboxPath, messageId })
+  ctx.logger.log('debug', '下载sandbox文件', { conversationId, sandboxPath, messageId })
   const encodedPath = encodeURIComponent(sandboxPath)
 
   let downloadPath = `/backend-api/conversation/${conversationId}/interpreter/download?sandbox_path=${encodedPath}`
@@ -615,7 +615,7 @@ export async function downloadSandboxFile(
   }
   const arrayBuf = await fileResponse.arrayBuffer()
   const buf = Buffer.from(arrayBuf)
-  ctx.log('info', 'sandbox文件下载完成', { size: buf.length })
+  ctx.logger.log('info', 'sandbox文件下载完成', { size: buf.length })
   return buf
 }
 
@@ -628,7 +628,7 @@ export async function generateSandboxFile(
 ): Promise<SandboxFileResult> {
   const formatHint = fileType === 'psd' ? EDITABLE_FILE_PSD_HINT : EDITABLE_FILE_PPT_HINT
   const effectivePrompt = `${prompt}${formatHint}`
-  ctx.log('debug', '生成sandbox文件', { prompt: effectivePrompt, fileType })
+  ctx.logger.log('debug', '生成sandbox文件', { prompt: effectivePrompt, fileType })
   if (!ctx.accessToken) throw new AuthenticationError({ message: '文件生成功能需要 access_token', authType: 'token_expired', provider: 'chatgpt' })
 
   const references: ImageUploadMeta[] = images.length > 0
@@ -727,10 +727,10 @@ export async function generateSandboxFile(
           if (msgResult.id && msgResult.priority >= assistantMessageIdPriority) {
             assistantMessageId = msgResult.id
             assistantMessageIdPriority = msgResult.priority
-            ctx.log('debug', '提取到assistant消息ID', { messageId: msgResult.id, priority: msgResult.priority })
+            ctx.logger.log('debug', '提取到assistant消息ID', { messageId: msgResult.id, priority: msgResult.priority })
           }
         } catch (error) {
-          ctx.log('error', '解析SSE事件失败', { message: safeErrorMessage(error) })
+          ctx.logger.log('error', '解析SSE事件失败', { message: safeErrorMessage(error) })
         }
       }
     }
@@ -764,11 +764,11 @@ export async function generateSandboxFile(
       if (attempt > 0) await new Promise(r => setTimeout(r, waitMs))
       try {
         const conversation = await getConversation(ctx, conversationId)
-        ctx.log('debug', 'conversation 数据', { conversationId, conversation })
+        ctx.logger.log('debug', 'conversation 数据', { conversationId, conversation })
         const completion = isAssistantTurnComplete(conversation)
         if (completion.completed && completion.messageId) {
           assistantMessageId = completion.messageId
-          ctx.log('debug', '从对话详情获取assistant消息ID', { messageId: assistantMessageId, attempt })
+          ctx.logger.log('debug', '从对话详情获取assistant消息ID', { messageId: assistantMessageId, attempt })
           break
         }
         if (attempt === maxAttempts - 1) {
@@ -780,14 +780,14 @@ export async function generateSandboxFile(
               const id = message.id ?? ''
               if (id) {
                 assistantMessageId = id
-                ctx.log('debug', '从对话详情兜底获取assistant消息ID', { messageId: id, attempt })
+                ctx.logger.log('debug', '从对话详情兜底获取assistant消息ID', { messageId: id, attempt })
                 break
               }
             }
           }
         }
       } catch (error) {
-        ctx.log('warn', '获取对话详情失败', { conversationId, attempt, message: safeErrorMessage(error) })
+        ctx.logger.log('warn', '获取对话详情失败', { conversationId, attempt, message: safeErrorMessage(error) })
       }
     }
   }
@@ -801,7 +801,7 @@ export async function generateSandboxFile(
   const primaryPath = sandboxPaths.find(p => p.toLowerCase().endsWith(fileSuffix)) ?? sandboxPaths[0]
   const zipPath = sandboxPaths.find(p => p.toLowerCase().endsWith('.zip'))
 
-  ctx.log('info', 'sandbox文件生成完成', { primaryPath, conversationId })
+  ctx.logger.log('info', 'sandbox文件生成完成', { primaryPath, conversationId })
 
   return {
     conversationId,

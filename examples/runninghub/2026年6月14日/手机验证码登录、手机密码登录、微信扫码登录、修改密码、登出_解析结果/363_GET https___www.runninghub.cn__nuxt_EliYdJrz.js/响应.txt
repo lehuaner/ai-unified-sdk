@@ -1,0 +1,18 @@
+HTTP/2 200
+last-modified: Thu, 28 May 2026 13:38:05 GMT
+etag: "6a18453d-ea9"
+server: nginx
+content-type: application/javascript; charset=utf-8,gbk
+expires: Sat, 27 Jun 2026 14:53:14 GMT
+access-control-allow-origin: *
+access-control-allow-credentials: true
+access-control-allow-methods: GET,POST,OPTIONS,PUT
+access-control-allow-headers: *
+x-frame-options: SAMEORIGIN
+cache-control: max-age=2592000
+age: 1436244
+content-length: 3753
+accept-ranges: bytes
+date: Sun, 14 Jun 2026 05:50:38 GMT
+eo-log-uuid: 7122379693499412061
+eo-cache-status: HIT

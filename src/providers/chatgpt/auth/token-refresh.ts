@@ -1,14 +1,24 @@
 import type { TokenRefreshCapability, TokenRefreshResult } from '../../../auth/index.js'
 import { AuthenticationError } from '../../../core/errors.js'
+import { createLogger, type Logger, type LoggerOptions } from '../../../core/logger.js'
 
-/** ChatGPT Token 刷新能力实现 */
+export interface ChatGPTTokenRefreshOptions extends LoggerOptions {}
+
 export class ChatGPTTokenRefresh implements TokenRefreshCapability {
   private static readonly AUTH0_TOKEN_URL = 'https://auth0.openai.com/oauth/token'
   private static readonly CLIENT_ID = 'DRivsnm2Mu42T3KOpqdtwB3NYviHYzwD'
   private static readonly MAX_RETRIES = 2
   private static readonly RETRY_DELAY_MS = 1000
+  private readonly logger: Logger
+
+  constructor(options?: ChatGPTTokenRefreshOptions) {
+    this.logger = createLogger(options)
+  }
+
+
 
   async refresh(refreshToken: string): Promise<TokenRefreshResult> {
+    this.logger.log('debug', '开始刷新 token')
     return this.refreshWithRetry(refreshToken, ChatGPTTokenRefresh.MAX_RETRIES)
   }
 
@@ -31,21 +41,21 @@ export class ChatGPTTokenRefresh implements TokenRefreshCapability {
 
       if (!response.ok) {
         const errorBody = await response.text().catch(() => '')
-        // 400 通常表示 refresh_token 已失效，不可重试
         if (response.status === 400) {
+          this.logger.log('warn', 'token 已失效', { status: response.status })
           return {
             accessToken: '',
             success: false,
             error: `token 已失效 (${response.status}): ${errorBody}`,
           }
         }
-        // 429 限流，可重试
         if (response.status === 429 && retriesLeft > 0) {
+          this.logger.log('warn', 'token 刷新限流，重试', { retriesLeft })
           await this.delay(ChatGPTTokenRefresh.RETRY_DELAY_MS * 2)
           return this.refreshWithRetry(refreshToken, retriesLeft - 1)
         }
-        // 5xx 服务端错误，可重试
         if (response.status >= 500 && retriesLeft > 0) {
+          this.logger.log('warn', 'token 刷新服务端错误，重试', { status: response.status, retriesLeft })
           await this.delay(ChatGPTTokenRefresh.RETRY_DELAY_MS)
           return this.refreshWithRetry(refreshToken, retriesLeft - 1)
         }
@@ -79,6 +89,7 @@ export class ChatGPTTokenRefresh implements TokenRefreshCapability {
         success: true,
       }
     } catch (error) {
+      this.logger.log('error', 'token 刷新网络错误', { error: error instanceof Error ? error.message : String(error), retriesLeft })
       if (retriesLeft > 0 && error instanceof TypeError) {
         // 网络错误可重试
         await this.delay(ChatGPTTokenRefresh.RETRY_DELAY_MS)
@@ -136,6 +147,7 @@ export class ChatGPTTokenRefresh implements TokenRefreshCapability {
     if (!ChatGPTTokenRefresh.isTokenExpired(accessToken)) return accessToken
     const result = await this.refresh(refreshToken)
     if (!result.success) {
+      this.logger.log('error', 'token 自动刷新失败', { error: result.error })
       throw new AuthenticationError({
         message: `Token 自动刷新失败: ${result.error ?? 'unknown'}`,
         authType: 'refresh_failed',

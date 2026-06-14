@@ -12,6 +12,7 @@ import {
   canRunIntegrationTest,
   loadCredentials,
   setupProxy,
+  createTestLogger,
 } from '../../../helpers/index.js'
 
 const env = loadTestEnv()
@@ -23,7 +24,10 @@ describe.skipIf(!shouldRun)('ChatGPT Token 刷新集成测试', () => {
 
   beforeAll(async () => {
     await setupProxy(env.proxy)
-    tokenRefresh = new ChatGPTTokenRefresh()
+    const logger = createTestLogger('chatgpt', 'token-refresh')
+    tokenRefresh = new ChatGPTTokenRefresh({
+      logHandler: (level, message, meta) => logger.log(level, 'sdk', message, meta),
+    })
     credentials = loadCredentials('chatgpt')
   })
 

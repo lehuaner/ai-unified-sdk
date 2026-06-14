@@ -1,0 +1,13 @@
+HTTP/1.1 101 Switching Protocols
+Server: nginx
+Connection: upgrade
+upgrade: websocket
+sec-websocket-accept: ElUOeefFe+dkl7LK/j5rzr0XJbU=
+sec-websocket-extensions: permessage-deflate; client_no_context_takeover
+Age: 0
+Date: Sun, 14 Jun 2026 06:00:42 GMT
+EO-LOG-UUID: 5322792706203176992
+EO-Cache-Status: MISS
+EndTime: 14:00:52.785
+ReceivedBytes: 112
+SentBytes: 27

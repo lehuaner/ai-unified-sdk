@@ -1,0 +1,121 @@
+/**
+ * RunningHub CN 版手机号+密码登录集成测试
+ *
+ * 测试流程：使用手机号+密码进行登录，获取 access_token
+ *
+ * 运行条件：
+ * - 需要网络连接
+ * - 使用测试账号：17327137416 / 2003726asd
+ */
+
+import { describe, it, expect, beforeAll, afterAll } from 'vitest'
+import { RHPasswordLogin } from '../../../../src/providers/runninghub/auth/password-login.js'
+import { AuthenticationError } from '../../../../src/core/errors.js'
+import { createTestLogger, type TestLogger } from '../../../helpers/test-logger.js'
+
+// 测试账号（从 Fiddler 抓包数据中获取）
+const TEST_MOBILE = '17327137416'
+const TEST_PASSWORD = '2003726asd'
+
+describe('RunningHub CN 版密码登录集成测试', () => {
+  let passwordLogin: RHPasswordLogin
+  let logger: TestLogger
+
+  beforeAll(async () => {
+    logger = createTestLogger('runninghub', 'password-login')
+    passwordLogin = new RHPasswordLogin({
+      region: 'cn',
+      logLevel: 'debug',
+      logHandler: (level, message, meta) => logger.log(level, 'sdk', message, meta),
+    })
+
+    logger.info('beforeAll', '初始化 CN 版密码登录模块', {
+      mobile: TEST_MOBILE,
+    })
+  })
+
+  afterAll(() => {
+    logger.info('afterAll', 'CN 版密码登录测试结束')
+    logger.flush()
+  })
+
+  it('应能使用手机号+密码登录获取 token', async () => {
+    logger.info('login', '开始 CN 版密码登录', { mobile: TEST_MOBILE })
+
+    const startTime = Date.now()
+
+    try {
+      const result = await passwordLogin.login({
+        mobile: TEST_MOBILE,
+        password: TEST_PASSWORD,
+      })
+
+      const duration = Date.now() - startTime
+
+      // 验证登录结果
+      expect(result).toBeDefined()
+      expect(result.accessToken).toBeTruthy()
+      expect(result.refreshToken).toBeTruthy()
+      expect(result.identify).toBeTruthy()
+
+      logger.info('login', '登录成功', {
+        mobile: TEST_MOBILE,
+        identify: result.identify,
+        firstLogin: result.firstLogin,
+        accessTokenPrefix: result.accessToken.substring(0, 30) + '...',
+        refreshTokenPrefix: result.refreshToken.substring(0, 30) + '...',
+        duration: `${(duration / 1000).toFixed(1)}s`,
+      })
+
+      console.log(`[CN 版密码登录] 成功! identify=${result.identify}, firstLogin=${result.firstLogin}, 耗时 ${(duration / 1000).toFixed(1)}s`)
+      console.log(`  apiKey: ${result.apiKey}`)
+      console.log(`  accessToken: ${result.accessToken.substring(0, 50)}...`)
+    } catch (error) {
+      const duration = Date.now() - startTime
+      const isAuthError = error instanceof AuthenticationError
+      const errorType = isAuthError ? error.authType : 'unknown'
+      const errorMessage = error instanceof Error ? error.message : String(error)
+
+      logger.error('login', '登录失败', {
+        mobile: TEST_MOBILE,
+        errorType,
+        errorMessage,
+        duration: `${(duration / 1000).toFixed(1)}s`,
+      })
+
+      console.log(`[CN 版密码登录] 失败! errorType=${errorType}, 耗时 ${(duration / 1000).toFixed(1)}s`)
+      console.log(`  错误: ${errorMessage}`)
+
+      throw error
+    }
+  }, 60000)
+
+  it('使用错误密码应抛出 AuthenticationError', async () => {
+    logger.info('invalid-password', '测试错误密码', { mobile: TEST_MOBILE })
+
+    await expect(
+      passwordLogin.login({
+        mobile: TEST_MOBILE,
+        password: 'WrongPassword123!',
+      }),
+    ).rejects.toThrow(AuthenticationError)
+
+    logger.info('invalid-password', '错误密码测试通过')
+    console.log('[CN 版密码登录] 错误密码测试通过')
+  }, 60000)
+
+  it('使用不存在的手机号应抛出 AuthenticationError', async () => {
+    const fakeMobile = '13800138000'
+    logger.info('nonexistent-mobile', '测试不存在的手机号', { mobile: fakeMobile })
+
+    await expect(
+      passwordLogin.login({
+        mobile: fakeMobile,
+        password: 'SomePassword123!',
+      }),
+    ).rejects.toThrow()
+
+    logger.info('nonexistent-mobile', '不存在手机号测试通过')
+    console.log('[CN 版密码登录] 不存在手机号测试通过')
+  }, 60000)
+})

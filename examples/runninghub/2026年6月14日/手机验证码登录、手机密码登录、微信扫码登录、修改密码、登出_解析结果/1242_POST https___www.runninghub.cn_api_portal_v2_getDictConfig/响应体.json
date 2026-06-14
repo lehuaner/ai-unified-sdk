@@ -1,0 +1,85 @@
+{
+  "code": 0,
+  "msg": "success",
+  "errorMessages": null,
+  "data": [
+    {
+      "distId": 17,
+      "detailId": "17",
+      "detailName": "comfyui_nodes_home_show",
+      "detailValue": "[{\"desc\":\"通义千问团队开发的先进图像理解与生成多模态模型。它深度融合视觉与语言语义，在复杂场景识别、细粒度描述和视觉推理任务上达到行业顶尖水平。模型支持高清图像生成与精准问答，技术架构鲁棒性强，大幅提升了AI处理现实世界视觉信息的实用性与准确性。\",\"star\":\"11.3K\",\"time\":\"2025.10.29\",\"title\":\" Qwen-image\"},{\"desc\":\"专为智能图像编辑设计的高阶模型，具备语义感知的图像修复、对象替换与风格迁移能力。其核心在于精准理解图像内容与结构，能进行自然、无痕的高质量编辑，操作直观高效，显著简化专业级图像后期流程，是视觉内容创作者的强大生产工具。\",\"star\":\"1.6K\",\"time\":\"2025.10.29\",\"title\":\"Qwen-Edit 2509\"},{\"desc\":\"一款专注于高效与轻量化的图像生成模型。它在参数量大幅优化的同时，保持了出色的图像生成质量，特别适合资源受限的边缘计算与移动端部署。该模型实现了速度与效果的平衡，有效降低了高质量图像生成的技术与硬件门槛，拓展了AI视觉的落地场景。\",\"star\":\"13.1K\",\"time\":\"2025.12.01\",\"title\":\"Z-image\"},{\"desc\":\"基于顶尖视频模型Wan2.2架构打造的语音驱动数字人生成系统。它实现了从音频到高保真面部视频的端到端合成，口型同步精准，表情生动自然，情感表达丰富。该系统大幅降低了高质量数字人视频的制作成本，广泛应用于虚拟主播、在线教育等领域。\",\"star\":\"2.2K\",\"time\":\"2025.11.15\",\"title\":\" Wan2.2-S2V数字人\"},{\"desc\":\"面向虚拟现实与三维内容生成的专用AI模型。它能够从文本描述或简单草图快速生成具有沉浸感的3D场景与动态内容，并融入合理的物理交互模拟。该技术极大加速了VR/AR及元宇宙内容的创作流程，为构建高质量的交互式虚拟环境提供了核心动力。\",\"star\":\"1.1K\",\"time\":\"2025.11.15\",\"title\":\"SeedVR2.5\"},{\"desc\":\"强大的静态图像动态化模型，专门将单张图片转化为流畅、合理的短视频循环。其先进的运动预测引擎能智能推断并生成画面元素的物理运动轨迹，效果丝滑逼真，为社交媒体营销、动态艺术创作和视觉特效提供了全新的自动化解决方案。\",\"star\":\"1.2K\",\"time\":\"2025.11.12\",\"title\":\"Wan Animate\"},{\"desc\":\"采用新一代“流匹配”架构的突破性生成模型，在图像与视频生成领域实现了质量与速度的显著跃升。它通过更高效的采样和卓越的条件控制能力，生成了细节惊人、连贯性极强的结果，被公认为是推动扩散模型发展的重要技术里程碑。\",\"star\":\"9.4K\",\"time\":\"2025.12.01\",\"title\":\"F2基础\"},{\"desc\":\"一体化、智能化的AI视频编辑与合成平台。它集成了基于深度学习的自动剪辑、多轨道合成、智能转场与特效添加功能。平台能深度理解视频时序逻辑，自动化完成繁琐的后期工作，极大提升视频内容的生产效率与创意自由度，重塑视频制作工作流。\",\"star\":\"1.3K\",\"time\":\"2025.11.12\",\"title\":\"Mocha\"}]\r\n"
+    },
+    {
+      "distId": 18,
+      "detailId": "18",
+      "detailName": "comfyui_news_home_show",
+      "detailValue": "[{\"desc\":\"Qwen LoRA是基于通义千问系列大模型的高效微调解决方案，它允许开发者和创作者以极低成本定制模型能力。通过数百步的轻量级训练，即可让千亿级参数的Qwen模型快速学习特定知识、风格或技能，实现从专业问答到个性创作的定向增强。这种技术极大降低了超大模型的个性化应用门槛，使得每个人都能基于强大的通用基座，训练出专属的“专家模型”，推动了产业生态的多样化和普惠化发展。\",\"title\":\"Qwen LoRA\"},{\"desc\":\"Z-image LoRA是针对轻量化图像生成模型Z-image的低成本适配器方案，是高效能定制化的典范。它继承了Z-image的低资源消耗优势，让用户仅用少量图片和计算量，就能训练出高质量的个性化风格或主题模型。其核心价值在于实现了“消费级硬件上的专业创作自由”——任何人都能在个人电脑上快速微调，获得专属于自己的人像风格、设计元素或艺术画风，从而在移动端、边缘设备和轻量化场景中引爆了前所未有的AIGC创作活力与生态繁荣。\",\"title\":\"Z-image LoRA\"},{\"desc\":\"万相 LORA为创作者带来诸多利好。它降低创作门槛，让普通创作者也能借助消费级硬件实现模型微调。通过LORA，创作者可快速打造专属风格，像生成国风特效视频等，极大提升创作效率。在生态方面，促进了模型的多样化发展，社区里各种LORA资源不断涌现，加速了视频创作生态的繁荣与创新。\",\"title\":\"Wan LoRA\"}]\r\n"
+    },
+    {
+      "distId": 25,
+      "detailId": "25",
+      "detailName": "model_create_menu_show",
+      "detailValue": ""
+    },
+    {
+      "distId": 22,
+      "detailId": "22",
+      "detailName": "system_contact_way",
+      "detailValue": "{\"contactUs\":{\"qqLinkUrl\":\"https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/system/BOTTOM_1781260565679_126-130.png\",\"wxLinkUrl\":\"https://rh-images.xiaoyaoyou.com/system/link_hp_wx.jpg\",\"wxMiniLinkUrl\":\"https://rh-images.xiaoyaoyou.com/system/wx-app-qr-code.png\"},\"qqGroup\":{\"linkUrl\":\"https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/system/TOP_1781260559294_126-130彩色.png\",\"qqNum\":\"1009756627\"}}"
+    },
+    {
+      "distId": 38,
+      "detailId": "38",
+      "detailName": "model_training_ltx2_show",
+      "detailValue": "100"
+    },
+    {
+      "distId": 26,
+      "detailId": "26",
+      "detailName": "list_query_valid_days",
+      "detailValue": "[{\"label\": \"最近三日\",\"value\": 3},{\"label\": \"最近一周\",\"value\": 7},{\"label\": \"最近一月\",\"value\": 30},{\"label\": \"最近三月\",\"value\": 90}]"
+    },
+    {
+      "distId": 31,
+      "detailId": "31",
+      "detailName": "sku_api_menu_show",
+      "detailValue": ""
+    },
+    {
+      "distId": 39,
+      "detailId": "39",
+      "detailName": "run_cpu_menu_show",
+      "detailValue": ""
+    },
+    {
+      "distId": 45,
+      "detailId": "44",
+      "detailName": "quick_create_menu_show_banana",
+      "detailValue": ""
+    },
+    {
+      "distId": 19,
+      "detailId": "19",
+      "detailName": "quick_create_menu_show_spark",
+      "detailValue": ""
+    },
+    {
+      "distId": 48,
+      "detailId": "47",
+      "detailName": "canvas_menu_show_audio",
+      "detailValue": ""
+    },
+    {
+      "distId": 41,
+      "detailId": "41",
+      "detailName": "canvas_menu_show_agent",
+      "detailValue": ""
+    },
+    {
+      "distId": 59,
+      "detailId": "78",
+      "detailName": "canvas_router_rhtv_url",
+      "detailValue": "[\"https://rhtv.runninghub.ai/projects\",\"https://rhtv.runninghub.cn/projects\"]"
+    }
+  ]
+}

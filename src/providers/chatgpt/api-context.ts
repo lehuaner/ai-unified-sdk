@@ -12,7 +12,6 @@ import type {
   Environment,
   RequestOptions,
 } from './types.js'
-import type { LogHandler } from '../../core/config.js'
 import {
   BASE_URL,
   DEFAULT_CLIENT_VERSION,
@@ -28,15 +27,7 @@ import { newUuid } from '../../utils/uuid.js'
 import { buildLegacyRequirementsToken, buildProofToken, parsePoWResources } from './utils/pow.js'
 import { HttpClient, type HttpClientOptions } from '../../utils/http-client.js'
 import { AuthenticationError, NetworkError, AISDKError } from '../../core/errors.js'
-
-/** 日志优先级映射 */
-const LOG_LEVELS: Record<string, number> = {
-  debug: 0,
-  info: 1,
-  warn: 2,
-  error: 3,
-  silent: 4,
-}
+import { createLogger, type Logger, type LoggerOptions } from '../../core/logger.js'
 
 /** ChatGPT API 共享上下文 */
 export class ApiContext {
@@ -66,8 +57,7 @@ export class ApiContext {
   // ---- 内部组件 ----
   readonly client: HttpClient
   readonly defaultHeaders: Record<string, string>
-  private readonly _logHandler?: LogHandler
-  private readonly _logLevel: string
+  readonly logger: Logger
 
   // ---- Getters / Setters ----
   get clientVersion() { return this._clientVersion }
@@ -91,9 +81,11 @@ export class ApiContext {
     this.imagePollInterval = config.imagePollInterval ?? 5
     this.defaultTimeout = config.timeout ?? DEFAULT_TIMEOUT_MS
     this.environment = config.environment ?? 'production'
-    this._logHandler = config.logHandler
-    // 开发环境默认 debug，生产环境默认 warn
-    this._logLevel = config.logLevel ?? (this.environment === 'development' ? 'debug' : 'warn')
+    this.logger = createLogger({
+      logHandler: config.logHandler,
+      logLevel: config.logLevel,
+      environment: this.environment,
+    })
 
     this.defaultHeaders = {
       'User-Agent': this.userAgent,
@@ -131,7 +123,7 @@ export class ApiContext {
       timeout: this.defaultTimeout,
       retry: { retries: 3, retryDelay: 'exponential' },
       onLog: config.logHandler
-        ? (level, message, meta) => this.log(level, message, meta)
+        ? (level, message, meta) => this.logger.log(level, message, meta)
         : undefined,
     }
     this.client = new HttpClient(clientOptions)
@@ -141,31 +133,10 @@ export class ApiContext {
 
   /** 是否为开发环境 */
   get isDev(): boolean {
-    return this.environment === 'development'
+    return this.logger.isDev
   }
 
-  /** 内部日志（受环境配置控制） */
-  log(level: string, message: string, meta?: Record<string, unknown>): void {
-    if (!this._logHandler) return
-    const currentPriority = LOG_LEVELS[this._logLevel] ?? 2
-    const msgPriority = LOG_LEVELS[level] ?? 0
-    if (msgPriority < currentPriority) return
-    // 生产环境下过滤掉大体积日志数据
-    if (!this.isDev && meta) {
-      const filtered: Record<string, unknown> = {}
-      for (const [key, value] of Object.entries(meta)) {
-        // 生产环境不记录完整 conversation 对象
-        if (key === 'conversation' && typeof value === 'object' && value !== null) {
-          filtered[key] = `{conversation, keys=${Object.keys(value).join(',')}}`
-        } else {
-          filtered[key] = value
-        }
-      }
-      this._logHandler(level, message, filtered)
-      return
-    }
-    this._logHandler(level, message, meta ?? {})
-  }
+
 
   // ---- 请求头构建 ----
 
@@ -229,7 +200,7 @@ export class ApiContext {
     const controller = new AbortController()
     const timeoutId = setTimeout(() => controller.abort(), timeout)
 
-    this.log('debug', `HTTP ${method} ${path}`, {
+    this.logger.log('debug', `HTTP ${method} ${path}`, {
       url,
       method,
       headers: this.sanitizeHeaders(headers),
@@ -246,7 +217,7 @@ export class ApiContext {
       })
 
       if (!response.ok) {
-        this.log('warn', `HTTP ${method} ${path} → ${response.status}`, {
+        this.logger.log('warn', `HTTP ${method} ${path} → ${response.status}`, {
           status: response.status,
           statusText: response.statusText,
           headers: this.sanitizeResponseHeaders(response),
@@ -255,7 +226,7 @@ export class ApiContext {
 
       return response
     } catch (error) {
-      this.log('error', `HTTP ${method} ${path} 请求失败`, {
+      this.logger.log('error', `HTTP ${method} ${path} 请求失败`, {
         error: error instanceof Error ? error.message : String(error),
         errorType: error instanceof Error ? error.name : 'Unknown',
         headers: this.sanitizeHeaders(headers),
@@ -313,10 +284,10 @@ export class ApiContext {
   /** 预热首页，提取 PoW 脚本引用 */
   async bootstrap(): Promise<void> {
     if (this.bootstrapped) {
-      this.log('debug', 'bootstrap 已完成，跳过')
+      this.logger.log('debug', 'bootstrap 已完成，跳过')
       return
     }
-    this.log('debug', 'bootstrap开始')
+    this.logger.log('debug', 'bootstrap开始')
     const headers: Record<string, string> = {
       'User-Agent': this.userAgent,
       'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
@@ -332,7 +303,7 @@ export class ApiContext {
     }
     const response = await this.client.request(this.baseUrl + '/', { headers, signal: AbortSignal.timeout(this.defaultTimeout) })
     if (!response.ok) {
-      this.log('error', `bootstrap 失败: HTTP ${response.status}`, {
+      this.logger.log('error', `bootstrap 失败: HTTP ${response.status}`, {
         status: response.status,
         statusText: response.statusText,
         headers: this.sanitizeResponseHeaders(response),
@@ -344,14 +315,14 @@ export class ApiContext {
     this.powScriptSources = resources.scriptSources.length > 0 ? resources.scriptSources : [DEFAULT_POW_SCRIPT]
     this.powDataBuild = resources.dataBuild
     this.bootstrapped = true
-    this.log('info', 'bootstrap完成')
+    this.logger.log('info', 'bootstrap完成')
   }
 
   // ---- Chat Requirements ----
 
   /** 获取 sentinel chat-requirements token */
   async getChatRequirements(): Promise<ChatRequirements> {
-    this.log('debug', '获取chat requirements')
+    this.logger.log('debug', '获取chat requirements')
     const path = this.accessToken
       ? '/backend-api/sentinel/chat-requirements'
       : '/backend-anon/sentinel/chat-requirements'

@@ -15,6 +15,7 @@ import { HttpClient } from '../../../utils/http-client.js'
 import { generatePKCE } from '../utils/pkce.js'
 import { buildSentinelToken } from '../utils/sentinel.js'
 import { newUuid } from '../../../utils/uuid.js'
+import { createLogger, type Logger, type LoggerOptions } from '../../../core/logger.js'
 import {
   DEFAULT_USER_AGENT,
   DEFAULT_SEC_CH_UA,
@@ -32,41 +33,23 @@ const PLATFORM_OAUTH_REDIRECT_URI = `${PLATFORM_BASE}/auth/callback`
 const PLATFORM_OAUTH_AUDIENCE = 'https://api.openai.com/v1'
 const PLATFORM_AUTH0_CLIENT = 'eyJuYW1lIjoiYXV0aDAtc3BhLWpzIiwidmVyc2lvbiI6IjEuMjEuMCJ9'
 
-/** 日志级别 */
-type LogLevel = 'debug' | 'info' | 'warn' | 'error'
-
-/** 日志回调 */
-type LogHandler = (level: LogLevel, message: string, meta?: Record<string, unknown>) => void
-
-/** ChatGPT 密码登录配置 */
 export interface ChatGPTPasswordLoginOptions {
-  /** 代理 */
   proxy?: string
-  /** 日志回调 */
-  logHandler?: LogHandler
-  /** 日志级别，默认 info */
-  logLevel?: LogLevel
+  logHandler?: LoggerOptions['logHandler']
+  logLevel?: LoggerOptions['logLevel']
+  environment?: LoggerOptions['environment']
 }
 
-/** ChatGPT 密码登录能力实现 */
 export class ChatGPTPasswordLogin implements PasswordLoginCapability {
   private proxy?: string
-  private logHandler?: LogHandler
-  private logLevel: LogLevel
+  private readonly logger: Logger
 
   constructor(options?: ChatGPTPasswordLoginOptions) {
     this.proxy = options?.proxy
-    this.logHandler = options?.logHandler
-    this.logLevel = options?.logLevel ?? 'info'
+    this.logger = createLogger(options)
   }
 
-  /** 日志输出 */
-  private log(level: LogLevel, message: string, meta?: Record<string, unknown>): void {
-    if (!this.logHandler) return
-    const levels: LogLevel[] = ['debug', 'info', 'warn', 'error']
-    if (levels.indexOf(level) < levels.indexOf(this.logLevel)) return
-    this.logHandler(level, message, meta)
-  }
+
 
   /** 脱敏请求头 */
   private sanitizeHeaders(headers: Record<string, string>): Record<string, string> {
@@ -91,21 +74,21 @@ export class ChatGPTPasswordLogin implements PasswordLoginCapability {
     const client = new HttpClient({
       proxy,
       retry: { retries: 3, retryDelay: 'exponential' },
-      onLog: this.logHandler ? (level, message, meta) => this.log(level, message, meta) : undefined,
+       onLog: this.logger ? (level, message, meta) => this.logger.log(level, message, meta) : undefined,
     })
     const deviceId = newUuid()
 
     // 预设设备 ID Cookie
     client.setCookie('oai-did', deviceId)
 
-    this.log('info', '密码登录开始', { email: options.email, deviceId })
+    this.logger.log('info', '密码登录开始', { email: options.email, deviceId })
 
     try {
       const { email, password } = options
 
       // 1. 生成 PKCE
       const pkce = await generatePKCE()
-      this.log('debug', 'PKCE 生成完成')
+      this.logger.log('debug', 'PKCE 生成完成')
 
       // 2. OAuth authorize（设置会话 Cookie）
       await this.platformAuthorize(client, email, pkce.codeChallenge, deviceId)
@@ -130,9 +113,9 @@ export class ChatGPTPasswordLogin implements PasswordLoginCapability {
           })
         }
 
-        this.log('info', '密码验证通过，等待 OTP 验证码', { email })
+        this.logger.log('info', '密码验证通过，等待 OTP 验证码', { email })
         const otpCode = await options.otpCodeProvider()
-        this.log('debug', '获取到 OTP 验证码', { codeLength: otpCode.length })
+        this.logger.log('debug', '获取到 OTP 验证码', { codeLength: otpCode.length })
 
         authCode = await this.validateOtp(client, otpCode)
         sourceType = 'password+otp'
@@ -147,7 +130,7 @@ export class ChatGPTPasswordLogin implements PasswordLoginCapability {
       // 4. 用 authorization code + code_verifier 换取 token
       const tokens = await this.exchangeTokens(client, authCode, pkce.codeVerifier)
 
-      this.log('info', '密码登录成功', {
+      this.logger.log('info', '密码登录成功', {
         email,
         sourceType,
         accessTokenPrefix: tokens.access_token?.substring(0, 20) ?? '',
@@ -161,7 +144,7 @@ export class ChatGPTPasswordLogin implements PasswordLoginCapability {
         email,
       }
     } catch (error) {
-      this.log('error', '密码登录失败', {
+      this.logger.log('error', '密码登录失败', {
         email: options.email,
         error: error instanceof Error ? error.message : String(error),
         errorType: error instanceof AuthenticationError ? error.authType : 'unknown',
@@ -205,14 +188,14 @@ export class ChatGPTPasswordLogin implements PasswordLoginCapability {
     headers.set('oai-device-id', deviceId)
 
     const url = `${AUTH_BASE}/api/accounts/authorize?${params.toString()}`
-    this.log('debug', 'OAuth authorize 请求', {
+    this.logger.log('debug', 'OAuth authorize 请求', {
       url: url.substring(0, 100) + '...',
       headers: this.sanitizeHeaders(Object.fromEntries(headers.entries())),
     })
 
     const response = await client.request(url, { headers: Object.fromEntries(headers.entries()) })
 
-    this.log('debug', 'OAuth authorize 响应', {
+    this.logger.log('debug', 'OAuth authorize 响应', {
       status: response.status,
       cookies: Object.fromEntries(client.getCookieSnapshot()),
     })
@@ -220,7 +203,7 @@ export class ChatGPTPasswordLogin implements PasswordLoginCapability {
     if (!response.ok && response.status !== 302) {
       const body = await response.text().catch(() => '')
 
-      this.log('error', 'OAuth authorize 失败', {
+      this.logger.log('error', 'OAuth authorize 失败', {
         status: response.status,
         body: body.substring(0, 500),
       })
@@ -256,24 +239,24 @@ export class ChatGPTPasswordLogin implements PasswordLoginCapability {
 
     // 获取 sentinel token
     try {
-      this.log('debug', '请求 sentinel token', { deviceId, flow: 'password_verify' })
+      this.logger.log('debug', '请求 sentinel token', { deviceId, flow: 'password_verify' })
       const { sentinelHeaderValue, oaiScValue } = await buildSentinelToken(deviceId, 'password_verify', proxy)
       headers.set('openai-sentinel-token', sentinelHeaderValue)
       if (oaiScValue) {
         client.setCookie('oai-sc', oaiScValue)
       }
-      this.log('debug', 'sentinel token 获取成功', {
+      this.logger.log('debug', 'sentinel token 获取成功', {
         sentinelPrefix: sentinelHeaderValue.substring(0, 30) + '...',
         oaiSc: oaiScValue ? oaiScValue.substring(0, 10) + '...' : '',
       })
     } catch (error) {
-      this.log('warn', 'sentinel token 获取失败，继续登录', {
+      this.logger.log('warn', 'sentinel token 获取失败，继续登录', {
         error: error instanceof Error ? error.message : String(error),
       })
     }
 
     const reqHeaders = Object.fromEntries(headers.entries())
-    this.log('debug', '密码验证请求', {
+    this.logger.log('debug', '密码验证请求', {
       url: `${AUTH_BASE}/api/accounts/password/verify`,
       headers: this.sanitizeHeaders(reqHeaders),
       cookies: Object.fromEntries(client.getCookieSnapshot()),
@@ -290,7 +273,7 @@ export class ChatGPTPasswordLogin implements PasswordLoginCapability {
 
     const data = await response.json().catch(() => ({})) as Record<string, unknown>
 
-    this.log('debug', '密码验证响应', {
+    this.logger.log('debug', '密码验证响应', {
       status: response.status,
       ok: response.ok,
       data: JSON.stringify(data).substring(0, 500),
@@ -302,7 +285,7 @@ export class ChatGPTPasswordLogin implements PasswordLoginCapability {
       const errorCode = errorObj?.code ?? ''
       const errorMsg = errorObj?.message ?? ''
 
-      this.log('error', '密码验证失败', {
+      this.logger.log('error', '密码验证失败', {
         status: response.status,
         errorCode,
         errorMsg,
@@ -349,13 +332,13 @@ export class ChatGPTPasswordLogin implements PasswordLoginCapability {
       const pageInfo = data.page as Record<string, string> | undefined
       const pageType = pageInfo?.type ?? ''
 
-      this.log('debug', '密码验证后未获取到授权码', {
+      this.logger.log('debug', '密码验证后未获取到授权码', {
         continueUrl: continueUrl.substring(0, 200),
         pageType,
       })
 
       if (pageType === 'email_otp_verification') {
-        this.log('info', '密码验证通过，需要 OTP 验证')
+        this.logger.log('info', '密码验证通过，需要 OTP 验证')
         return { authCode: null, needOtp: true }
       }
 
@@ -366,7 +349,7 @@ export class ChatGPTPasswordLogin implements PasswordLoginCapability {
       })
     }
 
-    this.log('debug', '获取到授权码', { authCodePrefix: authCode.substring(0, 10) + '...' })
+    this.logger.log('debug', '获取到授权码', { authCodePrefix: authCode.substring(0, 10) + '...' })
     return { authCode, needOtp: false }
   }
 
@@ -376,7 +359,7 @@ export class ChatGPTPasswordLogin implements PasswordLoginCapability {
     Object.entries(this.makeTraceHeaders()).forEach(([k, v]) => headers.set(k, v))
 
     const reqHeaders = Object.fromEntries(headers.entries())
-    this.log('debug', 'OTP 验证请求', {
+    this.logger.log('debug', 'OTP 验证请求', {
       url: `${AUTH_BASE}/api/accounts/email-otp/validate`,
       headers: this.sanitizeHeaders(reqHeaders),
       cookies: Object.fromEntries(client.getCookieSnapshot()),
@@ -393,7 +376,7 @@ export class ChatGPTPasswordLogin implements PasswordLoginCapability {
 
     const data = await response.json().catch(() => ({})) as Record<string, unknown>
 
-    this.log('debug', 'OTP 验证响应', {
+    this.logger.log('debug', 'OTP 验证响应', {
       status: response.status,
       ok: response.ok,
       pageType: (data.page as Record<string, string>)?.type ?? '',
@@ -404,7 +387,7 @@ export class ChatGPTPasswordLogin implements PasswordLoginCapability {
       const errorObj = data.error as Record<string, string> | undefined
       const errorMsg = errorObj?.message ?? ''
 
-      this.log('error', 'OTP 验证失败', {
+      this.logger.log('error', 'OTP 验证失败', {
         status: response.status,
         errorMsg,
         fullResponse: JSON.stringify(data).substring(0, 500),
@@ -433,7 +416,7 @@ export class ChatGPTPasswordLogin implements PasswordLoginCapability {
       const pageInfo = data.page as Record<string, string> | undefined
       const pageType = pageInfo?.type ?? ''
 
-      this.log('warn', 'OTP 验证后未获取到授权码', {
+      this.logger.log('warn', 'OTP 验证后未获取到授权码', {
         continueUrl: continueUrl.substring(0, 200),
         pageType,
         fullResponse: JSON.stringify(data).substring(0, 500),
@@ -446,7 +429,7 @@ export class ChatGPTPasswordLogin implements PasswordLoginCapability {
       })
     }
 
-    this.log('debug', 'OTP 验证成功，获取到授权码', { authCodePrefix: authCode.substring(0, 10) + '...' })
+    this.logger.log('debug', 'OTP 验证成功，获取到授权码', { authCodePrefix: authCode.substring(0, 10) + '...' })
     return authCode
   }
 
@@ -474,7 +457,7 @@ export class ChatGPTPasswordLogin implements PasswordLoginCapability {
     headers.set('sec-fetch-site', 'same-site')
     headers.set('user-agent', DEFAULT_USER_AGENT)
 
-    this.log('debug', 'Token 交换请求', {
+    this.logger.log('debug', 'Token 交换请求', {
       url: `${AUTH_BASE}/api/accounts/oauth/token`,
       authCodePrefix: authCode.substring(0, 10) + '...',
     })
@@ -496,7 +479,7 @@ export class ChatGPTPasswordLogin implements PasswordLoginCapability {
 
     if (!response.ok) {
       const body = await response.text().catch(() => '')
-      this.log('error', 'Token 交换失败', {
+      this.logger.log('error', 'Token 交换失败', {
         status: response.status,
         body: body.substring(0, 500),
       })
@@ -508,7 +491,7 @@ export class ChatGPTPasswordLogin implements PasswordLoginCapability {
     }
 
     const tokens = await response.json() as Record<string, string>
-    this.log('debug', 'Token 交换成功', {
+    this.logger.log('debug', 'Token 交换成功', {
       hasAccessToken: !!tokens.access_token,
       hasRefreshToken: !!tokens.refresh_token,
       hasIdToken: !!tokens.id_token,

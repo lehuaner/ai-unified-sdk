@@ -15,6 +15,7 @@ import type { OtpLoginCapability, OtpLoginOptions, OtpLoginResult } from '../../
 import { AuthenticationError } from '../../../core/errors.js'
 import { HttpClient } from '../../../utils/http-client.js'
 import { newUuid } from '../../../utils/uuid.js'
+import { createLogger, type Logger, type LoggerOptions } from '../../../core/logger.js'
 import {
   DEFAULT_USER_AGENT,
   DEFAULT_SEC_CH_UA,
@@ -25,55 +26,37 @@ import {
 /** Auth0 基础 URL */
 const AUTH_BASE = 'https://auth.openai.com'
 
-/** 日志级别 */
-type LogLevel = 'debug' | 'info' | 'warn' | 'error'
-
-/** 日志回调 */
-type LogHandler = (level: LogLevel, message: string, meta?: Record<string, unknown>) => void
-
-/** ChatGPT OTP 登录配置 */
 export interface ChatGPTOtpLoginOptions {
-  /** 代理 */
   proxy?: string
-  /** 日志回调 */
-  logHandler?: LogHandler
-  /** 日志级别，默认 info */
-  logLevel?: LogLevel
+  logHandler?: LoggerOptions['logHandler']
+  logLevel?: LoggerOptions['logLevel']
+  environment?: LoggerOptions['environment']
 }
 
-/** ChatGPT OTP 邮箱验证码登录能力实现 */
 export class ChatGPTOtpLogin implements OtpLoginCapability {
   private proxy?: string
-  private logHandler?: LogHandler
-  private logLevel: LogLevel
+  private readonly logger: Logger
 
   constructor(options?: ChatGPTOtpLoginOptions) {
     this.proxy = options?.proxy
-    this.logHandler = options?.logHandler
-    this.logLevel = options?.logLevel ?? 'info'
+    this.logger = createLogger(options)
   }
 
-  /** 日志输出 */
-  private log(level: LogLevel, message: string, meta?: Record<string, unknown>): void {
-    if (!this.logHandler) return
-    const levels: LogLevel[] = ['debug', 'info', 'warn', 'error']
-    if (levels.indexOf(level) < levels.indexOf(this.logLevel)) return
-    this.logHandler(level, message, meta)
-  }
+
 
   async loginWithOtp(options: OtpLoginOptions): Promise<OtpLoginResult> {
     const proxy = options.proxy ?? this.proxy
     const client = new HttpClient({
       proxy,
       retry: { retries: 3, retryDelay: 'exponential' },
-      onLog: this.logHandler ? (level, message, meta) => this.log(level, message, meta) : undefined,
+       onLog: this.logger ? (level, message, meta) => this.logger.log(level, message, meta) : undefined,
     })
     const deviceId = newUuid()
 
     // 预设设备 ID Cookie
     client.setCookie('oai-did', deviceId)
 
-    this.log('info', 'OTP 登录开始', { email: options.email, deviceId })
+    this.logger.log('info', 'OTP 登录开始', { email: options.email, deviceId })
 
     try {
       const { email, otpCodeProvider } = options
@@ -91,9 +74,9 @@ export class ChatGPTOtpLogin implements OtpLoginCapability {
       await this.authorize(client, authorizeUrl, deviceId)
 
       // 5. 请求 OTP 验证码提供者
-      this.log('info', '等待 OTP 验证码', { email })
+      this.logger.log('info', '等待 OTP 验证码', { email })
       const otpCode = await otpCodeProvider()
-      this.log('debug', '获取到 OTP 验证码', { codeLength: otpCode.length })
+      this.logger.log('debug', '获取到 OTP 验证码', { codeLength: otpCode.length })
 
       // 6. 提交 OTP 验证码
       const callbackUrl = await this.validateOtp(client, otpCode)
@@ -104,7 +87,7 @@ export class ChatGPTOtpLogin implements OtpLoginCapability {
       // 8. 获取 session token
       const tokens = await this.getSession(client)
 
-      this.log('info', 'OTP 登录成功', {
+      this.logger.log('info', 'OTP 登录成功', {
         email,
         sourceType: 'otp',
         accessTokenPrefix: tokens.accessToken?.substring(0, 20) ?? '',
@@ -118,7 +101,7 @@ export class ChatGPTOtpLogin implements OtpLoginCapability {
         email,
       }
     } catch (error) {
-      this.log('error', 'OTP 登录失败', {
+      this.logger.log('error', 'OTP 登录失败', {
         email: options.email,
         error: error instanceof Error ? error.message : String(error),
         errorType: error instanceof AuthenticationError ? error.authType : 'unknown',
@@ -135,7 +118,7 @@ export class ChatGPTOtpLogin implements OtpLoginCapability {
   /** 步骤 1: 获取认证提供商 */
   private async getProviders(client: HttpClient): Promise<void> {
     const url = 'https://chatgpt.com/api/auth/providers'
-    this.log('debug', '获取认证提供商', { url })
+    this.logger.log('debug', '获取认证提供商', { url })
 
     const response = await client.request(url, {
       headers: { 'accept': 'application/json', 'user-agent': DEFAULT_USER_AGENT },
@@ -153,7 +136,7 @@ export class ChatGPTOtpLogin implements OtpLoginCapability {
   /** 步骤 2: 获取 CSRF Token */
   private async getCsrfToken(client: HttpClient): Promise<string> {
     const url = 'https://chatgpt.com/api/auth/csrf'
-    this.log('debug', '获取 CSRF Token')
+    this.logger.log('debug', '获取 CSRF Token')
 
     const response = await client.request(url, {
       headers: { 'accept': 'application/json', 'user-agent': DEFAULT_USER_AGENT },
@@ -177,7 +160,7 @@ export class ChatGPTOtpLogin implements OtpLoginCapability {
       })
     }
 
-    this.log('debug', '获取 CSRF Token 成功')
+    this.logger.log('debug', '获取 CSRF Token 成功')
     return csrfToken
   }
 
@@ -198,7 +181,7 @@ export class ChatGPTOtpLogin implements OtpLoginCapability {
     })
 
     const url = `https://chatgpt.com/api/auth/signin/openai?${params.toString()}`
-    this.log('debug', '发起 OpenAI 登录', { url: url.substring(0, 100) + '...' })
+    this.logger.log('debug', '发起 OpenAI 登录', { url: url.substring(0, 100) + '...' })
 
     const response = await client.request(url, {
       method: 'POST',
@@ -235,13 +218,13 @@ export class ChatGPTOtpLogin implements OtpLoginCapability {
       })
     }
 
-    this.log('debug', '获取到 authorize URL')
+    this.logger.log('debug', '获取到 authorize URL')
     return authorizeUrl
   }
 
   /** 步骤 4: OAuth authorize */
   private async authorize(client: HttpClient, authorizeUrl: string, deviceId: string): Promise<void> {
-    this.log('debug', 'OAuth authorize 请求')
+    this.logger.log('debug', 'OAuth authorize 请求')
 
     const headers: Record<string, string> = {
       'accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
@@ -260,7 +243,7 @@ export class ChatGPTOtpLogin implements OtpLoginCapability {
 
     const response = await client.request(authorizeUrl, { headers })
 
-    this.log('debug', 'OAuth authorize 响应', {
+    this.logger.log('debug', 'OAuth authorize 响应', {
       status: response.status,
       cookies: Object.fromEntries(client.getCookieSnapshot()),
     })
@@ -293,7 +276,7 @@ export class ChatGPTOtpLogin implements OtpLoginCapability {
       'sec-fetch-site': 'same-origin',
     }
 
-    this.log('debug', 'OTP 验证请求', {
+    this.logger.log('debug', 'OTP 验证请求', {
       url,
       cookies: Object.fromEntries(client.getCookieSnapshot()),
     })
@@ -306,7 +289,7 @@ export class ChatGPTOtpLogin implements OtpLoginCapability {
 
     const data = await response.json().catch(() => ({})) as Record<string, unknown>
 
-    this.log('debug', 'OTP 验证响应', {
+    this.logger.log('debug', 'OTP 验证响应', {
       status: response.status,
       ok: response.ok,
       pageType: (data.page as Record<string, string>)?.type ?? '',
@@ -341,13 +324,13 @@ export class ChatGPTOtpLogin implements OtpLoginCapability {
       })
     }
 
-    this.log('debug', 'OTP 验证成功，获取到回调 URL', { continueUrlPrefix: continueUrl.substring(0, 80) + '...' })
+    this.logger.log('debug', 'OTP 验证成功，获取到回调 URL', { continueUrlPrefix: continueUrl.substring(0, 80) + '...' })
     return continueUrl
   }
 
   /** 步骤 6: 访问回调 URL，获取 session cookie */
   private async handleCallback(client: HttpClient, callbackUrl: string): Promise<void> {
-    this.log('debug', '访问回调 URL', { url: callbackUrl.substring(0, 100) + '...' })
+    this.logger.log('debug', '访问回调 URL', { url: callbackUrl.substring(0, 100) + '...' })
 
     const headers: Record<string, string> = {
       'accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
@@ -365,7 +348,7 @@ export class ChatGPTOtpLogin implements OtpLoginCapability {
 
     const response = await client.request(callbackUrl, { headers })
 
-    this.log('debug', '回调响应', {
+    this.logger.log('debug', '回调响应', {
       status: response.status,
       cookies: Object.fromEntries(client.getCookieSnapshot()),
     })
@@ -383,7 +366,7 @@ export class ChatGPTOtpLogin implements OtpLoginCapability {
   /** 步骤 7: 获取 session token */
   private async getSession(client: HttpClient): Promise<{ accessToken: string; refreshToken?: string; idToken?: string }> {
     const url = 'https://chatgpt.com/api/auth/session'
-    this.log('debug', '获取 session token')
+    this.logger.log('debug', '获取 session token')
 
     const response = await client.request(url, {
       headers: {
@@ -412,7 +395,7 @@ export class ChatGPTOtpLogin implements OtpLoginCapability {
       })
     }
 
-    this.log('debug', '获取 session token 成功', {
+    this.logger.log('debug', '获取 session token 成功', {
       accessTokenPrefix: accessToken.substring(0, 20) + '...',
       hasRefreshToken: !!data.refreshToken,
     })

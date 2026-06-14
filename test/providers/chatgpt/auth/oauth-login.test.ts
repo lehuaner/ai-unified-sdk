@@ -11,6 +11,7 @@ import {
   loadTestEnv,
   canRunIntegrationTest,
   setupProxy,
+  createTestLogger,
 } from '../../../helpers/index.js'
 
 const env = loadTestEnv()
@@ -21,7 +22,10 @@ describe.skipIf(!shouldRun)('ChatGPT OAuth 登录集成测试', () => {
 
   beforeAll(async () => {
     await setupProxy(env.proxy)
-    oauth = new ChatGPTOAuthLogin()
+    const logger = createTestLogger('chatgpt', 'oauth-login')
+    oauth = new ChatGPTOAuthLogin({
+      logHandler: (level, message, meta) => logger.log(level, 'sdk', message, meta),
+    })
   })
 
   it('应能启动 OAuth 流程并返回授权 URL', async () => {

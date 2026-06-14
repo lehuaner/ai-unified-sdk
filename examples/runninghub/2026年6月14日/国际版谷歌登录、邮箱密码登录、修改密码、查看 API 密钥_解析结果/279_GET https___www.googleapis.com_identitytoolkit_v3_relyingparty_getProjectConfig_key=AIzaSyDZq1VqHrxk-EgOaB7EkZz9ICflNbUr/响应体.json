@@ -1,0 +1,15 @@
+{
+  "projectId": "114403686760",
+  "authorizedDomains": [
+    "localhost",
+    "runninghub-f6bcc.firebaseapp.com",
+    "runninghub-f6bcc.web.app",
+    "rh-dev.haimacloud.com",
+    "rh-test-int.haimacloud.com",
+    "runninghub.ai",
+    "pre.runninghub.cn",
+    "rh-dev-int.haimacloud.com",
+    "rh-test02-int.haimacloud.com",
+    "rh-test03-int.haimacloud.com"
+  ]
+}
