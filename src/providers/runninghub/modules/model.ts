@@ -2,43 +2,55 @@
 
 import type { RHClient } from '../client.js'
 import type { TaskCreateResult, TaskQueryResult, TaskStatus, ModelInfo } from '../types.js'
-import { API_PATHS, MODEL_REGISTRY } from '../constants.js'
+import { API_PATHS } from '../constants.js'
+import { ModelDiscovery } from './model-discovery.js'
 
 export class RHModel {
-  constructor(private client: RHClient) {}
+  readonly discovery: ModelDiscovery
 
-  /** 列出所有可用模型 */
-  list(): Record<string, ModelInfo> {
-    this.client.logger.log('debug', 'Listing models', { count: Object.keys(MODEL_REGISTRY).length })
-    return { ...MODEL_REGISTRY }
+  constructor(private client: RHClient) {
+    this.discovery = new ModelDiscovery(client)
+  }
+
+  /** 列出所有可用模型（带缓存） */
+  async list(): Promise<Record<string, ModelInfo>> {
+    const models = await this.discovery.getModels()
+    const result: Record<string, ModelInfo> = {}
+    for (const [name, info] of models) {
+      result[name] = info
+    }
+    this.client.logger.log('debug', 'Listing models', { count: Object.keys(result).length })
+    return result
   }
 
   /** 按类别列出模型 */
-  listByCategory(): Record<string, Array<ModelInfo & { name: string }>> {
-    const categories: Record<string, Array<ModelInfo & { name: string }>> = {}
-    for (const [name, info] of Object.entries(MODEL_REGISTRY)) {
-      const category = name.split('-')[0]
-      if (!categories[category]) categories[category] = []
-      categories[category].push({ ...info, name })
+  async listByCategory(): Promise<Record<string, ModelInfo[]>> {
+    const byCategory = await this.discovery.getModelsByCategory()
+    const result: Record<string, ModelInfo[]> = {}
+    for (const [cat, models] of byCategory) {
+      result[cat] = models
     }
-    this.client.logger.log('debug', 'Models by category', {
-      categories: Object.keys(categories),
-    })
-    return categories
+    this.client.logger.log('debug', 'Models by category', { categories: Object.keys(result) })
+    return result
   }
 
   /** 获取模型信息 */
-  getModel(modelName: string): ModelInfo | undefined {
-    const model = MODEL_REGISTRY[modelName]
+  async getModel(modelName: string): Promise<ModelInfo | undefined> {
+    const model = await this.discovery.getModel(modelName)
     if (!model) {
       this.client.logger.log('warn', `Model not found: ${modelName}`)
     }
     return model
   }
 
+  /** 强制刷新模型缓存 */
+  async refreshModels(): Promise<void> {
+    await this.discovery.refresh()
+  }
+
   /** 调用标准模型 API */
   async run(modelName: string, params: Record<string, unknown>): Promise<TaskCreateResult> {
-    const model = MODEL_REGISTRY[modelName]
+    const model = await this.discovery.getModel(modelName)
     if (!model) {
       throw new Error(`未知模型 '${modelName}'。使用 model.list() 查看可用模型。`)
     }
@@ -49,19 +61,12 @@ export class RHModel {
       params: Object.keys(params),
     })
 
-    // 模型 API 返回格式不同于标准格式，直接 fetch 处理
-    const resp = await fetch(`${this.client.baseUrl}${model.endpoint}`, {
-      method: 'POST',
-      headers: this.client.authHeaders(),
-      body: JSON.stringify(params),
-    })
-
-    const data = await resp.json() as {
+    const data = await this.client.postJson<{
       taskId: string
       status?: string
       errorCode?: string
       errorMessage?: string
-    }
+    }>(model.endpoint, params)
 
     if (data.errorCode) {
       throw new Error(`模型调用失败: ${data.errorMessage || data.errorCode}`)
@@ -79,14 +84,7 @@ export class RHModel {
   async queryTask(taskId: string): Promise<TaskQueryResult> {
     this.client.logger.log('debug', 'Querying task', { taskId })
 
-    // 查询 API 返回格式不同于标准格式，直接 fetch 处理
-    const resp = await fetch(`${this.client.baseUrl}${API_PATHS.query}`, {
-      method: 'POST',
-      headers: this.client.authHeaders(),
-      body: JSON.stringify({ taskId }),
-    })
-
-    const result = await resp.json() as TaskQueryResult
+    const result = await this.client.postJson<TaskQueryResult>(API_PATHS.query, { taskId })
 
     this.client.logger.log('debug', 'Task status', {
       taskId,

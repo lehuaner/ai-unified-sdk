@@ -46,7 +46,7 @@ export class ChatGPTPasswordLogin implements PasswordLoginCapability {
 
   constructor(options?: ChatGPTPasswordLoginOptions) {
     this.proxy = options?.proxy
-    this.logger = createLogger(options)
+    this.logger = createLogger(options ?? {})
   }
 
 

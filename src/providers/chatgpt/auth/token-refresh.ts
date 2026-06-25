@@ -12,7 +12,7 @@ export class ChatGPTTokenRefresh implements TokenRefreshCapability {
   private readonly logger: Logger
 
   constructor(options?: ChatGPTTokenRefreshOptions) {
-    this.logger = createLogger(options)
+    this.logger = createLogger(options ?? {})
   }
 
 

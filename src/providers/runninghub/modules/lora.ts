@@ -41,18 +41,9 @@ export class RHLora {
 
     const { url, fileName } = await this.getUploadUrl(name, md5)
 
-    // PUT 上传
+    // PUT 上传（通过 RHClient.putBinary，使用不带默认头的 rawHttpClient，避免向预签名 URL 发送 Authorization）
     try {
-      const resp = await fetch(url, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/octet-stream' },
-        body: fileBuffer,
-      })
-
-      if (!resp.ok) {
-        this.client.logger.log('error', 'LoRA upload failed', { status: resp.status })
-        throw new Error(`LoRA 上传失败 (HTTP ${resp.status})`)
-      }
+      await this.client.putBinary(url, fileBuffer, 'application/octet-stream')
 
       this.client.logger.log('info', 'LoRA uploaded successfully', { fileName })
       return { fileName }

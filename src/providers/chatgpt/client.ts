@@ -7,32 +7,26 @@ import { ChatGPTOAuthLogin } from './auth/oauth-login.js'
 import { ChatGPTTokenRefresh } from './auth/token-refresh.js'
 
 // Capability implementations
-import { TextToTextImpl } from './capabilities/text-to-text.js'
-import { TextToImageImpl } from './capabilities/text-to-image.js'
-import { ImageToImageImpl } from './capabilities/image-to-image.js'
-import { TextToFileImpl } from './capabilities/text-to-file.js'
-import { ConversationImpl } from './capabilities/conversation.js'
+import { ChatImpl } from './capabilities/chat.js'
+import { ChatGPTImageGeneration } from './capabilities/image-generation.js'
+import { ChatGPTFileGeneration } from './capabilities/file-generation.js'
 
-import type { TextToTextCapability } from '../../capabilities/text-to-text.js'
-import type { TextToImageCapability } from '../../capabilities/text-to-image.js'
-import type { ImageToImageCapability } from '../../capabilities/image-to-image.js'
-import type { TextToFileCapability } from '../../capabilities/text-to-file.js'
-import type { ConversationCapability } from '../../capabilities/conversation.js'
+import type { ChatCapability } from '../../capabilities/chat.js'
+import type { ImageGenerationCapability } from '../../capabilities/image-generation.js'
+import type { FileGenerationCapability } from '../../capabilities/file-generation.js'
 import type { RegisterCapability } from '../../auth/register.js'
 import type { OAuthLoginCapability } from '../../auth/oauth-login.js'
 import type { TokenRefreshCapability } from '../../auth/token-refresh.js'
 
-/** ChatGPT Provider - 多厂商AI能力聚合SDK的ChatGPT实现 */
+/** ChatGPT Provider */
 export class ChatGPTProvider extends BaseProvider {
   readonly info: ProviderInfo = {
     name: 'chatgpt',
     displayName: 'ChatGPT',
     supportedCapabilities: [
-      'text-to-text',
-      'text-to-image',
-      'image-to-image',
-      'text-to-file',
-      'conversation',
+      'chat',
+      'image-generation',
+      'file-generation',
       'register',
       'oauth-login',
       'token-refresh',
@@ -48,12 +42,12 @@ export class ChatGPTProvider extends BaseProvider {
   /** 内部 API 客户端 */
   readonly api: ChatGPTApiClient
 
+  // 对话能力（文本对话 + 搜索）
+  override readonly chat: ChatCapability
+
   // 生成能力
-  override readonly textToText: TextToTextCapability
-  override readonly textToImage: TextToImageCapability
-  override readonly imageToImage: ImageToImageCapability
-  override readonly textToFile: TextToFileCapability
-  override readonly conversation: ConversationCapability
+  override readonly imageGeneration: ImageGenerationCapability
+  override readonly fileGeneration: FileGenerationCapability
 
   // 认证能力
   override readonly register: RegisterCapability
@@ -64,12 +58,9 @@ export class ChatGPTProvider extends BaseProvider {
     super()
     this.api = new ChatGPTApiClient(config)
 
-    // 初始化能力实现
-    this.textToText = new TextToTextImpl(this.api)
-    this.textToImage = new TextToImageImpl(this.api)
-    this.imageToImage = new ImageToImageImpl(this.api)
-    this.textToFile = new TextToFileImpl(this.api)
-    this.conversation = new ConversationImpl(this.api)
+    this.chat = new ChatImpl(this.api.ctx)
+    this.imageGeneration = new ChatGPTImageGeneration(this.api.ctx)
+    this.fileGeneration = new ChatGPTFileGeneration(this.api.ctx)
 
     this.register = new ChatGPTRegister({
       proxy: config.proxy,

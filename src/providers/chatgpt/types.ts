@@ -85,6 +85,16 @@ export interface ImageUploadMeta {
   height: number
 }
 
+/** 通用文件上传元数据 */
+export interface FileUploadMeta {
+  fileId: string
+  fileName: string
+  fileSize: number
+  mimeType: string
+  width?: number
+  height?: number
+}
+
 /** 图片文件下载结果 */
 export interface ImageDownloadResult {
   fileId: string
@@ -394,9 +404,7 @@ export interface IChatGPTApiClient {
   downloadEditableFile(url: string): Promise<Buffer>
   downloadSandboxFile(conversationId: string, sandboxPath: string, messageId?: string): Promise<Buffer>
   generateSandboxFile(prompt: string, fileType: 'psd' | 'ppt', images?: string[]): Promise<SandboxFileResult>
-
-  // 搜索方法
-  search(prompt: string, model?: string): Promise<SearchResult>
+  uploadFile(fileData: string | Buffer, fileName: string, mimeType: string, useCase?: 'multimodal' | 'file_upload'): Promise<FileUploadMeta>
 
   // 用户方法
   getUserInfo(): Promise<ChatGPTUserInfo>

@@ -39,7 +39,7 @@ export class ChatGPTOtpLogin implements OtpLoginCapability {
 
   constructor(options?: ChatGPTOtpLoginOptions) {
     this.proxy = options?.proxy
-    this.logger = createLogger(options)
+    this.logger = createLogger(options ?? {})
   }
 
 

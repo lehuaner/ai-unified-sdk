@@ -10,7 +10,6 @@
  * - api-conversation.ts — 对话方法
  * - api-image.ts      — 图片方法
  * - api-file.ts       — 文件方法
- * - api-search.ts     — 搜索方法
  */
 
 import type {
@@ -20,9 +19,9 @@ import type {
   ChatGPTConversation,
   BackendTask,
   ImageUploadMeta,
+  FileUploadMeta,
   EditableFileExportResult,
   SandboxFileResult,
-  SearchResult,
   IChatGPTApiClient,
   RequestOptions,
 } from './types.js'
@@ -54,8 +53,8 @@ import {
   downloadEditableFile,
   downloadSandboxFile,
   generateSandboxFile,
+  uploadFile,
 } from './api-file.js'
-import { search } from './api-search.js'
 import {
   SHORT_TIMEOUT_MS,
   NORMAL_TIMEOUT_MS,
@@ -65,6 +64,9 @@ import { AuthenticationError, NetworkError } from '../../core/errors.js'
 /** ChatGPT Web 后端 API 客户端 */
 export class ChatGPTApiClient implements IChatGPTApiClient {
   private _ctx: ApiContext
+
+  /** 获取内部 ApiContext（供能力实现使用） */
+  get ctx(): ApiContext { return this._ctx }
 
   // ---- Public Getters ----
   get baseUrl() { return this._ctx.baseUrl }
@@ -197,10 +199,8 @@ export class ChatGPTApiClient implements IChatGPTApiClient {
     return generateSandboxFile(this._ctx, prompt, fileType, images)
   }
 
-  // ---- 搜索方法（委托给 api-search） ----
-
-  search(prompt: string, model?: string): Promise<SearchResult> {
-    return search(this._ctx, prompt, model)
+  uploadFile(fileData: string | Buffer, fileName: string, mimeType: string, useCase?: 'multimodal' | 'file_upload'): Promise<FileUploadMeta> {
+    return uploadFile(this._ctx, fileData, fileName, mimeType, useCase)
   }
 
   // ---- 用户方法 ----

@@ -23,14 +23,11 @@ export class RHAIApp {
       instanceType: options.instanceType ?? 'default',
     })
 
-    // AI App API 返回格式不同于标准格式，直接 fetch 处理
-    const resp = await fetch(`${this.client.baseUrl}${API_PATHS.aiAppRun}/${options.appId}`, {
-      method: 'POST',
-      headers: this.client.authHeaders(),
-      body: JSON.stringify(payload),
-    })
-
-    const data = await resp.json() as { taskId: string; status?: string; errorCode?: string; errorMessage?: string }
+    // AI App API 返回格式不同于标准 RHResponse（返回 { taskId, errorCode, ... }），使用 postJson
+    const data = await this.client.postJson<{ taskId: string; status?: string; errorCode?: string; errorMessage?: string }>(
+      `${API_PATHS.aiAppRun}/${options.appId}`,
+      payload,
+    )
 
     if (data.errorCode) {
       throw new Error(`AI App 运行失败: ${data.errorMessage || data.errorCode}`)

@@ -27,7 +27,7 @@ import { newUuid } from '../../utils/uuid.js'
 import { buildLegacyRequirementsToken, buildProofToken, parsePoWResources } from './utils/pow.js'
 import { HttpClient, type HttpClientOptions } from '../../utils/http-client.js'
 import { AuthenticationError, NetworkError, AISDKError } from '../../core/errors.js'
-import { createLogger, type Logger, type LoggerOptions } from '../../core/logger.js'
+import { createLogger, type Logger } from '../../core/logger.js'
 
 /** ChatGPT API 共享上下文 */
 export class ApiContext {

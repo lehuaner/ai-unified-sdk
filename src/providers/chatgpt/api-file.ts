@@ -291,7 +291,7 @@ async function waitEditableOutputArtifacts(
 }
 
 /** 从 SSE 事件中提取 sandbox 文件路径 */
-function extractSandboxPathsFromEvent(event: Record<string, unknown>): string[] {
+export function extractSandboxPathsFromEvent(event: Record<string, unknown>): string[] {
   const paths: string[] = []
   const candidates: Array<Record<string, unknown>> = [event]
   if (Array.isArray(event.v)) {
@@ -327,7 +327,7 @@ function extractSandboxPathsFromEvent(event: Record<string, unknown>): string[] 
 }
 
 /** 从文本中提取 sandbox 文件路径 */
-function extractSandboxPathsFromText(text: string): string[] {
+export function extractSandboxPathsFromText(text: string): string[] {
   const paths: string[] = []
   const sandboxLinkRe = /sandbox:?(\/mnt\/data\/[^\s"')\]\}]*)/g
   for (const match of text.matchAll(sandboxLinkRe)) {
@@ -812,7 +812,66 @@ export async function generateSandboxFile(
   }
 }
 
+/** 上传任意文件（图片/文档/数据文件等） */
+export async function uploadFile(
+  ctx: ApiContext,
+  fileData: string | Buffer,
+  fileName: string,
+  mimeType: string,
+  useCase: 'multimodal' | 'file_upload' = 'multimodal',
+): Promise<FileUploadMeta> {
+  const data = typeof fileData === 'string'
+    ? (fileData.includes(',') ? base64ToBuffer(fileData.split(',')[1]!) : base64ToBuffer(fileData))
+    : fileData
+  ctx.logger.log('debug', '上传文件开始', { mimeType, dataSize: data.length, fileName })
+
+  // Step 1: 获取上传 URL
+  const path = '/backend-api/files'
+  const createRes = await ctx.request('POST', path, {
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    body: { file_name: fileName, file_size: data.length, use_case: useCase },
+    timeout: LONG_TIMEOUT_MS,
+  })
+  if (!createRes.ok) throw new NetworkError({ message: `创建文件失败: HTTP ${createRes.status}`, retryable: false, provider: 'chatgpt' })
+  const uploadMeta = await createRes.json() as { upload_url: string; file_id: string }
+
+  // Step 2: 上传到 Azure Blob
+  const uploadRes = await ctx.client.request(uploadMeta.upload_url, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': mimeType,
+      'x-ms-blob-type': 'BlockBlob',
+      'x-ms-version': '2020-04-08',
+      'Origin': ctx.baseUrl,
+      'Referer': ctx.baseUrl + '/',
+      'User-Agent': ctx.userAgent,
+    },
+    body: data,
+  })
+  if (!uploadRes.ok) throw new NetworkError({ message: `上传文件失败: HTTP ${uploadRes.status}`, retryable: false, provider: 'chatgpt' })
+
+  // Step 3: 确认上传
+  const confirmPath = `/backend-api/files/${uploadMeta.file_id}/uploaded`
+  const confirmRes = await ctx.request('POST', confirmPath, {
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    body: {},
+    timeout: LONG_TIMEOUT_MS,
+  })
+  if (!confirmRes.ok) throw new NetworkError({ message: `确认上传失败: HTTP ${confirmRes.status}`, retryable: false, provider: 'chatgpt' })
+
+  const result: FileUploadMeta = {
+    fileId: uploadMeta.file_id,
+    fileName,
+    fileSize: data.length,
+    mimeType,
+  }
+  ctx.logger.log('info', '上传文件完成', { fileId: result.fileId, fileName })
+  return result
+}
+
 // 需要从 api-image.ts 导入的函数（避免循环依赖，直接引用）
 import { uploadImage } from './api-image.js'
 import { getFileDownloadUrl, getAttachmentDownloadUrl } from './api-image.js'
+import { base64ToBuffer } from '../../utils/base64.js'
+import type { FileUploadMeta } from './types.js'
 import { AuthenticationError } from '../../core/errors.js'

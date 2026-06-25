@@ -13,9 +13,9 @@ import { RHPasswordLogin } from '../../../../src/providers/runninghub/auth/passw
 import { AuthenticationError } from '../../../../src/core/errors.js'
 import { createTestLogger, type TestLogger } from '../../../helpers/test-logger.js'
 
-// 测试账号（从 Fiddler 抓包数据中获取）
-const TEST_MOBILE = '17327137416'
-const TEST_PASSWORD = '2003726asd'
+// 测试账号
+const TEST_MOBILE = process.env.TEST_RUNNINGHUB_MOBILE ?? ''
+const TEST_PASSWORD = process.env.TEST_RUNNINGHUB_PASSWORD ?? ''
 
 describe('RunningHub CN 版密码登录集成测试', () => {
   let passwordLogin: RHPasswordLogin

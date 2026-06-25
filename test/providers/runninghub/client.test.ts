@@ -1,5 +1,3 @@
-TEST_PROXY=http://127.0.0.1:7890
-TEST_TEMP_MAIL_API_BASE=https://temp-mail.xxxxx.com
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { RHClient } from '../../../src/providers/runninghub/client.js'
 
@@ -28,7 +26,8 @@ describe('RHClient', () => {
         expect.objectContaining({
           method: 'POST',
           headers: expect.objectContaining({
-            'Authorization': 'Bearer test-api-key',
+            // Headers API 将头名规范为小写（HTTP 头本就大小写不敏感）
+            'authorization': 'Bearer test-api-key',
           }),
         }),
       )

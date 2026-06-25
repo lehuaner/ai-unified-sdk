@@ -1,7 +1,5 @@
-/** RunningHub Provider 主类 */
-
 import { BaseProvider, type ProviderInfo, type CapabilityType, type AccountStatus } from '../../core/base-provider.js'
-import { createLogger, type Logger } from '../../core/logger.js'
+import type { LogHandler } from '../../core/config.js'
 import type { SDKConfig } from '../../core/config.js'
 import { RHClient } from './client.js'
 import { RHAccount } from './modules/account.js'
@@ -14,12 +12,12 @@ import { RHWorkflow } from './modules/workflow.js'
 import { RHWebhook } from './modules/webhook.js'
 import { RHSearch } from './modules/search.js'
 import { RHAuth, RHPasswordLogin } from './auth/index.js'
-import { RHImageToVideo } from './capabilities/image-to-video.js'
-import { RHTextToVideo } from './capabilities/text-to-video.js'
-import { RHTextToImage } from './capabilities/text-to-image.js'
-import { RHImageToImage } from './capabilities/image-to-image.js'
-import { RHTextToAudio } from './capabilities/text-to-audio.js'
-import { RHTextToMusic } from './capabilities/text-to-music.js'
+import { RHImageGeneration } from './capabilities/image-generation.js'
+import { RHVideoGeneration } from './capabilities/video-generation.js'
+import { RHAudioGeneration } from './capabilities/audio-generation.js'
+import { RHModel3DGeneration } from './capabilities/model-3d-generation.js'
+import { RHLyricsGeneration } from './capabilities/lyrics-generation.js'
+import { createLogger, type Logger } from '../../core/logger.js'
 
 export interface RunningHubProviderOptions {
   apiKey: string
@@ -28,7 +26,7 @@ export interface RunningHubProviderOptions {
   cookie?: string
   environment?: 'production' | 'development'
   logLevel?: 'debug' | 'info' | 'warn' | 'error' | 'silent'
-  logHandler?: (level: string, message: string, meta: Record<string, unknown>) => void
+  logHandler?: LogHandler
   config?: Partial<SDKConfig>
 }
 
@@ -37,26 +35,22 @@ export class RunningHubProvider extends BaseProvider {
     name: 'runninghub',
     displayName: 'RunningHub',
     supportedCapabilities: [
-      'text-to-video',
-      'image-to-video',
-      'text-to-image',
-      'image-to-image',
+      'image-generation',
+      'video-generation',
+      'audio-generation',
+      'model-3d-generation',
+      'lyrics-generation',
     ] as CapabilityType[],
   }
 
   readonly providerConfig?: Partial<SDKConfig>
 
-  // ── SDK 能力 ──
-  readonly textToVideo: RHTextToVideo
-  readonly imageToVideo: RHImageToVideo
-  readonly textToImage: RHTextToImage
-  readonly imageToImage: RHImageToImage
+  readonly imageGeneration: RHImageGeneration
+  readonly videoGeneration: RHVideoGeneration
+  readonly audioGeneration: RHAudioGeneration
+  readonly model3DGeneration: RHModel3DGeneration
+  readonly lyricsGeneration: RHLyricsGeneration
 
-  // ── 扩展能力 (非标准 SDK 接口) ──
-  readonly textToAudio: RHTextToAudio
-  readonly textToMusic: RHTextToMusic
-
-  // ── 模块 ──
   readonly account: RHAccount
   readonly model: RHModel
   readonly aiApp: RHAIApp
@@ -69,7 +63,6 @@ export class RunningHubProvider extends BaseProvider {
   readonly auth: RHAuth
   readonly passwordLogin: RHPasswordLogin
 
-  // ── 内部 ──
   readonly client: RHClient
   readonly logger: Logger
 
@@ -77,12 +70,10 @@ export class RunningHubProvider extends BaseProvider {
     super()
     this.providerConfig = options.config
 
-    // 初始化日志
     this.logger = createLogger({
       logHandler: options.logHandler,
-      logLevel: options.logLevel ?? (options.environment === 'development' ? 'debug' : 'warn'),
+      logLevel: options.logLevel,
       environment: options.environment,
-      provider: 'runninghub',
     })
 
     this.logger.log('info', 'Initializing RunningHub provider', {
@@ -90,20 +81,15 @@ export class RunningHubProvider extends BaseProvider {
       environment: options.environment ?? 'production',
     })
 
-    // 初始化客户端
     this.client = new RHClient({
       apiKey: options.apiKey,
       baseUrl: options.baseUrl,
       proxy: options.proxy,
-      environment: options.environment,
+      logHandler: options.logHandler,
       logLevel: options.logLevel,
+      environment: options.environment,
     })
 
-    if (options.logHandler) {
-      this.client.setLogHandler(options.logHandler)
-    }
-
-    // 初始化模块
     this.account = new RHAccount(this.client)
     this.model = new RHModel(this.client)
     this.aiApp = new RHAIApp(this.client)
@@ -118,22 +104,18 @@ export class RunningHubProvider extends BaseProvider {
       proxy: options.proxy,
       logLevel: options.logLevel,
       logHandler: options.logHandler,
+      environment: options.environment,
     })
 
-    // 初始化能力
-    this.textToVideo = new RHTextToVideo(this.client, this.model)
-    this.imageToVideo = new RHImageToVideo(this.client, this.model)
-    this.textToImage = new RHTextToImage(this.client, this.model)
-    this.imageToImage = new RHImageToImage(this.client, this.model)
-    this.textToAudio = new RHTextToAudio(this.client, this.model)
-    this.textToMusic = new RHTextToMusic(this.client, this.model)
+    this.imageGeneration = new RHImageGeneration(this.client, this.model)
+    this.videoGeneration = new RHVideoGeneration(this.client, this.model)
+    this.audioGeneration = new RHAudioGeneration(this.client, this.model)
+    this.model3DGeneration = new RHModel3DGeneration(this.client, this.model)
+    this.lyricsGeneration = new RHLyricsGeneration(this.client, this.model)
 
-    this.logger.log('info', 'RunningHub provider initialized', {
-      modelCount: Object.keys(this.model.list()).length,
-    })
+    this.logger.log('info', 'RunningHub provider initialized (models will be discovered on first use)')
   }
 
-  /** 健康检查 */
   async healthCheck(): Promise<boolean> {
     this.logger.log('info', 'Running health check')
     try {
@@ -147,7 +129,6 @@ export class RunningHubProvider extends BaseProvider {
     }
   }
 
-  /** 获取账号状态 */
   async getAccountStatus(): Promise<AccountStatus> {
     const info = await this.account.getInfo()
     return {
@@ -161,13 +142,11 @@ export class RunningHubProvider extends BaseProvider {
     }
   }
 
-  /** 列出所有可用模型 */
-  listModels(): Record<string, { endpoint: string; description: string; params: string[] }> {
+  async listModels(): Promise<Record<string, { name: string; endpoint: string; description: string; category: string; docUrl: string }>> {
     return this.model.list()
   }
 
-  /** 按类别列出模型 */
-  listModelsByCategory(): Record<string, Array<{ name: string; endpoint: string; description: string; params: string[] }>> {
+  async listModelsByCategory(): Promise<Record<string, Array<{ name: string; endpoint: string; description: string; category: string; docUrl: string }>>> {
     return this.model.listByCategory()
   }
 }

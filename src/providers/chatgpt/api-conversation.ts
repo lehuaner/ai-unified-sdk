@@ -28,12 +28,16 @@ export async function* streamConversation(
   messages?: Array<Record<string, unknown>>,
   model: string = 'auto',
   prompt: string = '',
+  options?: {
+    systemHints?: string[]
+    forceUseSearch?: boolean
+  },
 ): AsyncIterable<string> {
   const normalized = messages ?? [{ role: 'user', content: prompt }]
   await ctx.bootstrap()
   const requirements = await ctx.getChatRequirements()
   const { path, timezone, timezoneOffsetMin } = ctx.chatTarget()
-  const payload = buildConversationPayload(normalized, model, timezone, timezoneOffsetMin)
+  const payload = buildConversationPayload(normalized, model, timezone, timezoneOffsetMin, options)
   const headers = ctx.conversationHeaders(path, requirements)
 
   const response = await sendSSERequest(ctx, path, payload, headers, SSE_TIMEOUT_MS)

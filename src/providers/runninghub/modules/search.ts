@@ -2,7 +2,7 @@
 
 import type { RHClient } from '../client.js'
 import type { SearchResult } from '../types.js'
-import { API_PATHS } from '../constants.js'
+import { RUNNINGHUB_BASE_URL_CN, DEFAULT_USER_AGENT, API_PATHS } from '../constants.js'
 
 export interface SearchOptions {
   keyword: string
@@ -34,14 +34,14 @@ export class RHSearch {
   private async initBrowserSession(cookie?: string): Promise<void> {
     if (this.browserSession.initialized) return
 
-    const userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36'
+    const userAgent = DEFAULT_USER_AGENT
 
     this.browserSession.headers = {
       'accept': 'application/json, text/plain, */*',
       'accept-language': 'zh-CN,zh;q=0.9',
       'content-type': 'application/json',
-      'origin': 'https://www.runninghub.cn',
-      'referer': 'https://www.runninghub.cn/',
+      'origin': RUNNINGHUB_BASE_URL_CN,
+      'referer': `${RUNNINGHUB_BASE_URL_CN}/`,
       'user-agent': userAgent,
     }
 
@@ -68,23 +68,17 @@ export class RHSearch {
     })
 
     try {
-      const resp = await fetch('https://www.runninghub.cn' + API_PATHS.webAppList, {
-        method: 'POST',
-        headers: this.browserSession.headers,
-        body: JSON.stringify({
+      const data = await this.client.postRaw<SearchResult>(
+        API_PATHS.webAppList,
+        {
           size: options.size ?? 30,
           current: options.page ?? 1,
           search: options.keyword,
           sort: options.sort,
-        }),
-      })
+        },
+        { headers: this.browserSession.headers },
+      )
 
-      if (!resp.ok) {
-        this.client.logger.log('error', 'Search failed', { status: resp.status })
-        throw new Error(`搜索失败 (HTTP ${resp.status})`)
-      }
-
-      const data = await resp.json() as { code: number; data: SearchResult }
       if (data.code !== 0) {
         this.client.logger.log('error', 'Search API error', { code: data.code })
         throw new Error(`搜索 API 错误: ${data.code}`)
@@ -114,23 +108,17 @@ export class RHSearch {
     })
 
     try {
-      const resp = await fetch('https://www.runninghub.cn' + API_PATHS.templateList, {
-        method: 'POST',
-        headers: this.browserSession.headers,
-        body: JSON.stringify({
+      const data = await this.client.postRaw<SearchResult>(
+        API_PATHS.templateList,
+        {
           size: options.size ?? 30,
           current: options.page ?? 1,
           tags: [],
           sort: options.sort ?? 'RECOMMEND',
-        }),
-      })
+        },
+        { headers: this.browserSession.headers },
+      )
 
-      if (!resp.ok) {
-        this.client.logger.log('error', 'Browse failed', { status: resp.status })
-        throw new Error(`浏览失败 (HTTP ${resp.status})`)
-      }
-
-      const data = await resp.json() as { code: number; data: SearchResult }
       if (data.code !== 0) {
         this.client.logger.log('error', 'Browse API error', { code: data.code })
         throw new Error(`浏览 API 错误: ${data.code}`)

@@ -17,9 +17,6 @@ const API_KEY = process.env.TEST_RUNNINGHUB_API_KEY ?? ''
 const WORKFLOW_ID = process.env.TEST_RUNNINGHUB_WORKFLOW_ID ?? '2066065531106586625'
 const PROXY = process.env.TEST_PROXY
 
-// 测试用的图片 URL（公开可访问的示例图片）
-const TEST_IMAGE_URL = 'https://rh-images-1252422369.cos.ap-beijing.myqcloud.com/22820eb19d5010de41dbf6856e984340/2026-06-08/c03641e7802eb8fa06e5f8b2c0e5a5f7.jpg'
-
 describe.skipIf(!API_KEY)('RunningHub 工作流集成测试', () => {
   let rh: RunningHubProvider
   let logger: TestLogger
@@ -43,45 +40,35 @@ describe.skipIf(!API_KEY)('RunningHub 工作流集成测试', () => {
     logger.flush()
   })
 
-  it('应能获取工作流详情', async () => {
-    logger.info('getDetail', '获取工作流详情', { workflowId: WORKFLOW_ID })
+  it('应能运行工作流并获取结果', async () => {
+    logger.info('run', '运行工作流', { workflowId: WORKFLOW_ID })
 
+    // 先获取工作流详情，了解需要哪些输入
     const detail = await rh.workflow.getDetail(WORKFLOW_ID)
-
-    expect(detail).not.toBeNull()
-    expect(detail?.instanceType).toBeTruthy()
-    expect(detail?.inputs).toBeDefined()
-
-    logger.info('getDetail', '工作流详情获取成功', {
-      workflowId: WORKFLOW_ID,
-      instanceType: detail?.instanceType,
-      inputCount: detail?.inputs?.length,
-    })
-
-    console.log(`[工作流详情] instanceType=${detail?.instanceType}, inputs=${detail?.inputs?.length}`)
-
-    if (detail?.inputs) {
+    if (detail) {
+      console.log(`[工作流] instanceType=${detail.instanceType}, inputs:`)
       for (const input of detail.inputs) {
         console.log(`  - nodeId=${input.nodeId}, fieldName=${input.fieldName}, fieldValue=${input.fieldValue}`)
       }
     }
-  }, 30000)
 
-  it.skip('应能运行图生图任务并获取结果（需要企业级 API Key）', async () => {
-    logger.info('run', '运行图生图任务', { model: 'seedream-v5-lite-i2i' })
+    // 构建 nodeInfoList（使用工作流默认值）
+    const nodeInfoList = detail?.inputs?.map(input => ({
+      nodeId: input.nodeId,
+      fieldName: input.fieldName,
+      fieldValue: input.fieldValue,
+    })) ?? []
 
     const startTime = Date.now()
 
-    // 使用标准模型 API 运行图生图
-    const task = await rh.model.run('seedream-v5-lite-i2i', {
-      prompt: '一只可爱的猫咪在花园里玩耍',
-      imageUrls: [TEST_IMAGE_URL],
-      width: 1600,
-      height: 1600,
+    const task = await rh.workflow.run({
+      workflowId: WORKFLOW_ID,
+      nodeInfoList,
+      instanceType: detail?.instanceType ?? 'default',
     })
 
     logger.info('run', '任务已提交', { taskId: task.taskId })
-    console.log(`[图生图] 任务已提交: ${task.taskId}`)
+    console.log(`[工作流] 任务已提交: ${task.taskId}`)
 
     // 等待任务完成（最多 5 分钟）
     const result = await rh.model.waitForTask(task.taskId, { timeout: 300 })
@@ -94,7 +81,7 @@ describe.skipIf(!API_KEY)('RunningHub 工作流集成测试', () => {
       duration: `${(duration / 1000).toFixed(1)}s`,
     })
 
-    console.log(`[图生图] 完成! status=${result.status}, 耗时 ${(duration / 1000).toFixed(1)}s`)
+    console.log(`[工作流] 完成! status=${result.status}, 耗时 ${(duration / 1000).toFixed(1)}s`)
 
     if (result.results?.length) {
       for (const r of result.results) {

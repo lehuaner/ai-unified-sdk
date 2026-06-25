@@ -1,10 +1,15 @@
-import type { ImageInput } from '../capabilities/shared.js'
 import { FileValidationError } from '../core/errors.js'
 import { base64ToBuffer } from './base64.js'
 
 const DEFAULT_MAX_IMAGE_SIZE = 20 * 1024 * 1024
 const DEFAULT_MAX_FILE_SIZE = 50 * 1024 * 1024
 const DEFAULT_ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
+
+/** 图片输入（校验用） */
+export interface ImageInput {
+  mimeType: string
+  data: Buffer | ArrayBuffer | string
+}
 
 /** 将 Buffer/ArrayBuffer/base64 统一转为 Buffer */
 export function toBuffer(input: Buffer | ArrayBuffer | string): Buffer {

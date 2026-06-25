@@ -12,7 +12,7 @@ export class ChatGPTOAuthLogin implements OAuthLoginCapability {
   private readonly logger: Logger
 
   constructor(options?: ChatGPTOAuthLoginOptions) {
-    this.logger = createLogger(options)
+    this.logger = createLogger(options ?? {})
   }
 
 

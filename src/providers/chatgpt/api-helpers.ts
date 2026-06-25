@@ -111,12 +111,20 @@ export function buildConversationPayload(
   model: string,
   timezone: string,
   timezoneOffsetMin: number,
+  options?: {
+    systemHints?: string[]
+    forceUseSearch?: boolean
+  },
 ): Record<string, unknown> {
-  const conversationMessages = messages.map(msg => ({
-    id: newUuid(),
-    author: { role: msg.role },
-    content: { content_type: 'text', parts: [msg.content ?? ''] },
-  }))
+  const conversationMessages = messages.map(msg => {
+    const m: Record<string, unknown> = {
+      id: newUuid(),
+      author: { role: msg.role },
+      content: { content_type: 'text', parts: [msg.content ?? ''] },
+    }
+    if (msg.attachments) m.attachments = msg.attachments
+    return m
+  })
   return {
     action: 'next',
     messages: conversationMessages,
@@ -128,11 +136,12 @@ export function buildConversationPayload(
     force_paragen_model_slug: '',
     force_rate_limit: false,
     force_use_sse: true,
+    force_use_search: options?.forceUseSearch ?? false,
     history_and_training_disabled: true,
     reset_rate_limits: false,
     suggestions: [],
     supported_encodings: [],
-    system_hints: [],
+    system_hints: options?.systemHints ?? [],
     timezone,
     timezone_offset_min: timezoneOffsetMin,
     variant_purpose: 'comparison_implicit',

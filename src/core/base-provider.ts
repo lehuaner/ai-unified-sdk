@@ -1,11 +1,11 @@
 import type {
-  TextToTextCapability,
-  TextToImageCapability,
-  ImageToImageCapability,
-  TextToVideoCapability,
-  ImageToVideoCapability,
-  TextToFileCapability,
-  ConversationCapability,
+  ChatCapability,
+  ImageGenerationCapability,
+  FileGenerationCapability,
+  VideoGenerationCapability,
+  AudioGenerationCapability,
+  Model3DGenerationCapability,
+  LyricsGenerationCapability,
 } from '../capabilities/index.js'
 import type { RegisterCapability, OAuthLoginCapability, TokenRefreshCapability } from '../auth/index.js'
 import type { SDKConfig } from './config.js'
@@ -14,13 +14,13 @@ import { EventEmitter, type SDKEvents } from './emitter.js'
 
 /** 能力类型 */
 export type CapabilityType =
-  | 'text-to-text'
-  | 'text-to-image'
-  | 'image-to-image'
-  | 'text-to-video'
-  | 'image-to-video'
-  | 'text-to-file'
-  | 'conversation'
+  | 'chat'
+  | 'image-generation'
+  | 'file-generation'
+  | 'video-generation'
+  | 'audio-generation'
+  | 'model-3d-generation'
+  | 'lyrics-generation'
   | 'register'
   | 'oauth-login'
   | 'token-refresh'
@@ -59,14 +59,18 @@ export interface AccountStatus {
 export abstract class BaseProvider extends EventEmitter<SDKEvents> {
   abstract readonly info: ProviderInfo
 
-  // 生成能力
-  readonly textToText?: TextToTextCapability
-  readonly textToImage?: TextToImageCapability
-  readonly imageToImage?: ImageToImageCapability
-  readonly textToVideo?: TextToVideoCapability
-  readonly imageToVideo?: ImageToVideoCapability
-  readonly textToFile?: TextToFileCapability
-  readonly conversation?: ConversationCapability
+  // 对话能力（ChatGPT）
+  readonly chat?: ChatCapability
+
+  // 生成能力（ChatGPT + RunningHub 均可提供）
+  readonly imageGeneration?: ImageGenerationCapability
+  readonly fileGeneration?: FileGenerationCapability
+
+  // 生成能力（RunningHub）
+  readonly videoGeneration?: VideoGenerationCapability
+  readonly audioGeneration?: AudioGenerationCapability
+  readonly model3DGeneration?: Model3DGenerationCapability
+  readonly lyricsGeneration?: LyricsGenerationCapability
 
   // 认证能力
   readonly register?: RegisterCapability
@@ -84,13 +88,13 @@ export abstract class BaseProvider extends EventEmitter<SDKEvents> {
   /** 能力校验，不支持时抛出标准错误 */
   requireCapability(capability: CapabilityType): void {
     const capMap: Record<CapabilityType, unknown> = {
-      'text-to-text': this.textToText,
-      'text-to-image': this.textToImage,
-      'image-to-image': this.imageToImage,
-      'text-to-video': this.textToVideo,
-      'image-to-video': this.imageToVideo,
-      'text-to-file': this.textToFile,
-      'conversation': this.conversation,
+      'chat': this.chat,
+      'image-generation': this.imageGeneration,
+      'file-generation': this.fileGeneration,
+      'video-generation': this.videoGeneration,
+      'audio-generation': this.audioGeneration,
+      'model-3d-generation': this.model3DGeneration,
+      'lyrics-generation': this.lyricsGeneration,
       'register': this.register,
       'oauth-login': this.oauthLogin,
       'token-refresh': this.tokenRefresh,

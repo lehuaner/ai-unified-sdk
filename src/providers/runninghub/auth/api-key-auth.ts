@@ -1,6 +1,7 @@
 /** RunningHub API Key 认证模块 */
 
 import type { RHClient } from '../client.js'
+import { API_PATHS } from '../constants.js'
 
 export interface RHAuthInfo {
   apiKey: string
@@ -18,21 +19,12 @@ export class RHAuth {
 
     try {
       // 使用账户信息接口验证 Key 有效性
-      const resp = await fetch('https://www.runninghub.cn/uc/openapi/accountStatus', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({ apikey: apiKey }),
-      })
-
-      if (!resp.ok) {
-        this.client.logger.log('warn', 'API key validation failed', { status: resp.status })
-        return { apiKey, valid: false }
-      }
-
-      const data = await resp.json() as { code: number; data?: { remainCoins?: number } }
+      // 注意：此处使用待验证的 apiKey 作为 Authorization，而非 client 自身的 apiKey
+      const data = await this.client.postRaw<{ remainCoins?: number }>(
+        API_PATHS.accountStatus,
+        { apikey: apiKey },
+        { headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` } },
+      )
 
       if (data.code !== 0) {
         this.client.logger.log('warn', 'API key invalid', { code: data.code })

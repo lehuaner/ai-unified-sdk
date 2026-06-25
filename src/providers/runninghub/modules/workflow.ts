@@ -1,11 +1,59 @@
-/** RunningHub 工作流价格预估模块 */
+/** RunningHub 工作流模块 */
 
 import type { RHClient } from '../client.js'
-import type { ComfyUINodeInfo } from '../types.js'
+import type { ComfyUINodeInfo, TaskCreateResult } from '../types.js'
 import { API_PATHS } from '../constants.js'
+
+export interface WorkflowRunOptions {
+  /** 工作流 ID */
+  workflowId: string
+  /** 节点信息列表 */
+  nodeInfoList?: ComfyUINodeInfo[]
+  /** 实例类型 */
+  instanceType?: string
+  /** 是否添加元数据 */
+  addMetadata?: boolean
+  /** 是否使用个人队列 */
+  usePersonalQueue?: boolean
+}
 
 export class RHWorkflow {
   constructor(private client: RHClient) {}
+
+  /** 运行工作流 */
+  async run(options: WorkflowRunOptions): Promise<TaskCreateResult> {
+    const payload: Record<string, unknown> = {
+      nodeInfoList: options.nodeInfoList ?? [],
+      instanceType: options.instanceType ?? 'default',
+      addMetadata: options.addMetadata ?? true,
+      usePersonalQueue: (options.usePersonalQueue ?? false) ? 'true' : 'false',
+    }
+
+    this.client.logger.log('info', 'Running workflow', {
+      workflowId: options.workflowId,
+      nodeCount: options.nodeInfoList?.length ?? 0,
+      instanceType: options.instanceType ?? 'default',
+    })
+
+    // Workflow API 返回格式不同于标准 RHResponse（返回 { taskId, errorCode, ... }），使用 postJson
+    const data = await this.client.postJson<{
+      taskId: string
+      status?: string
+      errorCode?: string
+      errorMessage?: string
+    }>(`${API_PATHS.workflowRun}/${options.workflowId}`, payload)
+
+    if (data.errorCode) {
+      throw new Error(`工作流运行失败: ${data.errorMessage || data.errorCode}`)
+    }
+
+    this.client.logger.log('info', 'Workflow task created', {
+      workflowId: options.workflowId,
+      taskId: data.taskId,
+    })
+
+    return { taskId: data.taskId, status: data.status }
+  }
 
   /** 查询工作流预估费用 */
   async estimatePrice(

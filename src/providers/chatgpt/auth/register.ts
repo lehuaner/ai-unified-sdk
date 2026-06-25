@@ -28,7 +28,7 @@ export class ChatGPTRegister implements RegisterCapability {
 
   constructor(options?: { proxy?: string } & LoggerOptions) {
     this.proxy = options?.proxy
-    this.logger = createLogger(options)
+    this.logger = createLogger(options ?? {})
   }
 
 

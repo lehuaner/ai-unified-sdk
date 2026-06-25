@@ -56,9 +56,11 @@ export interface TaskQueryResult {
 // ── 模型定义 ──
 
 export interface ModelInfo {
+  name: string
   endpoint: string
   description: string
-  params: string[]
+  category: string
+  docUrl: string
 }
 
 export type ModelCategory =
@@ -66,6 +68,12 @@ export type ModelCategory =
   | 'start-end-frame'
   | 'reference-to-video'
   | 'text-to-video'
+  | 'video-edit'
+  | 'video-tools'
+  | 'motion-control'
+  | 'audio-to-video'
+  | 'video-extend'
+  | 'video-to-video'
   | 'text-to-image'
   | 'image-to-image'
   | 'image-tools'
@@ -73,6 +81,19 @@ export type ModelCategory =
   | 'text-to-audio'
   | 'text-to-music'
   | 'text-to-lyrics'
+  | 'video-to-audio'
+  | 'text-to-3d'
+  | 'image-to-3d'
+  | 'text-to-text'
+
+export type VideoToVideoType =
+  | 'edit'
+  | 'super-resolution'
+  | 'frame-rate'
+  | 'subtitle-removal'
+  | 'motion-control'
+  | 'extend'
+  | 'audio-to-video'
 
 // ── 账户状态 ──
 
