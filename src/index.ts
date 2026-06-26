@@ -2,7 +2,6 @@
 
 // Core
 export * from './core/index.js'
-export * from './routing/index.js'
 
 // Capabilities
 export * from './capabilities/index.js'

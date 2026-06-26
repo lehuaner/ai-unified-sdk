@@ -24,7 +24,7 @@ export type VideoOperationType =
   | 'character-upload'
 
 /** 视频生成 Provider 类型 */
-export type VideoProvider = 'runninghub' | 'bytedance' | 'auto'
+export type VideoProvider = 'runninghub' | 'bytedance'
 
 /** 视频生成请求 */
 export interface VideoGenerationRequest extends GenerationRequest {
@@ -37,8 +37,8 @@ export interface VideoGenerationRequest extends GenerationRequest {
   resolution?: string
   aspectRatio?: string
   fps?: number
-  /** 指定 Provider（auto=自动路由） */
-  provider?: VideoProvider
+  /** 指定 Provider（必填） */
+  provider: VideoProvider
 }
 
 /** 视频生成响应 */

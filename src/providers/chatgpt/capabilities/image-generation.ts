@@ -2,7 +2,7 @@
  * ChatGPT 图像生成能力实现
  *
  * 包装 streamPictureConversation，实现 ImageGenerationCapability 接口。
- * 与 RunningHub 的 RHImageGeneration 接口一致，供 UnifiedImageGeneration 路由。
+ * 与 RunningHub 的 RHImageGeneration 接口一致，供 withPipeline 统一调度。
  */
 
 import type {

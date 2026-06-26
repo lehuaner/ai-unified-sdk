@@ -2,11 +2,14 @@ import { mergeConfig, DEFAULT_CONFIG, type SDKConfig } from './core/config.js'
 import { EventEmitter, type SDKEvents } from './core/emitter.js'
 import { BaseProvider, type ProviderInfo, type CapabilityType } from './core/base-provider.js'
 import { AISDKError } from './core/errors.js'
-import { RequestPipeline, loggingMiddleware, errorNormalizeMiddleware, type Middleware } from './core/middleware.js'
-import { UnifiedImageGeneration } from './routing/unified-image-generation.js'
-import { UnifiedVideoGeneration } from './routing/unified-video-generation.js'
-import { UnifiedAudioGeneration } from './routing/unified-audio-generation.js'
-import type { RouterContext } from './routing/unified-router.js'
+import {
+  RequestPipeline,
+  loggingMiddleware,
+  errorNormalizeMiddleware,
+  withPipeline,
+  type PipelineContext,
+  type Middleware,
+} from './core/middleware.js'
 import { ChatGPTProvider, type ChatGPTProviderConfig } from './providers/chatgpt/index.js'
 import { RunningHubProvider, type RunningHubProviderOptions } from './providers/runninghub/index.js'
 import { ByteDanceProvider, type ByteDanceConfig } from './providers/bytedance/index.js'
@@ -16,10 +19,10 @@ import { BrowserPool, type BrowserPoolOptions } from './browser/index.js'
 import { ByteDanceCaptcha, type ByteDanceCaptchaOptions } from './providers/bytedance/captcha/index.js'
 
 import type { ChatCapability } from './capabilities/chat.js'
-import type { ImageGenerationCapability } from './capabilities/image-generation.js'
+import type { ImageGenerationCapability, ImageGenerationRequest, ImageGenerationResponse, ImageGenerationProcessEvent } from './capabilities/image-generation.js'
 import type { FileGenerationCapability } from './capabilities/file-generation.js'
-import type { VideoGenerationCapability } from './capabilities/video-generation.js'
-import type { AudioGenerationCapability } from './capabilities/audio-generation.js'
+import type { VideoGenerationCapability, VideoGenerationRequest, VideoGenerationResponse, VideoGenerationProcessEvent } from './capabilities/video-generation.js'
+import type { AudioGenerationCapability, AudioGenerationRequest, AudioGenerationResponse, AudioGenerationProcessEvent } from './capabilities/audio-generation.js'
 import type { Model3DGenerationCapability } from './capabilities/model-3d-generation.js'
 import type { LyricsGenerationCapability } from './capabilities/lyrics-generation.js'
 
@@ -55,9 +58,10 @@ export class AISDK extends EventEmitter<SDKEvents> {
   private config: SDKConfig
   private providers = new Map<string, BaseProvider>()
   private readonly pipeline: RequestPipeline
-  private _imageGeneration: UnifiedImageGeneration | null = null
-  private _videoGeneration: UnifiedVideoGeneration | null = null
-  private _audioGeneration: UnifiedAudioGeneration | null = null
+  private readonly pipelineCtx: PipelineContext
+  private _imageGeneration: ImageGenerationCapability | null = null
+  private _videoGeneration: VideoGenerationCapability | null = null
+  private _audioGeneration: AudioGenerationCapability | null = null
   private _browserPool: BrowserPool | null = null
   private _bytedanceCaptcha: ByteDanceCaptcha | null = null
   private _browserPoolOptions?: BrowserPoolOptions
@@ -94,32 +98,28 @@ export class AISDK extends EventEmitter<SDKEvents> {
       }
     }
 
-    // 创建路由器上下文（管线 + 事件 + 配置）
+    // 创建管线上下文（管线 + 事件 + 配置 + 能力查找）
     // 中间件、事件系统、providerConfig 三层覆盖由此接入请求链
-    const routerCtx: RouterContext = {
+    this.pipelineCtx = {
       pipeline: this.pipeline,
       emit: (event, data) => this.emit(event, data),
       getConfig: (name) => this.getProviderConfig(name),
+      getCapability: <TCap>(providerName: string, capKey: string) =>
+        this.providers.get(providerName)?.[capKey as keyof BaseProvider] as TCap | undefined,
     }
 
-    // 初始化统一路由器（Record-based 构造，新增 Provider 零改动）
-    this._imageGeneration = new UnifiedImageGeneration({
-      chatgpt: this.providers.get('chatgpt')?.imageGeneration ?? null,
-      runninghub: this.providers.get('runninghub')?.imageGeneration ?? null,
-      bytedance: this.providers.get('bytedance')?.imageGeneration ?? null,
-      pippit: this.providers.get('pippit')?.imageGeneration ?? null,
-      xyq: this.providers.get('xyq')?.imageGeneration ?? null,
-    }, routerCtx)
+    // 初始化统一能力（withPipeline 包装，新增 Provider 零改动）
+    this._imageGeneration = withPipeline<
+      ImageGenerationRequest, ImageGenerationResponse, ImageGenerationProcessEvent, ImageGenerationCapability
+    >(this.pipelineCtx, '图像生成', 'imageGeneration') as ImageGenerationCapability
 
-    this._videoGeneration = new UnifiedVideoGeneration({
-      runninghub: this.providers.get('runninghub')?.videoGeneration ?? null,
-      bytedance: this.providers.get('bytedance')?.videoGeneration ?? null,
-    }, routerCtx)
+    this._videoGeneration = withPipeline<
+      VideoGenerationRequest, VideoGenerationResponse, VideoGenerationProcessEvent, VideoGenerationCapability
+    >(this.pipelineCtx, '视频生成', 'videoGeneration') as VideoGenerationCapability
 
-    this._audioGeneration = new UnifiedAudioGeneration({
-      runninghub: this.providers.get('runninghub')?.audioGeneration ?? null,
-      bytedance: this.providers.get('bytedance')?.audioGeneration ?? null,
-    }, routerCtx)
+    this._audioGeneration = withPipeline<
+      AudioGenerationRequest, AudioGenerationResponse, AudioGenerationProcessEvent, AudioGenerationCapability
+    >(this.pipelineCtx, '音频生成', 'audioGeneration') as AudioGenerationCapability
 
     // 保存浏览器池与验证码选项（懒初始化）
     this._browserPoolOptions = options?.browserPool
@@ -174,7 +174,7 @@ export class AISDK extends EventEmitter<SDKEvents> {
     return this.chatgpt.chat
   }
 
-  /** 图像生成能力 — 统一路由（ChatGPT / RunningHub / ByteDance / Pippit / XiaoYunque） */
+  /** 图像生成能力 — 统一入口（ChatGPT / RunningHub / ByteDance / Pippit / XiaoYunque） */
   get imageGeneration(): ImageGenerationCapability {
     if (!this._imageGeneration) throw new AISDKError({ message: 'imageGeneration 能力未注册', code: 'CAPABILITY_NOT_FOUND' })
     return this._imageGeneration
@@ -186,13 +186,13 @@ export class AISDK extends EventEmitter<SDKEvents> {
     return this.chatgpt.fileGeneration
   }
 
-  /** 视频生成能力 — 统一路由（RunningHub / ByteDance） */
+  /** 视频生成能力 — 统一入口（RunningHub / ByteDance） */
   get videoGeneration(): VideoGenerationCapability {
     if (!this._videoGeneration) throw new AISDKError({ message: 'videoGeneration 能力未注册', code: 'CAPABILITY_NOT_FOUND' })
     return this._videoGeneration
   }
 
-  /** 音频生成能力 — 统一路由（RunningHub / ByteDance） */
+  /** 音频生成能力 — 统一入口（RunningHub / ByteDance） */
   get audioGeneration(): AudioGenerationCapability {
     if (!this._audioGeneration) throw new AISDKError({ message: 'audioGeneration 能力未注册', code: 'CAPABILITY_NOT_FOUND' })
     return this._audioGeneration

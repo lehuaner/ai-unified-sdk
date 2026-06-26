@@ -1,5 +1,10 @@
 import type { RequestContext } from './context.js'
+import { createRequestContext } from './context.js'
 import { AISDKError } from './errors.js'
+import type { SDKConfig } from './config.js'
+import { DEFAULT_CONFIG } from './config.js'
+import type { TaskHandle } from './task.js'
+import type { SDKEvents } from './emitter.js'
 
 /** 中间件 next 函数 */
 export interface MiddlewareNext {
@@ -120,5 +125,138 @@ export class RequestPipeline {
       return this.composed(ctx, fn) as Promise<T>
     }
     return fn()
+  }
+}
+
+// ── withPipeline: Provider 能力执行的横切封装 ─────────────
+
+/**
+ * 生成能力接口约束 — 任何具有 generate/generateStream/submit 三方法的能力接口都适用。
+ */
+export interface GenerationCapabilityLike<TReq, TResp, TEvent> {
+  generate(req: TReq): Promise<TResp>
+  generateStream(req: TReq): AsyncIterable<TEvent>
+  submit(req: TReq): Promise<TaskHandle<TResp>>
+}
+
+/**
+ * 管线执行上下文 — 由 AISDK 构造并传入 withPipeline。
+ *
+ * - pipeline: 请求管线（中间件 + 上下文）
+ * - emit: 事件触发器
+ * - getConfig: Provider 配置解析器（合并全局 + Provider 级配置）
+ * - getCapability: 按名称获取 Provider 的指定能力
+ */
+export interface PipelineContext {
+  pipeline: RequestPipeline
+  emit: <K extends keyof SDKEvents>(event: K, data: SDKEvents[K]) => void
+  getConfig: (providerName: string) => SDKConfig
+  getCapability: <TCap>(providerName: string, capKey: string) => TCap | undefined
+}
+
+/**
+ * 创建一个经过管线包装的生成能力代理对象。
+ *
+ * 封装了：Provider 查找 + 错误归一化 + 请求上下文创建 + 中间件执行 + 事件触发。
+ * 返回的对象实现 GenerationCapabilityLike 接口，可直接作为统一能力暴露给用户。
+ *
+ * @param ctx     管线上下文
+ * @param label   能力标签（用于日志和事件，如 '图像生成'）
+ * @param capKey  Provider 上的能力属性名（如 'imageGeneration'）
+ */
+export function withPipeline<
+  TReq extends { provider: string },
+  TResp,
+  TEvent,
+  TCap extends GenerationCapabilityLike<TReq, TResp, TEvent>,
+>(
+  ctx: PipelineContext,
+  label: string,
+  capKey: string,
+): GenerationCapabilityLike<TReq, TResp, TEvent> {
+  /** 从请求中解析 Provider 并查找能力实现 */
+  function resolve(req: TReq): { name: string; impl: TCap } {
+    const cap = ctx.getCapability<TCap>(req.provider, capKey)
+    if (!cap) {
+      throw new AISDKError({
+        message: `Provider "${req.provider}" 未注册或不支持${label}。请确认已配置该 Provider 的认证信息。`,
+        code: 'PROVIDER_NOT_FOUND',
+      })
+    }
+    return { name: req.provider, impl: cap }
+  }
+
+  /** 创建请求上下文 */
+  function makeCtx(providerName: string): RequestContext {
+    return createRequestContext(providerName, label, ctx.getConfig(providerName))
+  }
+
+  return {
+    async generate(req: TReq): Promise<TResp> {
+      const { name, impl } = resolve(req)
+      const rctx = makeCtx(name)
+
+      ctx.emit('request:start', {
+        traceId: rctx.traceId,
+        provider: name,
+        capability: label,
+      })
+      try {
+        const result = await ctx.pipeline.execute(rctx, () => impl.generate(req))
+        ctx.emit('request:end', { traceId: rctx.traceId, duration: Date.now() - rctx.startTime })
+        return result
+      } catch (error) {
+        ctx.emit('provider:error', {
+          provider: name,
+          error: error instanceof AISDKError
+            ? error
+            : new AISDKError({
+                message: error instanceof Error ? error.message : String(error),
+                code: 'UNKNOWN_ERROR',
+                provider: name,
+              }),
+        })
+        throw error
+      }
+    },
+
+    async *generateStream(req: TReq): AsyncIterable<TEvent> {
+      const { name, impl } = resolve(req)
+      const rctx = makeCtx(name)
+
+      ctx.emit('request:start', {
+        traceId: rctx.traceId,
+        provider: name,
+        capability: label,
+      })
+      try {
+        yield* impl.generateStream(req)
+        ctx.emit('request:end', { traceId: rctx.traceId, duration: Date.now() - rctx.startTime })
+      } catch (error) {
+        ctx.emit('provider:error', {
+          provider: name,
+          error: error instanceof AISDKError
+            ? error
+            : new AISDKError({
+                message: error instanceof Error ? error.message : String(error),
+                code: 'UNKNOWN_ERROR',
+                provider: name,
+              }),
+        })
+        throw error
+      }
+    },
+
+    async submit(req: TReq): Promise<TaskHandle<TResp>> {
+      const { name, impl } = resolve(req)
+      const handle = await impl.submit(req)
+
+      ctx.emit('task:created', {
+        taskId: handle.meta.taskId,
+        provider: name,
+        type: label,
+      })
+      return handle
+    },
   }
 }

@@ -16,7 +16,7 @@
 | Provider 的 HTTP 客户端 | 必须（mock fetch） | 可选 | 不需要 |
 | Provider 的能力实现 | 可选（mock 客户端） | 必须（需凭据） | 推荐 |
 | Provider 的认证实现 | 不需要 | 必须（需凭据） | 不需要 |
-| routing/ 下的路由器 | 必须（mock 两个 Provider） | 不需要 | 不需要 |
+| core/middleware.ts 的 withPipeline | 必须（mock 两个 Provider） | 不需要 | 不需要 |
 | sdk.ts 的注册/快捷属性 | 必须 | 不需要 | 不需要 |
 
 **核心原则**：无网络依赖的代码必须有单元测试；依赖网络的代码必须有集成测试或 E2E 测试，且在缺少凭据时自动跳过。
@@ -174,6 +174,7 @@ describe.skipIf(!API_KEY)('YourProvider 图像生成集成测试', () => {
 
   it('应能生成图片', async () => {
     const result = await provider.imageGeneration.generate({
+      provider: 'chatgpt',
       prompt: 'a cat sitting on a chair',
       size: '1024x1024',
     })
@@ -186,6 +187,7 @@ describe.skipIf(!API_KEY)('YourProvider 图像生成集成测试', () => {
   it('流式生成应产出 progress 和 result 事件', async () => {
     const events = []
     for await (const event of provider.imageGeneration.generateStream({
+      provider: 'chatgpt',
       prompt: 'a dog',
     })) {
       events.push(event)
@@ -197,6 +199,7 @@ describe.skipIf(!API_KEY)('YourProvider 图像生成集成测试', () => {
 
   it('submit 应返回可 wait 的 TaskHandle', async () => {
     const handle = await provider.imageGeneration.submit({
+      provider: 'chatgpt',
       prompt: 'a bird',
     })
 
@@ -304,7 +307,7 @@ describe('YourProvider E2E', () => {
 
     const { recordDir } = createTestRecord('your-provider', 'image-generation', 'e2e-basic')
 
-    const req = { prompt: 'a sunset over mountains', size: '1024x1024' }
+    const req = { provider: 'chatgpt', prompt: 'a sunset over mountains', size: '1024x1024' }
     saveInput(recordDir, req)
 
     const result = await provider.imageGeneration.generate(req)
@@ -331,13 +334,13 @@ test/e2e-records/{provider}/{capability}/{ISO-timestamp}/
     └── {date}.jsonl  # 日志记录
 ```
 
-### 场景 F：新增路由器（单元测试）
+### 场景 F：withPipeline 统一能力（单元测试）
 
-路由器需要 mock Provider 的能力实现，使用 Record-based 构造函数。
+统一能力通过 `withPipeline` 包装，需要 mock Provider 的能力实现和管线上下文。
 
 ```typescript
 import { describe, it, expect, vi } from 'vitest'
-import { UnifiedImageGeneration } from '../../../src/routing/unified-image-generation.js'
+import { withPipeline, RequestPipeline, type PipelineContext } from '../../../src/core/middleware.js'
 import type { ImageGenerationCapability, ImageGenerationRequest, ImageGenerationResponse } from '../../../src/capabilities/image-generation.js'
 
 // mock provider 的能力
@@ -352,32 +355,24 @@ function mockCapability(name: string): ImageGenerationCapability {
   }
 }
 
-describe('UnifiedImageGeneration', () => {
-  it('provider=auto 且无 messages 时应路由到 runninghub', async () => {
-    const chatgpt = mockCapability('chatgpt')
-    const runninghub = mockCapability('runninghub')
-    const router = new UnifiedImageGeneration({ chatgpt, runninghub })
+// mock 管线上下文
+function mockCtx(providers: Record<string, ImageGenerationCapability>): PipelineContext {
+  return {
+    pipeline: new RequestPipeline([]),
+    emit: vi.fn(),
+    getConfig: () => ({}) as any,
+    getCapability: <TCap>(name: string) => providers[name] as TCap | undefined,
+  }
+}
 
-    await router.generate({ prompt: 'test' })
+describe('withPipeline 图像生成', () => {
+  it('provider 未注册时应抛出 PROVIDER_NOT_FOUND', async () => {
+    const ctx = mockCtx({})
+    const cap = withPipeline<ImageGenerationRequest, ImageGenerationResponse, any, ImageGenerationCapability>(
+      ctx, '图像生成', 'imageGeneration',
+    )
 
-    expect(runninghub.generate).toHaveBeenCalled()
-    expect(chatgpt.generate).not.toHaveBeenCalled()
-  })
-
-  it('provider=auto 且有 messages 时应路由到 chatgpt', async () => {
-    const chatgpt = mockCapability('chatgpt')
-    const runninghub = mockCapability('runninghub')
-    const router = new UnifiedImageGeneration({ chatgpt, runninghub })
-
-    await router.generate({ prompt: 'test', messages: [{ role: 'user', content: 'hi' }] })
-
-    expect(chatgpt.generate).toHaveBeenCalled()
-    expect(runninghub.generate).not.toHaveBeenCalled()
-  })
-
-  it('provider 缺失时应抛出 PROVIDER_NOT_FOUND', async () => {
-    const router = new UnifiedImageGeneration({})
-    await expect(router.generate({ prompt: 'test' })).rejects.toMatchObject({
+    await expect(cap.generate({ prompt: 'test', provider: 'chatgpt' } as any)).rejects.toMatchObject({
       code: 'PROVIDER_NOT_FOUND',
     })
   })
@@ -385,15 +380,18 @@ describe('UnifiedImageGeneration', () => {
   it('中间件和事件系统应正确触发', async () => {
     const chatgpt = mockCapability('chatgpt')
     const events: Array<{ event: string; data: unknown }> = []
+    const ctx: PipelineContext = {
+      pipeline: new RequestPipeline([]),
+      emit: (event, data) => events.push({ event: event as string, data }),
+      getConfig: () => ({}) as any,
+      getCapability: <TCap>() => chatgpt as TCap | undefined,
+    }
 
-    const router = new UnifiedImageGeneration(
-      { chatgpt },
-      {
-        emit: (event, data) => events.push({ event: event as string, data }),
-      },
+    const cap = withPipeline<ImageGenerationRequest, ImageGenerationResponse, any, ImageGenerationCapability>(
+      ctx, '图像生成', 'imageGeneration',
     )
 
-    await router.generate({ prompt: 'test', provider: 'chatgpt' })
+    await cap.generate({ prompt: 'test', provider: 'chatgpt' })
 
     expect(events.some(e => e.event === 'request:start')).toBe(true)
     expect(events.some(e => e.event === 'request:end')).toBe(true)
@@ -436,13 +434,13 @@ describe('UnifiedImageGeneration', () => {
 | `bufferToDataUri` | `utils/base64.ts` | `test/utils/base64.test.ts` | Buffer 输入、ArrayBuffer 输入 |
 | HTTP 常量 | `core/constants.ts` | `test/core/constants.test.ts` | `buildBrowserHeaders` 合并覆盖 |
 | HttpClient | `utils/http-client.ts` | `test/utils/http-client.test.ts` | 正常请求、超时、重试、Cookie 管理、代理设置 |
-| RequestPipeline | `core/middleware.ts` | `test/core/middleware.test.ts` | 中间件 before/after/onError 执行顺序、空中间件、错误归一化 |
+| RequestPipeline + withPipeline | `core/middleware.ts` | `test/core/middleware.test.ts` | 中间件 before/after/onError 执行顺序、空中间件、错误归一化、withPipeline 能力查找与事件触发 |
 
-**路由器测试要求**：路由器测试必须覆盖以下场景：
+**withPipeline 测试要求**：统一能力测试必须覆盖以下场景：
 
 | 场景 | 说明 |
 |------|------|
-| auto 路由 | 无 `provider` 字段时按优先级选择 |
+| provider 必填校验 | `provider` 为必填字段，未指定时抛出 `PROVIDER_NOT_FOUND` |
 | 指定 provider | 显式 `provider` 字段路由到正确实现 |
 | Provider 缺失 | 未注册时抛出 `PROVIDER_NOT_FOUND` |
 | 事件触发 | `request:start` / `request:end` / `provider:error` 事件正确触发 |
@@ -521,7 +519,7 @@ it('...', async () => {
 - `vi.stubGlobal('fetch', mockFn)` 拦截网络，用完 `vi.unstubAllGlobals()`
 - `beforeEach` 中重建实例，避免状态泄漏
 - `logLevel: 'silent'` 避免日志干扰
-- 路由器测试中 mock 能力接口，不 mock 真实 Provider
+- withPipeline 测试中 mock 能力接口和管线上下文，不 mock 真实 Provider
 
 ### 断言风格
 
@@ -684,7 +682,7 @@ npx vitest run --coverage
 - [ ] 测试文件路径镜像 `src/` 结构
 - [ ] 单元测试覆盖正常路径、错误路径、边界值
 - [ ] HTTP 客户端测试覆盖正常响应、HTTP 错误、业务错误三条路径
-- [ ] 路由器测试覆盖 auto 路由、指定 provider、Provider 缺失、事件触发、中间件执行
+- [ ] withPipeline 测试覆盖 provider 必填校验、指定 provider、Provider 缺失、事件触发、中间件执行
 - [ ] 集成测试用 `describe.skipIf` 在缺凭据时跳过
 - [ ] 集成测试用 `createTestLogger` 记录日志，`afterAll` 中 `flush()`
 - [ ] E2E 测试用 `createTestRecord` + `saveInput` + `saveOutput` 归档

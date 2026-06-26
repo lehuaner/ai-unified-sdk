@@ -1,4 +1,4 @@
-/** 图像生成能力 — 统一入口，路由到 ChatGPT 或 RunningHub */
+/** 图像生成能力 — 统一入口，路由到各 Provider */
 
 import type {
   GenerationCapability,
@@ -10,6 +10,9 @@ import type {
   ChatMessage,
 } from './shared.js'
 
+/** 图像生成 Provider 类型 */
+export type ImageProvider = 'chatgpt' | 'runninghub' | 'bytedance' | 'pippit' | 'xyq'
+
 /** 图像生成请求 */
 export interface ImageGenerationRequest extends GenerationRequest {
   prompt: string
@@ -20,8 +23,8 @@ export interface ImageGenerationRequest extends GenerationRequest {
   n?: number
   style?: string
   responseFormat?: 'b64_json' | 'url'
-  /** 强制使用特定 provider（默认 auto） */
-  provider?: 'chatgpt' | 'runninghub' | 'bytedance' | 'pippit' | 'xyq' | 'auto'
+  /** 指定 Provider（必填） */
+  provider: ImageProvider
   /** 对话上下文（当 provider 为 chatgpt 时可选使用） */
   messages?: ChatMessage[]
 }

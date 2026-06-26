@@ -38,6 +38,7 @@ const sdk = new AISDK({
 
 // 文生图
 const result = await sdk.bytedance.imageGeneration.generate({
+  provider: 'bytedance',
   prompt: '一只可爱的猫咪',
   model: 'jimeng-5.0',
   size: '1:1',
@@ -71,6 +72,7 @@ const sdk = new AISDK({
 })
 
 const result = await sdk.xyq.imageGeneration.generate({
+  provider: 'xyq',
   prompt: '设计一张海报',
 })
 ```
@@ -88,6 +90,7 @@ const sdk = new AISDK({
 })
 
 const result = await sdk.pippit.imageGeneration.generate({
+  provider: 'pippit',
   prompt: 'A cute cat',
 })
 ```
@@ -170,6 +173,7 @@ console.log(tokens.accessToken)  // sessionid
 ```typescript
 // 即梦
 const result = await sdk.bytedance.imageGeneration.generate({
+  provider: 'bytedance',
   prompt: '赛博朋克风格的城市夜景',
   model: 'jimeng-5.0',
   size: '16:9',
@@ -186,6 +190,7 @@ const result = await sdk.bytedance.imageGeneration.generate({
 import { readFileSync } from 'fs'
 
 const result = await sdk.bytedance.imageGeneration.generate({
+  provider: 'bytedance',
   prompt: '把背景换成海滩',
   inputs: [{ data: readFileSync('input.png'), mimeType: 'image/png' }],
   model: 'jimeng-5.0',
@@ -196,6 +201,7 @@ const result = await sdk.bytedance.imageGeneration.generate({
 
 ```typescript
 for await (const event of sdk.bytedance.imageGeneration.generateStream({
+  provider: 'bytedance',
   prompt: '一只可爱的猫咪',
   model: 'jimeng-5.0',
 })) {
@@ -241,6 +247,7 @@ for await (const event of sdk.bytedance.imageGeneration.generateStream({
 
 ```typescript
 const result = await sdk.bytedance.videoGeneration.generate({
+  provider: 'bytedance',
   prompt: '人物微笑，微风吹动头发',
   model: 'jimeng-video-3.5-pro',
   duration: 5,
@@ -253,6 +260,7 @@ const result = await sdk.bytedance.videoGeneration.generate({
 
 ```typescript
 const result = await sdk.bytedance.videoGeneration.generate({
+  provider: 'bytedance',
   prompt: '镜头缓缓推进',
   inputs: [
     { data: firstFrameBuffer, mimeType: 'image/png' },
@@ -279,6 +287,7 @@ const result = await sdk.bytedance.videoGeneration.generate({
 
 ```typescript
 const result = await sdk.bytedance.audioGeneration.generate({
+  provider: 'bytedance',
   prompt: '今天天气真好',
   voiceId: 'zh_female_qingxin',
   speed: 1.0,
@@ -298,12 +307,14 @@ const result = await sdk.bytedance.audioGeneration.generate({
 ```typescript
 // 小云雀
 const result = await sdk.xyq.imageGeneration.generate({
+  provider: 'xyq',
   prompt: '设计一张海报',
   // 默认模型 xyq-nest，无需指定
 })
 
 // Pippit
 const result = await sdk.pippit.imageGeneration.generate({
+  provider: 'pippit',
   prompt: 'A cute cat',
   // 默认模型 pippit-nest，无需指定
 })
@@ -531,7 +542,7 @@ await captcha.close()  // 关闭浏览器池
 import { AISDKError, AuthenticationError, NetworkError } from 'ai-sdk'
 
 try {
-  await sdk.bytedance.imageGeneration.generate({ prompt: '...' })
+  await sdk.bytedance.imageGeneration.generate({ provider: 'bytedance', prompt: '...' })
 } catch (error) {
   if (error instanceof AuthenticationError) {
     console.log('认证失败:', error.authType)

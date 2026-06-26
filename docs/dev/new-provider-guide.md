@@ -11,7 +11,6 @@ src/
 ├── core/           基础设施层（零外部依赖，不感知任何具体 Provider）
 ├── capabilities/   能力接口层（只定义"能做什么"的契约，不实现）
 ├── auth/           认证能力接口层（纯类型，零 import）
-├── routing/        跨 Provider 路由层（统一入口，内部路由到不同 Provider）
 ├── providers/      具体实现层（每个 Provider 一个子目录，可含子 Provider 和领域服务）
 ├── utils/          纯工具函数（SSE 解析、重试、并发、base64、HTTP 客户端等）
 ├── browser/        浏览器池基础设施（BrowserPool、BrowserWrapper、反检测脚本，可选）
@@ -21,7 +20,7 @@ src/
 
 > **注意**：验证码、反爬等 Provider 专属领域服务不作为顶层目录，而是放在对应 Provider 内部（如 `providers/bytedance/captcha/`、`providers/chatgpt/utils/sentinel.ts`）。同样，同一厂商的多个产品（如字节的即梦、Pippit、小云雀）作为子 Provider 放在厂商目录下（`providers/bytedance/pippit/`、`providers/bytedance/xyq/`），不独立为顶层 Provider。
 
-**依赖方向单向无环**：`core` ← `capabilities`/`auth` ← `routing` ← `providers` ← `sdk.ts` ← `index.ts`。新 Provider 的代码只能向上依赖，不可反向引用。
+**依赖方向单向无环**：`core` ← `capabilities`/`auth` ← `providers` ← `sdk.ts` ← `index.ts`。新 Provider 的代码只能向上依赖，不可反向引用。
 
 ---
 
@@ -129,14 +128,14 @@ logger.log('error', '请求失败', { status, message })
 
 ### 事件系统（`core/emitter.ts`）
 
-`BaseProvider` 继承 `EventEmitter<SDKEvents>`，可直接 `this.emit('provider:error', { provider, error })`。`AISDK` 和各路由器已在关键路径自动触发以下事件，用户通过 `sdk.on(event, handler)` 订阅：
+`BaseProvider` 继承 `EventEmitter<SDKEvents>`，可直接 `this.emit('provider:error', { provider, error })`。`AISDK` 的 `withPipeline` 已在关键路径自动触发以下事件，用户通过 `sdk.on(event, handler)` 订阅：
 
 | 事件 | 数据 | 触发位置 |
 |------|------|------|
-| `task:created` | `{ taskId, provider, type }` | 路由器 `submit()` 返回 TaskHandle 时 |
-| `request:start` | `{ traceId, provider, capability }` | 路由器 `generate()` / `generateStream()` 开始时 |
-| `request:end` | `{ traceId, duration }` | 路由器 `generate()` / `generateStream()` 完成时 |
-| `provider:error` | `{ provider, error }` | 路由器捕获异常时 |
+| `task:created` | `{ taskId, provider, type }` | `withPipeline` 的 `submit()` 返回 TaskHandle 时 |
+| `request:start` | `{ traceId, provider, capability }` | `withPipeline` 的 `generate()` / `generateStream()` 开始时 |
+| `request:end` | `{ traceId, duration }` | `withPipeline` 的 `generate()` / `generateStream()` 完成时 |
+| `provider:error` | `{ provider, error }` | `withPipeline` 捕获异常时 |
 | `browser:launched` | `{ instanceCount }` | `sdk.browserPool` 首次初始化时 |
 | `browser:closed` | `{ remaining }` | `sdk.close()` 关闭浏览器池时 |
 
@@ -296,27 +295,18 @@ RunningHub 的 `RHBaseCapability` 和 ByteDance 的 `ByteDanceBaseCapability` �
 
 如果 Provider 有多种认证方式（密码登录 + OTP + 注册等），**应建立认证基类**，提取共享的请求头构造、trace 头生成、HttpClient 初始化等。参考 `src/providers/chatgpt/auth/auth-base.ts`。
 
-#### 统一路由器基类 — `routing/unified-router.ts`
+#### 请求管线 — `core/middleware.ts`
 
-跨 Provider 路由器**必须继承 `UnifiedRouter`**，不要手写 `resolveProvider` + `PROVIDER_NOT_FOUND` 逻辑：
+跨 Provider 的统一能力（`sdk.imageGeneration` 等）通过 `withPipeline` 高阶函数包装，自动接入中间件管线、事件系统和配置三层覆盖。新 Provider **无需编写任何路由代码**——只需在 `PROVIDER_FACTORIES` 注册，SDK 会自动通过 `provider` 字段查找对应能力：
 
 ```typescript
-import { UnifiedRouter } from '../../routing/unified-router.js'
-
-export class YourImageGeneration extends UnifiedRouter<
+// sdk.ts 中的实现（已有，无需修改）
+this._imageGeneration = withPipeline<
   ImageGenerationRequest, ImageGenerationResponse, ImageGenerationProcessEvent, ImageGenerationCapability
-> implements ImageGenerationCapability {
-  constructor(providerA: ImageGenerationCapability | null, providerB: ImageGenerationCapability | null) {
-    super()
-    this.registerProvider('provider-a', providerA)
-    this.registerProvider('provider-b', providerB)
-  }
-  protected resolveProvider(req: ImageGenerationRequest) {
-    const name = req.provider ?? 'auto'
-    return name !== 'auto' ? this.requireProvider(name, '图像生成') : this.resolveAuto(['provider-a', 'provider-b'], '图像生成')
-  }
-}
+>(this.pipelineCtx, '图像生成', 'imageGeneration')
 ```
+
+`withPipeline` 内部封装了：Provider 能力查找 → 请求上下文创建 → 中间件执行 → 事件触发（start/end/error/task）。新增 Provider 只需在 `PROVIDER_FACTORIES` 中注册工厂函数，即可被所有统一能力自动发现。
 
 ---
 
@@ -685,31 +675,26 @@ const PROVIDER_FACTORIES: Record<string, ProviderFactory> = {
 
 构造函数会自动遍历 `options.providers`，通过工厂注册表实例化并注册所有 Provider。**无需添加 if 分支或 getter**。
 
-**3. 接入统一路由**（如需要多 Provider 自动选择）：
+**3. 接入统一路由**：
 
-路由器使用 **Record-based 构造函数**，新增 Provider 只需在构造时传入能力实现，无需修改路由器代码：
+统一能力通过 `withPipeline` 包装，新 Provider **无需修改 sdk.ts 中的能力初始化代码**——`withPipeline` 在运行时通过 `provider` 字段动态查找 Provider 的能力实现：
 
 ```typescript
-// sdk.ts 构造函数中
-this._imageGeneration = new UnifiedImageGeneration({
-  chatgpt: this.providers.get('chatgpt')?.imageGeneration ?? null,
-  runninghub: this.providers.get('runninghub')?.imageGeneration ?? null,
-  bytedance: this.providers.get('bytedance')?.imageGeneration ?? null,
-  pippit: this.providers.get('pippit')?.imageGeneration ?? null,
-  xyq: this.providers.get('xyq')?.imageGeneration ?? null,
-  'your-provider': this.providers.get('your-provider')?.imageGeneration ?? null,  // 新增
-}, routerCtx)
+// sdk.ts 构造函数中（已有，无需修改）
+this._imageGeneration = withPipeline<
+  ImageGenerationRequest, ImageGenerationResponse, ImageGenerationProcessEvent, ImageGenerationCapability
+>(this.pipelineCtx, '图像生成', 'imageGeneration')
 ```
 
-如需让 auto 策略包含新 Provider，在对应路由器的 `resolveProvider` 方法中的 `resolveAuto` 优先级列表中添加名称即可。
+只需确保新 Provider 在 `PROVIDER_FACTORIES` 中注册了工厂函数，且 Provider 类暴露了对应的能力属性（如 `imageGeneration`），SDK 会自动通过 `provider` 字段查找并调用。
 
 **4. providerConfig 三层覆盖**：
 
-Provider 的 `providerConfig` 会自动与全局配置合并（全局默认 → SDK 实例 → Provider 级），无需手动处理。路由器在每次请求时通过 `routerCtx.getConfig(providerName)` 获取合并后的配置，并注入 `RequestContext` 供中间件使用。
+Provider 的 `providerConfig` 会自动与全局配置合并（全局默认 → SDK 实例 → Provider 级），无需手动处理。`withPipeline` 在每次请求时通过 `pipelineCtx.getConfig(providerName)` 获取合并后的配置，并注入 `RequestContext` 供中间件使用。
 
 **5. 中间件与事件系统**：
 
-AISDK 构造时自动创建 `RequestPipeline`（包含 `errorNormalizeMiddleware` + 用户自定义中间件 + `loggingMiddleware`），并注入所有路由器。路由器在 `generate()` / `generateStream()` / `submit()` 调用时自动：
+AISDK 构造时自动创建 `RequestPipeline`（包含 `errorNormalizeMiddleware` + 用户自定义中间件 + `loggingMiddleware`），通过 `withPipeline` 注入所有统一能力。`withPipeline` 在 `generate()` / `generateStream()` / `submit()` 调用时自动：
 - 创建 `RequestContext`（含 traceId、provider、capability、合并后的 config）
 - 通过管线执行请求（中间件的 before/after/onError 生效）
 - 触发 `request:start` / `request:end` / `provider:error` / `task:created` 事件
@@ -870,7 +855,7 @@ providers/bytedance/
 - [ ] 实体类型使用 `MediaInput`/`MediaItem`/`FileItem`，不自定义媒体字段
 - [ ] 在 `PROVIDER_FACTORIES` 注册表和 `ProviderConfigs` 中添加一行注册
 - [ ] 在 `index.ts` 导出 Provider 类和配置类型
-- [ ] 如涉及统一路由，在路由器构造的 Record 中添加能力实现，并在 `resolveAuto` 优先级列表中添加名称
+- [ ] 如涉及统一能力，确认 Provider 类暴露了对应能力属性（如 `imageGeneration`），`withPipeline` 会自动发现
 - [ ] 如与同厂商子产品共享代码，放在厂商 Provider 目录内部（`capabilities/` 或 `utils/`），不创建跨厂商公共目录
 - [ ] `npx tsc --noEmit` 零错误
 - [ ] 依赖方向单向：只 import 上层（core/capabilities/auth/utils），不反向引用其他厂商 Provider 目录
