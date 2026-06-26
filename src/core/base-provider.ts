@@ -9,7 +9,6 @@ import type {
 } from '../capabilities/index.js'
 import type { RegisterCapability, OAuthLoginCapability, TokenRefreshCapability } from '../auth/index.js'
 import type { SDKConfig } from './config.js'
-import { CapabilityNotSupportedError } from './errors.js'
 import { EventEmitter, type SDKEvents } from './emitter.js'
 
 /** 能力类型 */
@@ -84,23 +83,4 @@ export abstract class BaseProvider extends EventEmitter<SDKEvents> {
 
   /** 获取账号状态 */
   async getAccountStatus?(): Promise<AccountStatus>
-
-  /** 能力校验，不支持时抛出标准错误 */
-  requireCapability(capability: CapabilityType): void {
-    const capMap: Record<CapabilityType, unknown> = {
-      'chat': this.chat,
-      'image-generation': this.imageGeneration,
-      'file-generation': this.fileGeneration,
-      'video-generation': this.videoGeneration,
-      'audio-generation': this.audioGeneration,
-      'model-3d-generation': this.model3DGeneration,
-      'lyrics-generation': this.lyricsGeneration,
-      'register': this.register,
-      'oauth-login': this.oauthLogin,
-      'token-refresh': this.tokenRefresh,
-    }
-    if (!capMap[capability]) {
-      throw new CapabilityNotSupportedError(this.info.name, capability)
-    }
-  }
 }

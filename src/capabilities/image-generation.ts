@@ -21,7 +21,7 @@ export interface ImageGenerationRequest extends GenerationRequest {
   style?: string
   responseFormat?: 'b64_json' | 'url'
   /** 强制使用特定 provider（默认 auto） */
-  provider?: 'chatgpt' | 'runninghub' | 'auto'
+  provider?: 'chatgpt' | 'runninghub' | 'bytedance' | 'pippit' | 'xyq' | 'auto'
   /** 对话上下文（当 provider 为 chatgpt 时可选使用） */
   messages?: ChatMessage[]
 }

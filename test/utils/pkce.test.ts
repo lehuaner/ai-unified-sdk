@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { generatePKCE } from '../../src/utils/pkce'
+import { generatePKCE } from '../../src/providers/chatgpt/utils/pkce'
 
 describe('PKCE', () => {
   it('generatePKCE 应生成 codeVerifier 和 codeChallenge', async () => {

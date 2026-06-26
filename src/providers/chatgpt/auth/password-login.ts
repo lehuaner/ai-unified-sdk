@@ -14,24 +14,22 @@ import { AuthenticationError } from '../../../core/errors.js'
 import { HttpClient } from '../../../utils/http-client.js'
 import { generatePKCE } from '../utils/pkce.js'
 import { buildSentinelToken } from '../utils/sentinel.js'
-import { newUuid } from '../../../utils/uuid.js'
-import { createLogger, type Logger, type LoggerOptions } from '../../../core/logger.js'
+import { type LoggerOptions } from '../../../core/logger.js'
 import {
   DEFAULT_USER_AGENT,
   DEFAULT_SEC_CH_UA,
   DEFAULT_SEC_CH_UA_MOBILE,
   DEFAULT_SEC_CH_UA_PLATFORM,
 } from '../constants.js'
-
-/** Auth0 基础 URL */
-const AUTH_BASE = 'https://auth.openai.com'
-
-/** Platform OAuth 配置 */
-const PLATFORM_BASE = 'https://platform.openai.com'
-const PLATFORM_OAUTH_CLIENT_ID = 'app_2SKx67EdpoN0G6j64rFvigXD'
-const PLATFORM_OAUTH_REDIRECT_URI = `${PLATFORM_BASE}/auth/callback`
-const PLATFORM_OAUTH_AUDIENCE = 'https://api.openai.com/v1'
-const PLATFORM_AUTH0_CLIENT = 'eyJuYW1lIjoiYXV0aDAtc3BhLWpzIiwidmVyc2lvbiI6IjEuMjEuMCJ9'
+import {
+  ChatGPTAuthBase,
+  AUTH_BASE,
+  PLATFORM_BASE,
+  PLATFORM_OAUTH_CLIENT_ID,
+  PLATFORM_OAUTH_REDIRECT_URI,
+  PLATFORM_OAUTH_AUDIENCE,
+  PLATFORM_AUTH0_CLIENT,
+} from './auth-base.js'
 
 export interface ChatGPTPasswordLoginOptions {
   proxy?: string
@@ -40,46 +38,14 @@ export interface ChatGPTPasswordLoginOptions {
   environment?: LoggerOptions['environment']
 }
 
-export class ChatGPTPasswordLogin implements PasswordLoginCapability {
-  private proxy?: string
-  private readonly logger: Logger
-
+export class ChatGPTPasswordLogin extends ChatGPTAuthBase implements PasswordLoginCapability {
   constructor(options?: ChatGPTPasswordLoginOptions) {
-    this.proxy = options?.proxy
-    this.logger = createLogger(options ?? {})
-  }
-
-
-
-  /** 脱敏请求头 */
-  private sanitizeHeaders(headers: Record<string, string>): Record<string, string> {
-    const sanitized: Record<string, string> = {}
-    for (const [key, value] of Object.entries(headers)) {
-      const lower = key.toLowerCase()
-      if (lower === 'authorization') {
-        sanitized[key] = value.length > 20 ? value.substring(0, 20) + '...' : value
-      } else if (lower === 'cookie') {
-        sanitized[key] = value.split(';').map(c => c.split('=')[0]?.trim()).filter(Boolean).join('; ')
-      } else if (lower === 'openai-sentinel-token') {
-        sanitized[key] = value.length > 30 ? value.substring(0, 30) + '...' : value
-      } else {
-        sanitized[key] = value
-      }
-    }
-    return sanitized
+    super(options)
   }
 
   async login(options: PasswordLoginOptions): Promise<PasswordLoginResult> {
+    const { client, deviceId } = this.createAuthClient()
     const proxy = options.proxy ?? this.proxy
-    const client = new HttpClient({
-      proxy,
-      retry: { retries: 3, retryDelay: 'exponential' },
-       onLog: this.logger ? (level, message, meta) => this.logger.log(level, message, meta) : undefined,
-    })
-    const deviceId = newUuid()
-
-    // 预设设备 ID Cookie
-    client.setCookie('oai-did', deviceId)
 
     this.logger.log('info', '密码登录开始', { email: options.email, deviceId })
 
@@ -498,72 +464,5 @@ export class ChatGPTPasswordLogin implements PasswordLoginCapability {
     })
 
     return tokens
-  }
-
-  /** 构造 JSON 请求头 */
-  private buildJsonHeaders(referer: string): Headers {
-    const headers = new Headers()
-    headers.set('accept', 'application/json')
-    headers.set('accept-language', 'zh-CN,zh;q=0.9')
-    headers.set('content-type', 'application/json')
-    headers.set('origin', AUTH_BASE)
-    headers.set('priority', 'u=1, i')
-    headers.set('sec-ch-ua', DEFAULT_SEC_CH_UA)
-    headers.set('sec-ch-ua-mobile', DEFAULT_SEC_CH_UA_MOBILE)
-    headers.set('sec-ch-ua-platform', DEFAULT_SEC_CH_UA_PLATFORM)
-    headers.set('sec-fetch-dest', 'empty')
-    headers.set('sec-fetch-mode', 'cors')
-    headers.set('sec-fetch-site', 'same-origin')
-    headers.set('user-agent', DEFAULT_USER_AGENT)
-    headers.set('referer', referer)
-    return headers
-  }
-
-  /** 构造导航请求头 */
-  private buildNavigateHeaders(referer: string): Headers {
-    const headers = new Headers()
-    headers.set('accept', 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8')
-    headers.set('accept-language', 'zh-CN,zh;q=0.9,en;q=0.8')
-    headers.set('cache-control', 'max-age=0')
-    headers.set('sec-ch-ua', DEFAULT_SEC_CH_UA)
-    headers.set('sec-ch-ua-mobile', DEFAULT_SEC_CH_UA_MOBILE)
-    headers.set('sec-ch-ua-platform', DEFAULT_SEC_CH_UA_PLATFORM)
-    headers.set('sec-fetch-dest', 'document')
-    headers.set('sec-fetch-mode', 'navigate')
-    headers.set('sec-fetch-site', 'cross-site')
-    headers.set('sec-fetch-user', '?1')
-    headers.set('upgrade-insecure-requests', '1')
-    headers.set('user-agent', DEFAULT_USER_AGENT)
-    headers.set('referer', referer)
-    return headers
-  }
-
-  /** 生成 trace 请求头 */
-  private makeTraceHeaders(): Record<string, string> {
-    const traceId = BigInt(Math.floor(Math.random() * Number.MAX_SAFE_INTEGER)).toString()
-    const parentId = BigInt(Math.floor(Math.random() * Number.MAX_SAFE_INTEGER)).toString(16).padStart(16, '0')
-    return {
-      'traceparent': `00-${newUuid().replace(/-/g, '')}-${parentId}-01`,
-      'tracestate': 'dd=s:1;o:rum',
-      'x-datadog-origin': 'rum',
-      'x-datadog-parent-id': parentId,
-      'x-datadog-sampling-priority': '1',
-      'x-datadog-trace-id': traceId,
-    }
-  }
-
-  /** 从 continue_url 提取授权码 */
-  private extractAuthCode(url: string): string | null {
-    try {
-      const params = new URL(url).searchParams
-      return params.get('code')
-    } catch {
-      return null
-    }
-  }
-
-  private randomToken(length: number): string {
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
-    return Array.from({ length }, () => chars[Math.floor(Math.random() * chars.length)]).join('')
   }
 }

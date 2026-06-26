@@ -1,4 +1,10 @@
 /** 通用重试工具 */
+
+/** 延迟指定毫秒 */
+export function sleep(ms: number): Promise<void> {
+  return new Promise(r => setTimeout(r, ms))
+}
+
 export async function retry<T>(
   fn: () => Promise<T>,
   options: {

@@ -2,12 +2,18 @@ import { mergeConfig, DEFAULT_CONFIG, type SDKConfig } from './core/config.js'
 import { EventEmitter, type SDKEvents } from './core/emitter.js'
 import { BaseProvider, type ProviderInfo, type CapabilityType } from './core/base-provider.js'
 import { AISDKError } from './core/errors.js'
-import { loggingMiddleware, errorNormalizeMiddleware, type Middleware } from './core/middleware.js'
+import { RequestPipeline, loggingMiddleware, errorNormalizeMiddleware, type Middleware } from './core/middleware.js'
 import { UnifiedImageGeneration } from './routing/unified-image-generation.js'
+import { UnifiedVideoGeneration } from './routing/unified-video-generation.js'
+import { UnifiedAudioGeneration } from './routing/unified-audio-generation.js'
+import type { RouterContext } from './routing/unified-router.js'
 import { ChatGPTProvider, type ChatGPTProviderConfig } from './providers/chatgpt/index.js'
 import { RunningHubProvider, type RunningHubProviderOptions } from './providers/runninghub/index.js'
+import { ByteDanceProvider, type ByteDanceConfig } from './providers/bytedance/index.js'
+import { PippitProvider, type PippitProviderConfig } from './providers/bytedance/pippit/index.js'
+import { XiaoYunqueProvider, type XiaoYunqueConfig } from './providers/bytedance/xyq/index.js'
 import { BrowserPool, type BrowserPoolOptions } from './browser/index.js'
-import { ByteDanceCaptcha, type ByteDanceCaptchaOptions } from './captcha/bytedance/index.js'
+import { ByteDanceCaptcha, type ByteDanceCaptchaOptions } from './providers/bytedance/captcha/index.js'
 
 import type { ChatCapability } from './capabilities/chat.js'
 import type { ImageGenerationCapability } from './capabilities/image-generation.js'
@@ -21,16 +27,37 @@ import type { LyricsGenerationCapability } from './capabilities/lyrics-generatio
 export interface ProviderConfigs {
   chatgpt?: ChatGPTProviderConfig
   runninghub?: RunningHubProviderOptions
+  bytedance?: ByteDanceConfig
+  pippit?: PippitProviderConfig
+  xyq?: XiaoYunqueConfig
   openai?: Record<string, unknown>
   kling?: Record<string, unknown>
+}
+
+/** Provider 工厂函数类型 */
+type ProviderFactory = (config: unknown) => BaseProvider
+
+/**
+ * Provider 工厂注册表 — 动态注册，新增 Provider 只需在此添加一行。
+ *
+ * 这取代了构造函数中逐个 if 分支的硬编码方式，遵循开闭原则。
+ */
+const PROVIDER_FACTORIES: Record<string, ProviderFactory> = {
+  chatgpt: (c) => new ChatGPTProvider(c as ChatGPTProviderConfig),
+  runninghub: (c) => new RunningHubProvider(c as RunningHubProviderOptions),
+  bytedance: (c) => new ByteDanceProvider(c as ByteDanceConfig),
+  pippit: (c) => new PippitProvider(c as PippitProviderConfig),
+  xyq: (c) => new XiaoYunqueProvider(c as XiaoYunqueConfig),
 }
 
 /** AI SDK 主类 - 多厂商AI能力聚合 */
 export class AISDK extends EventEmitter<SDKEvents> {
   private config: SDKConfig
   private providers = new Map<string, BaseProvider>()
-  private middlewares: Middleware[]
+  private readonly pipeline: RequestPipeline
   private _imageGeneration: UnifiedImageGeneration | null = null
+  private _videoGeneration: UnifiedVideoGeneration | null = null
+  private _audioGeneration: UnifiedAudioGeneration | null = null
   private _browserPool: BrowserPool | null = null
   private _bytedanceCaptcha: ByteDanceCaptcha | null = null
   private _browserPoolOptions?: BrowserPoolOptions
@@ -46,34 +73,82 @@ export class AISDK extends EventEmitter<SDKEvents> {
     super()
     this.config = mergeConfig(DEFAULT_CONFIG, options?.config)
 
-    this.middlewares = [
+    // 组装中间件 → 创建请求管线
+    const middlewares: Middleware[] = [
       errorNormalizeMiddleware(),
       ...(options?.middlewares ?? []),
     ]
     if (this.config.logHandler) {
-      this.middlewares.push(loggingMiddleware())
+      middlewares.push(loggingMiddleware())
+    }
+    this.pipeline = new RequestPipeline(middlewares)
+
+    // 动态注册 Provider（工厂模式，新增 Provider 无需修改构造函数）
+    if (options?.providers) {
+      for (const [name, providerConfig] of Object.entries(options.providers)) {
+        if (!providerConfig) continue
+        const factory = PROVIDER_FACTORIES[name]
+        if (factory) {
+          this.addProvider(name, factory(providerConfig))
+        }
+      }
     }
 
-    if (options?.providers?.chatgpt) {
-      this.addProvider('chatgpt', new ChatGPTProvider(options.providers.chatgpt))
-    }
-    if (options?.providers?.runninghub) {
-      this.addProvider('runninghub', new RunningHubProvider(options.providers.runninghub))
+    // 创建路由器上下文（管线 + 事件 + 配置）
+    // 中间件、事件系统、providerConfig 三层覆盖由此接入请求链
+    const routerCtx: RouterContext = {
+      pipeline: this.pipeline,
+      emit: (event, data) => this.emit(event, data),
+      getConfig: (name) => this.getProviderConfig(name),
     }
 
-    // 初始化统一图像生成路由器
-    this._imageGeneration = new UnifiedImageGeneration(
-      this.chatgpt?.imageGeneration ?? null,
-      this.runninghub?.imageGeneration ?? null,
-    )
+    // 初始化统一路由器（Record-based 构造，新增 Provider 零改动）
+    this._imageGeneration = new UnifiedImageGeneration({
+      chatgpt: this.providers.get('chatgpt')?.imageGeneration ?? null,
+      runninghub: this.providers.get('runninghub')?.imageGeneration ?? null,
+      bytedance: this.providers.get('bytedance')?.imageGeneration ?? null,
+      pippit: this.providers.get('pippit')?.imageGeneration ?? null,
+      xyq: this.providers.get('xyq')?.imageGeneration ?? null,
+    }, routerCtx)
+
+    this._videoGeneration = new UnifiedVideoGeneration({
+      runninghub: this.providers.get('runninghub')?.videoGeneration ?? null,
+      bytedance: this.providers.get('bytedance')?.videoGeneration ?? null,
+    }, routerCtx)
+
+    this._audioGeneration = new UnifiedAudioGeneration({
+      runninghub: this.providers.get('runninghub')?.audioGeneration ?? null,
+      bytedance: this.providers.get('bytedance')?.audioGeneration ?? null,
+    }, routerCtx)
 
     // 保存浏览器池与验证码选项（懒初始化）
     this._browserPoolOptions = options?.browserPool
     this._captchaOptions = options?.captcha
   }
 
+  // ── 配置管理（三层覆盖） ──
+
+  /** 获取全局 SDK 配置 */
   getConfig(): SDKConfig { return { ...this.config } }
+
+  /** 更新全局 SDK 配置 */
   updateConfig(partial: Partial<SDKConfig>): void { this.config = mergeConfig(this.config, partial) }
+
+  /**
+   * 获取 Provider 合并后的配置（三层覆盖：全局默认 → SDK 实例 → Provider 级）。
+   *
+   * Provider 的 `providerConfig` 会覆盖全局 `config` 中的同名字段，
+   * 使 Provider 级别的 timeout/retries 等配置生效。
+   */
+  getProviderConfig(providerName: string): SDKConfig {
+    const provider = this.providers.get(providerName)
+    if (!provider?.providerConfig) {
+      return { ...this.config }
+    }
+    return mergeConfig(this.config, provider.providerConfig)
+  }
+
+  // ── Provider 管理 ──
 
   addProvider(name: string, provider: BaseProvider): void {
     this.providers.set(name, provider)
@@ -87,6 +162,9 @@ export class AISDK extends EventEmitter<SDKEvents> {
 
   get chatgpt(): ChatGPTProvider { return this.getProvider<ChatGPTProvider>('chatgpt') }
   get runninghub(): RunningHubProvider { return this.getProvider<RunningHubProvider>('runninghub') }
+  get bytedance(): ByteDanceProvider { return this.getProvider<ByteDanceProvider>('bytedance') }
+  get pippit(): PippitProvider { return this.getProvider<PippitProvider>('pippit') }
+  get xyq(): XiaoYunqueProvider { return this.getProvider<XiaoYunqueProvider>('xyq') }
 
   // ── 能力快捷访问 ──
 
@@ -96,7 +174,7 @@ export class AISDK extends EventEmitter<SDKEvents> {
     return this.chatgpt.chat
   }
 
-  /** 图像生成能力 — 统一路由（ChatGPT / RunningHub） */
+  /** 图像生成能力 — 统一路由（ChatGPT / RunningHub / ByteDance / Pippit / XiaoYunque） */
   get imageGeneration(): ImageGenerationCapability {
     if (!this._imageGeneration) throw new AISDKError({ message: 'imageGeneration 能力未注册', code: 'CAPABILITY_NOT_FOUND' })
     return this._imageGeneration
@@ -108,16 +186,16 @@ export class AISDK extends EventEmitter<SDKEvents> {
     return this.chatgpt.fileGeneration
   }
 
-  /** 视频生成能力 — RunningHub */
+  /** 视频生成能力 — 统一路由（RunningHub / ByteDance） */
   get videoGeneration(): VideoGenerationCapability {
-    if (!this.runninghub.videoGeneration) throw new AISDKError({ message: 'videoGeneration 能力未注册', code: 'CAPABILITY_NOT_FOUND' })
-    return this.runninghub.videoGeneration
+    if (!this._videoGeneration) throw new AISDKError({ message: 'videoGeneration 能力未注册', code: 'CAPABILITY_NOT_FOUND' })
+    return this._videoGeneration
   }
 
-  /** 音频生成能力 — RunningHub */
+  /** 音频生成能力 — 统一路由（RunningHub / ByteDance） */
   get audioGeneration(): AudioGenerationCapability {
-    if (!this.runninghub.audioGeneration) throw new AISDKError({ message: 'audioGeneration 能力未注册', code: 'CAPABILITY_NOT_FOUND' })
-    return this.runninghub.audioGeneration
+    if (!this._audioGeneration) throw new AISDKError({ message: 'audioGeneration 能力未注册', code: 'CAPABILITY_NOT_FOUND' })
+    return this._audioGeneration
   }
 
   /** 3D 模型生成能力 — RunningHub */
@@ -132,6 +210,11 @@ export class AISDK extends EventEmitter<SDKEvents> {
     return this.runninghub.lyricsGeneration
   }
 
+  // ── 中间件 ──
+
+  /** 获取请求管线（用于高级用户手动注入请求） */
+  get requestPipeline(): RequestPipeline { return this.pipeline }
+
   // ── 浏览器池与验证码 ──
 
   /** 共享浏览器池（懒初始化，跨功能复用） */
@@ -141,6 +224,7 @@ export class AISDK extends EventEmitter<SDKEvents> {
         ...this._browserPoolOptions,
         logHandler: this._browserPoolOptions?.logHandler ?? this.config.logHandler,
       })
+      this.emit('browser:launched', { instanceCount: 1 })
     }
     return this._browserPool
   }
@@ -186,7 +270,7 @@ export class AISDK extends EventEmitter<SDKEvents> {
   /**
    * 关闭 SDK 持有的所有资源
    *
-   * 按顺序关闭：验证码服务 → 浏览器池 → 事件监听器。
+   * 按顺序关闭：验证码服务 → 浏览器池 → Provider 资源 → 事件监听器。
    * 关闭后 SDK 仍可使用纯 HTTP 能力（chat/imageGeneration 等），
    * 但浏览器相关功能（验证码、页面抓取）不可用。
    */
@@ -196,8 +280,18 @@ export class AISDK extends EventEmitter<SDKEvents> {
 
     // 关闭共享浏览器池
     if (this._browserPool) {
+      const remaining = 0
       await this._browserPool.close()
       this._browserPool = null
+      this.emit('browser:closed', { remaining })
+    }
+
+    // 关闭 Provider 持有的资源（如 HTTP 连接池）
+    for (const provider of this.providers.values()) {
+      const closeable = provider as { close?: () => Promise<void> }
+      if (typeof closeable.close === 'function') {
+        await closeable.close().catch(() => {})
+      }
     }
 
     // 移除所有事件监听

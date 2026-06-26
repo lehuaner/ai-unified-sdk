@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
   CookieJar,
   CaptchaHttpClient,
-} from '../../../src/captcha/bytedance/http-client.js'
+} from '../../../src/providers/bytedance/captcha/http-client.js'
 
 describe('CookieJar', () => {
   it('应能 set 和 get cookie（按 domain）', () => {

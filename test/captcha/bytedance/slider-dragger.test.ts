@@ -3,7 +3,7 @@ import {
   delay,
   findSliderButton,
   dragSlider,
-} from '../../../src/captcha/bytedance/slider-dragger.js'
+} from '../../../src/providers/bytedance/captcha/slider-dragger.js'
 import { createMockPage } from '../../helpers/index.js'
 
 describe('滑块拖拽', () => {

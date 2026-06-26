@@ -12,6 +12,9 @@ import type {
 /** 音频操作类型 */
 export type AudioOperationType = 'extract' | 'generate' | 'compose'
 
+/** 音频生成 Provider 类型 */
+export type AudioProvider = 'runninghub' | 'bytedance' | 'auto'
+
 /** 音频生成请求 */
 export interface AudioGenerationRequest extends GenerationRequest {
   prompt?: string
@@ -29,6 +32,8 @@ export interface AudioGenerationRequest extends GenerationRequest {
   description?: string
   lyrics?: string
   instrumental?: boolean
+  /** 指定 Provider（auto=自动路由） */
+  provider?: AudioProvider
 }
 
 /** 音频生成响应 */

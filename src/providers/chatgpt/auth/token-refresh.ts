@@ -1,6 +1,8 @@
 import type { TokenRefreshCapability, TokenRefreshResult } from '../../../auth/index.js'
 import { AuthenticationError } from '../../../core/errors.js'
 import { createLogger, type Logger, type LoggerOptions } from '../../../core/logger.js'
+import { sleep } from '../../../utils/retry.js'
+import { isJwtExpired, getJwtExpiry, getJwtEmail } from '../../../utils/jwt.js'
 
 export interface ChatGPTTokenRefreshOptions extends LoggerOptions {}
 
@@ -51,12 +53,12 @@ export class ChatGPTTokenRefresh implements TokenRefreshCapability {
         }
         if (response.status === 429 && retriesLeft > 0) {
           this.logger.log('warn', 'token 刷新限流，重试', { retriesLeft })
-          await this.delay(ChatGPTTokenRefresh.RETRY_DELAY_MS * 2)
+          await sleep(ChatGPTTokenRefresh.RETRY_DELAY_MS * 2)
           return this.refreshWithRetry(refreshToken, retriesLeft - 1)
         }
         if (response.status >= 500 && retriesLeft > 0) {
           this.logger.log('warn', 'token 刷新服务端错误，重试', { status: response.status, retriesLeft })
-          await this.delay(ChatGPTTokenRefresh.RETRY_DELAY_MS)
+          await sleep(ChatGPTTokenRefresh.RETRY_DELAY_MS)
           return this.refreshWithRetry(refreshToken, retriesLeft - 1)
         }
         return {
@@ -92,7 +94,7 @@ export class ChatGPTTokenRefresh implements TokenRefreshCapability {
       this.logger.log('error', 'token 刷新网络错误', { error: error instanceof Error ? error.message : String(error), retriesLeft })
       if (retriesLeft > 0 && error instanceof TypeError) {
         // 网络错误可重试
-        await this.delay(ChatGPTTokenRefresh.RETRY_DELAY_MS)
+        await sleep(ChatGPTTokenRefresh.RETRY_DELAY_MS)
         return this.refreshWithRetry(refreshToken, retriesLeft - 1)
       }
       return {
@@ -103,40 +105,31 @@ export class ChatGPTTokenRefresh implements TokenRefreshCapability {
     }
   }
 
-  /** 检查 JWT token 是否已过期 */
+  /** 检查 JWT token 是否已过期（复用 utils/jwt.ts） */
   static isTokenExpired(accessToken: string): boolean {
     try {
-      const parts = accessToken.split('.')
-      if (parts.length !== 3) return true
-      const payload = JSON.parse(atob(parts[1])) as { exp?: number }
-      if (!payload.exp) return false
       // 提前 60 秒判定过期
-      return Date.now() / 1000 > payload.exp - 60
+      return isJwtExpired(accessToken, 60)
     } catch {
       return true
     }
   }
 
-  /** 从 JWT token 中提取过期时间 */
+  /** 从 JWT token 中提取过期时间（复用 utils/jwt.ts） */
   static getTokenExpiry(accessToken: string): Date | null {
     try {
-      const parts = accessToken.split('.')
-      if (parts.length !== 3) return null
-      const payload = JSON.parse(atob(parts[1])) as { exp?: number }
-      if (!payload.exp) return null
-      return new Date(payload.exp * 1000)
+      const exp = getJwtExpiry(accessToken)
+      if (exp === 0) return null
+      return new Date(exp * 1000)
     } catch {
       return null
     }
   }
 
-  /** 从 JWT token 中提取 email */
+  /** 从 JWT token 中提取 email（复用 utils/jwt.ts） */
   static getTokenEmail(accessToken: string): string | null {
     try {
-      const parts = accessToken.split('.')
-      if (parts.length !== 3) return null
-      const payload = JSON.parse(atob(parts[1])) as { email?: string }
-      return payload.email ?? null
+      return getJwtEmail(accessToken) ?? null
     } catch {
       return null
     }
@@ -155,9 +148,5 @@ export class ChatGPTTokenRefresh implements TokenRefreshCapability {
       })
     }
     return result.accessToken
-  }
-
-  private delay(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms))
   }
 }

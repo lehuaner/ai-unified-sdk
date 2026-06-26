@@ -2,11 +2,10 @@ import type { Browser, Page } from 'puppeteer-core'
 import type { Logger } from '../core/logger.js'
 import type { BrowserWrapper as IBrowserWrapper } from './types.js'
 import { getAntiDetectionScript } from './anti-detection.js'
+import { DEFAULT_USER_AGENT } from '../core/constants.js'
 
-/** 默认 User-Agent */
-export const DEFAULT_UA =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' +
-  '(KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36'
+/** 默认 User-Agent（向后兼容导出，实际定义在 core/constants.ts） */
+export { DEFAULT_USER_AGENT as DEFAULT_UA } from '../core/constants.js'
 
 /**
  * 单个浏览器实例的包装
@@ -24,6 +23,26 @@ export class BrowserWrapper implements IBrowserWrapper {
 
   requestCount: number
   activePages: number
+
+  /** 请求拦截器（放行验证码相关请求，拦截样式/字体/媒体资源） */
+  private static readonly REQUEST_INTERCEPTOR = (req: {
+    url(): string
+    resourceType(): string
+    continue(): Promise<void>
+    abort(): Promise<void>
+  }): void => {
+    const url = req.url()
+    const type = req.resourceType()
+    if (url.includes('captcha') || url.includes('verify') || url.includes('rmc.bytedance')) {
+      req.continue().catch(() => {})
+      return
+    }
+    if (type === 'stylesheet' || type === 'font' || type === 'media') {
+      req.abort().catch(() => {})
+      return
+    }
+    req.continue().catch(() => {})
+  }
 
   /**
    * @param browser  puppeteer Browser 实例
@@ -48,7 +67,7 @@ export class BrowserWrapper implements IBrowserWrapper {
   /** 创建新 Page（含反检测注入、资源拦截等） */
   async newPage(ua?: string): Promise<Page> {
     const page = await this.browser.newPage()
-    await page.setUserAgent(ua || DEFAULT_UA)
+    await page.setUserAgent(ua || DEFAULT_USER_AGENT)
 
     // 反检测注入
     const antiScript = getAntiDetectionScript()
@@ -64,19 +83,7 @@ export class BrowserWrapper implements IBrowserWrapper {
 
     // 资源拦截（放行验证码相关请求）
     await page.setRequestInterception(true)
-    page.on('request', (req) => {
-      const url = req.url()
-      const type = req.resourceType()
-      if (url.includes('captcha') || url.includes('verify') || url.includes('rmc.bytedance')) {
-        void req.continue()
-        return
-      }
-      if (type === 'stylesheet' || type === 'font' || type === 'media') {
-        void req.abort()
-        return
-      }
-      void req.continue()
-    })
+    page.on('request', BrowserWrapper.REQUEST_INTERCEPTOR)
 
     return page
   }
@@ -85,8 +92,9 @@ export class BrowserWrapper implements IBrowserWrapper {
    * 清理 Page 状态（复用前调用）
    *
    * 1. 清理 JS 全局变量（__trajReplace 等）
-   * 2. 清除所有 cookies（防止跨账号泄漏）
-   * 3. 事件监听器由 CaptchaEngine 在 finally 中处理
+   * 2. 移除请求拦截监听器
+   * 3. 清除所有 cookies（防止跨账号泄漏）
+   * 4. 事件监听器由 CaptchaEngine 在 finally 中处理
    */
   async cleanupPage(page: Page): Promise<void> {
     // 1. 清理可能残留的全局变量
@@ -112,7 +120,16 @@ export class BrowserWrapper implements IBrowserWrapper {
       })
     }
 
-    // 2. 清除所有 cookies（防止跨账号泄漏）
+    // 2. 移除请求拦截监听器
+    try {
+      page.removeAllListeners('request')
+    } catch (e) {
+      this.logger.log('debug', '移除请求监听器失败', {
+        error: (e as Error).message,
+      })
+    }
+
+    // 3. 清除所有 cookies（防止跨账号泄漏）
     try {
       const cookies = await page.cookies()
       if (cookies.length > 0) {

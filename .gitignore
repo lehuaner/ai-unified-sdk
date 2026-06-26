@@ -2,6 +2,9 @@ node_modules/
 dist/
 *.js.map
 
+# 示例/测试数据目录
+examples/
+
 # 测试凭据和敏感配置（绝不要提交！）
 test/.env
 test/.credentials.json

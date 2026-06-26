@@ -54,7 +54,7 @@ export class HttpClient {
   private timeout: number
   private maxRedirects: number
   private retryConfig: ResolvedRetryConfig
-  private proxyInitialized = false
+  private _proxyPromise: Promise<void> | null = null
   private onLog?: (level: 'debug' | 'info' | 'warn' | 'error', message: string, meta?: Record<string, unknown>) => void
 
   constructor(options: HttpClientOptions = {}) {
@@ -92,9 +92,12 @@ export class HttpClient {
     // 不自动跟随重定向
     init.redirect = 'manual'
 
-    let response: Response
+    let response: Response | undefined
     const { retries, retryDelay } = this.retryConfig
     for (let attempt = 0; attempt <= retries; attempt++) {
+      const controller = new AbortController()
+      const timeoutId = setTimeout(() => controller.abort(), this.timeout)
+      init.signal = controller.signal
       try {
         response = await fetch(url, init)
         this.collectCookies(response)
@@ -111,10 +114,13 @@ export class HttpClient {
           continue
         }
         throw error
+      } finally {
+        clearTimeout(timeoutId)
       }
     }
-    // TypeScript needs this assertion since the loop always either returns or throws
-    response = response!
+    if (!response) {
+      throw new Error('HTTP 请求失败：未获得响应')
+    }
 
     // 手动跟随重定向
     let redirectCount = 0
@@ -241,14 +247,23 @@ export class HttpClient {
 
   /** 确保代理已初始化 */
   private async ensureProxy(): Promise<void> {
-    if (!this.proxyUrl || this.proxyInitialized) return
-    this.proxyInitialized = true
+    if (!this.proxyUrl) return
+    if (!this._proxyPromise) {
+      this._proxyPromise = this._initProxy()
+    }
+    return this._proxyPromise
+  }
+
+  private async _initProxy(): Promise<void> {
     try {
       const { ProxyAgent, setGlobalDispatcher } = await import('undici')
-      const dispatcher = new ProxyAgent(this.proxyUrl)
+      const dispatcher = new ProxyAgent(this.proxyUrl!)
       setGlobalDispatcher(dispatcher)
-    } catch {
-      // undici 不可用时跳过代理设置
+    } catch (error) {
+      this.onLog?.('warn', '代理初始化失败，请求将走直连', {
+        proxy: this.proxyUrl,
+        error: error instanceof Error ? error.message : String(error),
+      })
     }
   }
 }

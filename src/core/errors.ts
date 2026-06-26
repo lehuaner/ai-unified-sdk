@@ -39,11 +39,11 @@ export class CapabilityNotSupportedError extends AISDKError {
 
 /** 认证错误 */
 export class AuthenticationError extends AISDKError {
-  readonly authType: 'token_expired' | 'token_revoked' | 'captcha_required' | 'account_banned' | 'refresh_failed' | 'password_login_failed' | 'authorize_error' | 'authorize_failed' | 'unsupported_region' | 'invalid_password' | 'invalid_state' | 'need_verification_code' | 'no_auth_code' | 'token_exchange_failed'
+  readonly authType: 'token_expired' | 'token_revoked' | 'captcha_required' | 'account_banned' | 'refresh_failed' | 'password_login_failed' | 'authorize_error' | 'authorize_failed' | 'unsupported_region' | 'invalid_password' | 'invalid_state' | 'need_verification_code' | 'no_auth_code' | 'token_exchange_failed' | 'qr_login_failed' | 'qr_timeout'
 
   constructor(options: {
     message: string
-    authType: 'token_expired' | 'token_revoked' | 'captcha_required' | 'account_banned' | 'refresh_failed' | 'password_login_failed' | 'authorize_error' | 'authorize_failed' | 'unsupported_region' | 'invalid_password' | 'invalid_state' | 'need_verification_code' | 'no_auth_code' | 'token_exchange_failed'
+    authType: 'token_expired' | 'token_revoked' | 'captcha_required' | 'account_banned' | 'refresh_failed' | 'password_login_failed' | 'authorize_error' | 'authorize_failed' | 'unsupported_region' | 'invalid_password' | 'invalid_state' | 'need_verification_code' | 'no_auth_code' | 'token_exchange_failed' | 'qr_login_failed' | 'qr_timeout'
     provider: string
     traceId?: string
   }) {

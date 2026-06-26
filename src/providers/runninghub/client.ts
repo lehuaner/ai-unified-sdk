@@ -1,6 +1,7 @@
 import { createLogger, type Logger, type LoggerOptions } from '../../core/logger.js'
 import { NetworkError, AISDKError } from '../../core/errors.js'
 import { HttpClient } from '../../utils/http-client.js'
+import { safeRequest } from '../../utils/http-error.js'
 import { RUNNINGHUB_BASE_URL, API_PATHS } from './constants.js'
 import type { RHResponse } from './types.js'
 
@@ -59,7 +60,7 @@ export class RHClient {
   async post<T = unknown>(path: string, body: Record<string, unknown>, options?: RHRequestOptions): Promise<T> {
     this.logger.log('debug', `POST ${path}`, { body })
 
-    try {
+    return safeRequest(async () => {
       const headers = options?.headers ?? this.authHeaders()
       const resp = await this.httpClient.bareRequest(`${this.baseUrl}${path}`, {
         method: 'POST',
@@ -69,10 +70,7 @@ export class RHClient {
 
       if (!resp.ok) {
         const text = await resp.text().catch(() => '')
-        this.logger.log('error', `POST ${path} failed`, {
-          status: resp.status,
-          body: text.slice(0, 200),
-        })
+        this.logger.log('error', `POST ${path} failed`, { status: resp.status, body: text.slice(0, 200) })
         throw new NetworkError({
           message: `RunningHub API 请求失败 (HTTP ${resp.status}): ${text.slice(0, 200)}`,
           retryable: resp.status >= 500,
@@ -101,22 +99,13 @@ export class RHClient {
       })
 
       return data.data
-    } catch (error) {
-      if (error instanceof AISDKError) throw error
-      this.logger.log('error', `POST ${path} network error`, { error: (error as Error).message })
-      throw new NetworkError({
-        message: `RunningHub 网络请求失败: ${(error as Error).message}`,
-        retryable: true,
-        provider: 'runninghub',
-        cause: error as Error,
-      })
-    }
+    }, 'runninghub', `POST ${path}`)
   }
 
   async postRaw<T = unknown>(path: string, body: Record<string, unknown>, options?: RHRequestOptions): Promise<RHResponse<T>> {
     this.logger.log('debug', `POST RAW ${path}`, { body })
 
-    try {
+    return safeRequest(async () => {
       const headers = options?.headers ?? this.authHeaders()
       const resp = await this.httpClient.bareRequest(`${this.baseUrl}${path}`, {
         method: 'POST',
@@ -137,15 +126,7 @@ export class RHClient {
       const data = await resp.json() as RHResponse<T>
       this.logger.log('debug', `POST RAW ${path} response`, { code: data.code })
       return data
-    } catch (error) {
-      if (error instanceof AISDKError) throw error
-      throw new NetworkError({
-        message: `RunningHub 网络请求失败: ${(error as Error).message}`,
-        retryable: true,
-        provider: 'runninghub',
-        cause: error as Error,
-      })
-    }
+    }, 'runninghub', `POST RAW ${path}`)
   }
 
   /**
@@ -157,7 +138,7 @@ export class RHClient {
   async postJson<T = unknown>(path: string, body: Record<string, unknown>, options?: RHRequestOptions): Promise<T> {
     this.logger.log('debug', `POST JSON ${path}`, { body })
 
-    try {
+    return safeRequest(async () => {
       const headers = options?.headers ?? this.authHeaders()
       const resp = await this.httpClient.bareRequest(`${this.baseUrl}${path}`, {
         method: 'POST',
@@ -167,10 +148,7 @@ export class RHClient {
 
       if (!resp.ok) {
         const text = await resp.text().catch(() => '')
-        this.logger.log('error', `POST JSON ${path} failed`, {
-          status: resp.status,
-          body: text.slice(0, 200),
-        })
+        this.logger.log('error', `POST JSON ${path} failed`, { status: resp.status, body: text.slice(0, 200) })
         throw new NetworkError({
           message: `RunningHub API 请求失败 (HTTP ${resp.status}): ${text.slice(0, 200)}`,
           retryable: resp.status >= 500,
@@ -183,16 +161,7 @@ export class RHClient {
         dataKeys: data && typeof data === 'object' ? Object.keys(data as object) : undefined,
       })
       return data
-    } catch (error) {
-      if (error instanceof AISDKError) throw error
-      this.logger.log('error', `POST JSON ${path} network error`, { error: (error as Error).message })
-      throw new NetworkError({
-        message: `RunningHub 网络请求失败: ${(error as Error).message}`,
-        retryable: true,
-        provider: 'runninghub',
-        cause: error as Error,
-      })
-    }
+    }, 'runninghub', `POST JSON ${path}`)
   }
 
   async get<T = unknown>(path: string, params?: Record<string, string>, options?: RHRequestOptions): Promise<T> {
@@ -205,7 +174,7 @@ export class RHClient {
 
     this.logger.log('debug', `GET ${path}`, { params })
 
-    try {
+    return safeRequest(async () => {
       const headers = options?.headers ?? this.authHeaders()
       const resp = await this.httpClient.bareRequest(url.toString(), {
         method: 'GET',
@@ -224,15 +193,7 @@ export class RHClient {
 
       const data = await resp.json() as RHResponse<T>
       return data.data
-    } catch (error) {
-      if (error instanceof AISDKError) throw error
-      throw new NetworkError({
-        message: `RunningHub 网络请求失败: ${(error as Error).message}`,
-        retryable: true,
-        provider: 'runninghub',
-        cause: error as Error,
-      })
-    }
+    }, 'runninghub', `GET ${path}`)
   }
 
   /**
@@ -243,7 +204,7 @@ export class RHClient {
   async getRaw(url: string): Promise<string> {
     this.logger.log('debug', `GET RAW ${url.slice(0, 100)}`)
 
-    try {
+    return safeRequest(async () => {
       const resp = await this.rawHttpClient.bareRequest(url, {
         method: 'GET',
       })
@@ -257,15 +218,7 @@ export class RHClient {
       }
 
       return await resp.text()
-    } catch (error) {
-      if (error instanceof AISDKError) throw error
-      throw new NetworkError({
-        message: `获取资源失败: ${(error as Error).message}`,
-        retryable: true,
-        provider: 'runninghub',
-        cause: error as Error,
-      })
-    }
+    }, 'runninghub', `GET RAW ${url.slice(0, 100)}`)
   }
 
   /**
@@ -277,11 +230,11 @@ export class RHClient {
   async putBinary(url: string, body: Buffer, mimeType: string): Promise<void> {
     this.logger.log('debug', `PUT binary`, { url: url.slice(0, 100), size: body.length, mime: mimeType })
 
-    try {
+    return safeRequest(async () => {
       const resp = await this.rawHttpClient.bareRequest(url, {
         method: 'PUT',
         headers: { 'Content-Type': mimeType },
-        body,
+        body: new Uint8Array(body),
       })
 
       if (!resp.ok) {
@@ -292,21 +245,13 @@ export class RHClient {
           provider: 'runninghub',
         })
       }
-    } catch (error) {
-      if (error instanceof AISDKError) throw error
-      throw new NetworkError({
-        message: `二进制上传失败: ${(error as Error).message}`,
-        retryable: true,
-        provider: 'runninghub',
-        cause: error as Error,
-      })
-    }
+    }, 'runninghub', `PUT binary ${url.slice(0, 80)}`)
   }
 
   async downloadFile(url: string): Promise<{ buffer: Buffer; requiresAuth: boolean; authHeaders?: Record<string, string> }> {
     this.logger.log('debug', 'Downloading file', { url: url.slice(0, 100) })
 
-    try {
+    return safeRequest(async () => {
       // 先以无认证方式尝试（rawHttpClient 不携带默认头）
       const resp = await this.rawHttpClient.bareRequest(url, {
         method: 'GET',
@@ -337,25 +282,17 @@ export class RHClient {
       const buffer = Buffer.from(await resp.arrayBuffer())
       this.logger.log('info', 'File downloaded (no auth)', { size: buffer.length })
       return { buffer, requiresAuth: false }
-    } catch (error) {
-      if (error instanceof AISDKError) throw error
-      throw new NetworkError({
-        message: `文件下载失败: ${(error as Error).message}`,
-        retryable: true,
-        provider: 'runninghub',
-        cause: error as Error,
-      })
-    }
+    }, 'runninghub', `download ${url.slice(0, 80)}`)
   }
 
   async uploadFile(filePath: string, fileBuffer: Buffer, mimeType: string): Promise<{ downloadUrl: string }> {
     this.logger.log('info', 'Uploading file', { path: filePath, size: fileBuffer.length, mime: mimeType })
 
-    try {
+    return safeRequest(async () => {
       // 二进制上传：不设置 Content-Type（由 httpClient 默认头提供 Authorization）
       const resp = await this.httpClient.bareRequest(`${this.baseUrl}${API_PATHS.upload}`, {
         method: 'POST',
-        body: fileBuffer,
+        body: new Uint8Array(fileBuffer),
       })
 
       if (!resp.ok) {
@@ -371,14 +308,6 @@ export class RHClient {
       const data = await resp.json() as RHResponse<{ download_url: string }>
       this.logger.log('info', 'Upload success', { downloadUrl: data.data?.download_url?.slice(0, 80) })
       return { downloadUrl: data.data?.download_url ?? '' }
-    } catch (error) {
-      if (error instanceof AISDKError) throw error
-      throw new NetworkError({
-        message: `文件上传失败: ${(error as Error).message}`,
-        retryable: true,
-        provider: 'runninghub',
-        cause: error as Error,
-      })
-    }
+    }, 'runninghub', `upload ${filePath}`)
   }
 }

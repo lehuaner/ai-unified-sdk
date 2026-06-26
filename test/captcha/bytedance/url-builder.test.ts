@@ -3,7 +3,7 @@ import {
   buildCaptchaUrl,
   DEFAULTS,
   type CaptchaUrlParams,
-} from '../../../src/captcha/bytedance/url-builder.js'
+} from '../../../src/providers/bytedance/captcha/url-builder.js'
 
 describe('URL 构造器', () => {
   const baseParams: CaptchaUrlParams = {

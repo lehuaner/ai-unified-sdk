@@ -2,7 +2,7 @@
 
 // Core
 export * from './core/index.js'
-export { UnifiedImageGeneration } from './routing/unified-image-generation.js'
+export * from './routing/index.js'
 
 // Capabilities
 export * from './capabilities/index.js'
@@ -12,7 +12,13 @@ export * from './auth/index.js'
 
 // Utils (选择性导出)
 export { parseSSEStream, iterSSEPayloads, type SSEEvent } from './utils/sse.js'
-export { retry } from './utils/retry.js'
+export { retry, sleep } from './utils/retry.js'
+export { pollUntil, pollUntilStream, type PollUntilOptions, type PollResult } from './utils/poll.js'
+export { safeRequest, checkHttpStatus } from './utils/http-error.js'
+export { decodeJwtPayload, getJwtExpiry, isJwtExpired, getJwtEmail } from './utils/jwt.js'
+export { guessMimeType } from './utils/mime.js'
+export { bufferToDataUri } from './utils/base64.js'
+export { DEFAULT_USER_AGENT, DEFAULT_SEC_CH_UA, buildBrowserHeaders } from './core/constants.js'
 export { pLimit, pMap } from './utils/concurrency.js'
 export { base64ToBuffer, bufferToBase64, isDataUri, extractMimeFromDataUri } from './utils/base64.js'
 export { toBuffer, validateImage, validateFile } from './utils/file.js'
@@ -44,7 +50,7 @@ export {
   xorHexEncode,
   genVerifyFp,
   genLogId,
-} from './captcha/index.js'
+} from './providers/bytedance/captcha/index.js'
 
 export type {
   CaptchaChallenge,
@@ -64,7 +70,7 @@ export type {
   BaseAdapterOptions,
   JimengAdapterOptions,
   XiaoYunqueAdapterOptions,
-} from './captcha/index.js'
+} from './providers/bytedance/captcha/index.js'
 
 // Providers
 export { ChatGPTProvider, ChatGPTApiClient } from './providers/chatgpt/index.js'
@@ -89,6 +95,16 @@ export type {
   WorkflowRecord,
   DownloadResult,
 } from './providers/runninghub/types.js'
+
+export { ByteDanceProvider } from './providers/bytedance/index.js'
+export type { ByteDanceConfig } from './providers/bytedance/index.js'
+export { ByteDanceQrLogin } from './providers/bytedance/index.js'
+export type { ByteDanceQrLoginOptions, UploadResult } from './providers/bytedance/index.js'
+
+export { PippitProvider } from './providers/bytedance/pippit/index.js'
+export type { PippitProviderConfig } from './providers/bytedance/pippit/index.js'
+export { XiaoYunqueProvider } from './providers/bytedance/xyq/index.js'
+export type { XiaoYunqueConfig } from './providers/bytedance/xyq/index.js'
 
 // SDK 主类
 export { AISDK, type ProviderConfigs } from './sdk.js'

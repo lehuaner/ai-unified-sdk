@@ -11,9 +11,9 @@ import {
   xorHexEncode,
   genVerifyFp,
   genLogId,
-} from '../../../src/captcha/adapters/jimeng-adapter.js'
+} from '../../../src/providers/bytedance/captcha/adapters/jimeng-adapter.js'
 import type { Logger } from '../../../src/core/logger.js'
-import { CookieJar, CaptchaHttpClient } from '../../../src/captcha/bytedance/http-client.js'
+import { CookieJar, CaptchaHttpClient } from '../../../src/providers/bytedance/captcha/http-client.js'
 import {
   loadCaptchaTestEnv,
   canRunCaptchaE2E,

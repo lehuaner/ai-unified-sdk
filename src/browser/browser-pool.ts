@@ -50,8 +50,10 @@ export class BrowserPool {
   private browsers: BrowserWrapper[] = []
   /** 信号量（当前可用并发槽位） */
   private _semaphore: number
-  /** 等待队列（信号量等待者 + 浏览器等待者） */
-  private _waiters: Array<() => void> = []
+  /** 信号量等待队列 */
+  private _semaphoreWaiters: Array<() => void> = []
+  /** 浏览器等待队列 */
+  private _browserWaiters: Array<() => void> = []
   /** 是否已关闭 */
   private _closed = false
 
@@ -138,7 +140,7 @@ export class BrowserPool {
     // 获取信号量后再次检查是否已关闭
     if (this._closed) {
       this._semaphore++
-      this._notifyWaiter()
+      this._notifySemaphoreWaiter()
       throw new BrowserPoolError({
         message: '浏览器池已关闭',
         code: 'BROWSER_CLOSED',
@@ -161,7 +163,7 @@ export class BrowserPool {
       return this._createPageHandle(wrapper)
     } catch (e) {
       this._semaphore++
-      this._notifyWaiter()
+      this._notifySemaphoreWaiter()
       if (e instanceof BrowserPoolError) throw e
       throw new BrowserPoolError({
         message: '获取浏览器实例失败',
@@ -197,7 +199,8 @@ export class BrowserPool {
   /** 优雅关闭：释放所有浏览器资源 */
   async close(): Promise<void> {
     this._closed = true
-    this._waiters = []
+    this._semaphoreWaiters = []
+    this._browserWaiters = []
     if (this._idleTimer) {
       clearTimeout(this._idleTimer)
       this._idleTimer = null
@@ -274,7 +277,7 @@ export class BrowserPool {
 
     // 全部满了，等待
     return new Promise<BrowserWrapper>((resolve) => {
-      this._waiters.push(() => resolve(this._acquireBrowser()))
+      this._browserWaiters.push(() => resolve(this._acquireBrowser()))
     })
   }
 
@@ -298,7 +301,8 @@ export class BrowserPool {
       release: async (): Promise<void> => {
         wrapper.activePages--
         this._semaphore++
-        this._notifyWaiter()
+        this._notifySemaphoreWaiter()
+        this._notifyBrowserWaiter()
         this.touchActivity()
       },
     }
@@ -324,19 +328,27 @@ export class BrowserPool {
       }
 
       const timer = setTimeout(() => {
-        const idx = this._waiters.indexOf(waiterFn)
-        if (idx >= 0) this._waiters.splice(idx, 1)
+        const idx = this._semaphoreWaiters.indexOf(waiterFn)
+        if (idx >= 0) this._semaphoreWaiters.splice(idx, 1)
         resolve(false)
       }, timeout)
 
-      this._waiters.push(waiterFn)
+      this._semaphoreWaiters.push(waiterFn)
     })
   }
 
-  /** 通知等待队列中的下一个等待者 */
-  private _notifyWaiter(): void {
-    if (this._waiters.length > 0 && this._semaphore > 0) {
-      const fn = this._waiters.shift()
+  /** 通知信号量等待队列中的下一个等待者 */
+  private _notifySemaphoreWaiter(): void {
+    if (this._semaphoreWaiters.length > 0 && this._semaphore > 0) {
+      const fn = this._semaphoreWaiters.shift()
+      if (fn) fn()
+    }
+  }
+
+  /** 通知浏览器等待队列中的下一个等待者 */
+  private _notifyBrowserWaiter(): void {
+    if (this._browserWaiters.length > 0) {
+      const fn = this._browserWaiters.shift()
       if (fn) fn()
     }
   }
@@ -354,7 +366,7 @@ export class BrowserPool {
   }
 
   /** 空闲检查回调 */
-  private _checkIdle(): void {
+  private async _checkIdle(): Promise<void> {
     if (this._closed) return
     const elapsed = Date.now() - this._lastActivity
     if (elapsed >= this.idleTimeout && this._allIdle()) {
@@ -362,7 +374,7 @@ export class BrowserPool {
         idleMs: elapsed,
         browserCount: this.browsers.length,
       })
-      void this._closeAllBrowsers()
+      await this._closeAllBrowsers()
     } else {
       // 还不够空闲或仍有活跃 Page，重新调度
       this._scheduleIdleCheck()
@@ -378,9 +390,7 @@ export class BrowserPool {
   private async _closeAllBrowsers(): Promise<void> {
     const toClose = this.browsers
     this.browsers = []
-    for (const w of toClose) {
-      await w.close()
-    }
+    await Promise.allSettled(toClose.map((w) => w.close()))
     this.logger.log('debug', '所有浏览器实例已关闭', { closed: toClose.length })
   }
 }

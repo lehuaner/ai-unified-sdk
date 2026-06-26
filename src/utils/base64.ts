@@ -21,3 +21,9 @@ export function extractMimeFromDataUri(str: string): string {
   const match = str.match(/^data:([^;]+);base64,/)
   return match ? match[1] : ''
 }
+
+/** 将 Buffer 或 ArrayBuffer 转为 data URI 字符串 */
+export function bufferToDataUri(data: Buffer | ArrayBuffer, mimeType: string): string {
+  const buf = data instanceof ArrayBuffer ? Buffer.from(data) : data
+  return `data:${mimeType};base64,${buf.toString('base64')}`
+}

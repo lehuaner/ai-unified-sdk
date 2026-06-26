@@ -12,11 +12,12 @@ import type {
   ImageGenerationProcessEvent,
 } from '../../../capabilities/image-generation.js'
 import type { MediaItem, TextPart, ImagePart } from '../../../capabilities/shared.js'
-import type { TaskHandle, TaskMeta } from '../../../core/task.js'
+import type { TaskHandle } from '../../../core/task.js'
 import type { ApiContext } from '../api-context.js'
 import { streamPictureConversation, resolveImageUrls, downloadImageBytes } from '../api-image.js'
+import { bufferToDataUri } from '../../../utils/base64.js'
 import { newUuid } from '../../../utils/uuid.js'
-import { AISDKError } from '../../../core/errors.js'
+import { createTaskHandle } from '../../../core/task.js'
 
 /** ChatGPT 图像生成能力 */
 export class ChatGPTImageGeneration implements ImageGenerationCapability {
@@ -123,48 +124,13 @@ export class ChatGPTImageGeneration implements ImageGenerationCapability {
   }
 
   async submit(req: ImageGenerationRequest): Promise<TaskHandle<ImageGenerationResponse>> {
-    const taskId = newUuid()
-    const now = Date.now()
-    const meta: TaskMeta = {
-      taskId,
+    return createTaskHandle({
+      taskId: newUuid(),
       type: 'image-generation',
-      status: 'pending',
       provider: 'chatgpt',
-      createdAt: now,
-      updatedAt: now,
-    }
-    let promise: Promise<ImageGenerationResponse> | null = null
-    let cancelled = false
-
-    const getPromise = (): Promise<ImageGenerationResponse> => {
-      if (!promise) {
-        promise = this.generate(req).then(res => {
-          if (cancelled) throw new AISDKError({ message: '任务已取消', code: 'TASK_CANCELLED' })
-          return res
-        })
-      }
-      return promise
-    }
-
-    return {
-      meta,
-      getStatus: async () => {
-        try {
-          await getPromise()
-          return { ...meta, status: 'success', updatedAt: Date.now() }
-        } catch (e) {
-          if (cancelled) return { ...meta, status: 'cancelled', updatedAt: Date.now() }
-          return { ...meta, status: 'failed', error: e instanceof Error ? e.message : String(e), updatedAt: Date.now() }
-        }
-      },
-      cancel: async () => { cancelled = true },
-      wait: () => getPromise(),
-      retry: async () => {
-        promise = null
-        cancelled = false
-        return this.submit(req)
-      },
-    }
+      run: () => this.generate(req),
+      retryFn: () => this.submit(req),
+    })
   }
 
   // ── 私有方法 ──
@@ -212,10 +178,4 @@ export class ChatGPTImageGeneration implements ImageGenerationCapability {
 
     return { prompt: req.prompt, imageUrls }
   }
-}
-
-/** 将 Buffer 转换为 data URI */
-function bufferToDataUri(data: Buffer | ArrayBuffer, mimeType: string): string {
-  const buf = data instanceof ArrayBuffer ? Buffer.from(data) : data
-  return `data:${mimeType};base64,${buf.toString('base64')}`
 }

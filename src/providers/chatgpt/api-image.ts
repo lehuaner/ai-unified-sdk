@@ -258,7 +258,7 @@ export async function uploadImage(ctx: ApiContext, imageData: string, fileName: 
       'Referer': ctx.baseUrl + '/',
       'User-Agent': ctx.userAgent,
     },
-    body: data,
+    body: new Uint8Array(data),
   })
   if (!uploadRes.ok) throw new NetworkError({ message: `上传文件失败: HTTP ${uploadRes.status}`, retryable: false, provider: 'chatgpt' })
 

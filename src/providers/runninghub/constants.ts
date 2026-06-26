@@ -1,13 +1,16 @@
 /** RunningHub API 常量 */
 
+import { DEFAULT_USER_AGENT as SHARED_UA, DEFAULT_SEC_CH_UA as SHARED_SEC_CH_UA, DEFAULT_SEC_CH_UA_MOBILE as SHARED_MOBILE, DEFAULT_SEC_CH_UA_PLATFORM as SHARED_PLATFORM } from '../../core/constants.js'
+
 export const RUNNINGHUB_BASE_URL_CN = 'https://www.runninghub.cn'
 export const RUNNINGHUB_BASE_URL_ABROAD = 'https://www.runninghub.ai'
 export const RUNNINGHUB_BASE_URL = RUNNINGHUB_BASE_URL_CN
 
-export const DEFAULT_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36'
-export const DEFAULT_SEC_CH_UA = '"Google Chrome";v="149", "Chromium";v="149", "Not)A;Brand";v="24"'
-export const DEFAULT_SEC_CH_UA_MOBILE = '?0'
-export const DEFAULT_SEC_CH_UA_PLATFORM = '"Windows"'
+/** 复用 SDK 通用 User-Agent */
+export const DEFAULT_USER_AGENT = SHARED_UA
+export const DEFAULT_SEC_CH_UA = SHARED_SEC_CH_UA
+export const DEFAULT_SEC_CH_UA_MOBILE = SHARED_MOBILE
+export const DEFAULT_SEC_CH_UA_PLATFORM = SHARED_PLATFORM
 
 export const TRACKING_COOKIE_PREFIXES = [
   '183559298e888165ed7493cc9bde965d',

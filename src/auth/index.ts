@@ -1,5 +1,6 @@
 export * from './register.js'
 export * from './oauth-login.js'
+export * from './qr-login.js'
 export * from './token-refresh.js'
 export * from './password-login.js'
 export * from './otp-login.js'

@@ -88,3 +88,37 @@ export function errorNormalizeMiddleware(): Middleware {
     },
   }
 }
+
+/**
+ * 请求管线 — 封装中间件组合 + 上下文创建。
+ *
+ * 由 AISDK 在构造时创建，传入各路由器使用。
+ * 路由器在 generate/generateStream/submit 调用时通过此管线执行请求，
+ * 使中间件（日志、错误归一化等）真正生效。
+ */
+export class RequestPipeline {
+  private readonly composed: ((ctx: RequestContext, fn: () => Promise<unknown>) => Promise<unknown>) | null
+
+  constructor(middlewares: Middleware[]) {
+    this.composed = middlewares.length > 0 ? composeMiddleware(middlewares) : null
+  }
+
+  /** 是否有中间件需要执行 */
+  get hasMiddleware(): boolean {
+    return this.composed !== null
+  }
+
+  /**
+   * 执行请求（经过中间件链）。
+   *
+   * @param ctx 请求上下文
+   * @param fn 实际请求函数
+   * @returns 请求结果
+   */
+  async execute<T>(ctx: RequestContext, fn: () => Promise<T>): Promise<T> {
+    if (this.composed) {
+      return this.composed(ctx, fn) as Promise<T>
+    }
+    return fn()
+  }
+}

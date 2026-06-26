@@ -4,6 +4,8 @@ import type { RHClient } from '../client.js'
 import type { TaskCreateResult, TaskQueryResult, TaskStatus, ModelInfo } from '../types.js'
 import { API_PATHS } from '../constants.js'
 import { ModelDiscovery } from './model-discovery.js'
+import { pollUntil } from '../../../utils/poll.js'
+import { AISDKError } from '../../../core/errors.js'
 
 export class RHModel {
   readonly discovery: ModelDiscovery
@@ -104,53 +106,59 @@ export class RHModel {
       onProgress?: (status: TaskStatus, elapsed: number) => void
     } = {},
   ): Promise<TaskQueryResult> {
-    const pollInterval = options.pollInterval ?? 3
-    const timeout = options.timeout ?? 600
-    const startTime = Date.now()
+    const pollInterval = (options.pollInterval ?? 3) * 1000
+    const timeout = (options.timeout ?? 600) * 1000
 
     this.client.logger.log('info', 'Waiting for task', {
       taskId,
-      pollInterval,
-      timeout,
+      pollInterval: pollInterval / 1000,
+      timeout: timeout / 1000,
     })
 
-    while (true) {
-      const elapsed = (Date.now() - startTime) / 1000
-      if (elapsed > timeout) {
-        this.client.logger.log('error', 'Task timeout', { taskId, elapsed })
-        throw new Error(`任务超时 (>${timeout}s)`)
-      }
+    try {
+      const { result, waitedSecs } = await pollUntil(
+        () => this.queryTask(taskId),
+        {
+          interval: pollInterval,
+          timeout,
+          isSuccess: (r) => r.status === 'SUCCESS',
+          isFailed: (r) => {
+            if (r.status === 'FAILED') {
+              return new AISDKError({
+                message: `任务失败: ${r.errorMessage ?? '未知错误'}`,
+                code: 'RUNNINGHUB_TASK_FAILED',
+                provider: 'runninghub',
+              })
+            }
+            return false
+          },
+          onPoll: (r, elapsed) => {
+            options.onProgress?.(r.status, elapsed / 1000)
+            this.client.logger.log('debug', 'Task polling', {
+              taskId,
+              status: r.status,
+              elapsed: (elapsed / 1000).toFixed(1),
+            })
+          },
+        },
+      )
 
-      const result = await this.queryTask(taskId)
-
-      options.onProgress?.(result.status, elapsed)
-
-      if (result.status === 'SUCCESS') {
-        this.client.logger.log('info', 'Task completed', {
-          taskId,
-          elapsed: elapsed.toFixed(1),
-          resultCount: result.results?.length ?? 0,
-          usage: result.usage,
-        })
-        return result
-      }
-
-      if (result.status === 'FAILED') {
-        this.client.logger.log('error', 'Task failed', {
-          taskId,
-          error: result.errorMessage,
-          elapsed: elapsed.toFixed(1),
-        })
-        throw new Error(`任务失败: ${result.errorMessage ?? '未知错误'}`)
-      }
-
-      this.client.logger.log('debug', 'Task polling', {
+      this.client.logger.log('info', 'Task completed', {
         taskId,
-        status: result.status,
-        elapsed: elapsed.toFixed(1),
+        elapsed: waitedSecs,
+        resultCount: result.results?.length ?? 0,
+        usage: result.usage,
       })
 
-      await new Promise(r => setTimeout(r, pollInterval * 1000))
+      return result
+    } catch (error) {
+      if (error instanceof AISDKError) throw error
+      this.client.logger.log('error', 'Task timeout', { taskId })
+      throw new AISDKError({
+        message: `任务超时 (>${Math.round(timeout / 1000)}s)`,
+        code: 'RUNNINGHUB_TASK_TIMEOUT',
+        provider: 'runninghub',
+      })
     }
   }
 

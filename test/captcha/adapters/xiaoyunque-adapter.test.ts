@@ -4,9 +4,9 @@
  * 结构参照 JimengAdapter，仅验证产品常量与导出；集成测试在具备凭据时验证 triggerCaptcha。
  */
 import { describe, it, expect, vi, beforeAll } from 'vitest'
-import { XiaoYunqueAdapter } from '../../../src/captcha/adapters/xiaoyunque-adapter.js'
+import { XiaoYunqueAdapter } from '../../../src/providers/bytedance/captcha/adapters/xiaoyunque-adapter.js'
 import type { Logger } from '../../../src/core/logger.js'
-import { CookieJar, CaptchaHttpClient } from '../../../src/captcha/bytedance/http-client.js'
+import { CookieJar, CaptchaHttpClient } from '../../../src/providers/bytedance/captcha/http-client.js'
 import {
   loadCaptchaTestEnv,
   canRunCaptchaE2E,

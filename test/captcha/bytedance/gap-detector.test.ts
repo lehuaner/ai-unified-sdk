@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { detectGap, type GapResult } from '../../../src/captcha/bytedance/gap-detector.js'
+import { detectGap, type GapResult } from '../../../src/providers/bytedance/captcha/gap-detector.js'
 
 describe('缺口检测', () => {
   it('应能导出 detectGap 函数', () => {

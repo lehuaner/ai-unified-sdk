@@ -19,6 +19,7 @@ import { uploadImage } from '../api-image.js'
 import { uploadFile } from '../api-file.js'
 import { parseUnifiedOutput } from '../protocol/unified-output.js'
 import { newUuid } from '../../../utils/uuid.js'
+import { bufferToDataUri } from '../../../utils/base64.js'
 import { AISDKError } from '../../../core/errors.js'
 
 /** ChatGPT 对话能力实现 */
@@ -175,10 +176,4 @@ export class ChatImpl implements ChatCapability {
 
     return result
   }
-}
-
-/** 将 Buffer 转换为 data URI */
-function bufferToDataUri(data: Buffer | ArrayBuffer, mimeType: string): string {
-  const buf = data instanceof ArrayBuffer ? Buffer.from(data) : data
-  return `data:${mimeType};base64,${buf.toString('base64')}`
 }

@@ -34,8 +34,8 @@ describe('AISDK', () => {
     })
     const caps = sdk.listCapabilities()
     expect(caps.length).toBeGreaterThan(0)
-    expect(caps.some(c => c.capability === 'text-to-text')).toBe(true)
-    expect(caps.some(c => c.capability === 'text-to-image')).toBe(true)
+    expect(caps.some(c => c.capability === 'chat')).toBe(true)
+    expect(caps.some(c => c.capability === 'image-generation')).toBe(true)
   })
 
   it('getProvider 应在未注册时抛出错误', () => {

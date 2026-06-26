@@ -11,11 +11,12 @@ import type {
   FileGenerationProcessEvent,
   FileItem,
 } from '../../../capabilities/file-generation.js'
-import type { TaskHandle, TaskMeta } from '../../../core/task.js'
+import type { TaskHandle } from '../../../core/task.js'
 import type { ApiContext } from '../api-context.js'
 import { generateSandboxFile, downloadSandboxFile } from '../api-file.js'
 import { newUuid } from '../../../utils/uuid.js'
-import { AISDKError } from '../../../core/errors.js'
+import { createTaskHandle } from '../../../core/task.js'
+import { guessMimeType } from '../../../utils/mime.js'
 
 /** ChatGPT 文件生成能力 */
 export class ChatGPTFileGeneration implements FileGenerationCapability {
@@ -76,48 +77,13 @@ export class ChatGPTFileGeneration implements FileGenerationCapability {
   }
 
   async submit(req: FileGenerationRequest): Promise<TaskHandle<FileGenerationResponse>> {
-    const taskId = newUuid()
-    const now = Date.now()
-    const meta: TaskMeta = {
-      taskId,
+    return createTaskHandle({
+      taskId: newUuid(),
       type: 'file-generation',
-      status: 'pending',
       provider: 'chatgpt',
-      createdAt: now,
-      updatedAt: now,
-    }
-    let promise: Promise<FileGenerationResponse> | null = null
-    let cancelled = false
-
-    const getPromise = (): Promise<FileGenerationResponse> => {
-      if (!promise) {
-        promise = this.generate(req).then(res => {
-          if (cancelled) throw new AISDKError({ message: '任务已取消', code: 'TASK_CANCELLED' })
-          return res
-        })
-      }
-      return promise
-    }
-
-    return {
-      meta,
-      getStatus: async () => {
-        try {
-          await getPromise()
-          return { ...meta, status: 'success', updatedAt: Date.now() }
-        } catch (e) {
-          if (cancelled) return { ...meta, status: 'cancelled', updatedAt: Date.now() }
-          return { ...meta, status: 'failed', error: e instanceof Error ? e.message : String(e), updatedAt: Date.now() }
-        }
-      },
-      cancel: async () => { cancelled = true },
-      wait: () => getPromise(),
-      retry: async () => {
-        promise = null
-        cancelled = false
-        return this.submit(req)
-      },
-    }
+      run: () => this.generate(req),
+      retryFn: () => this.submit(req),
+    })
   }
 }
 
@@ -139,19 +105,4 @@ const FILE_TYPE_EXTENSIONS: Record<string, string> = {
   docx: 'docx',
   xlsx: 'xlsx',
   pdf: 'pdf',
-}
-
-/** 根据文件名猜测 MIME 类型 */
-function guessMimeType(filename: string): string {
-  const ext = filename.split('.').pop()?.toLowerCase() ?? ''
-  const mimeMap: Record<string, string> = {
-    pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-    psd: 'image/vnd.adobe.photoshop',
-    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    pdf: 'application/pdf',
-    json: 'application/json',
-    txt: 'text/plain',
-  }
-  return mimeMap[ext] ?? 'application/octet-stream'
 }

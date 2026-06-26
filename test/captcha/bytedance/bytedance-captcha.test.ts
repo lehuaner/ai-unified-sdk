@@ -5,9 +5,9 @@
  * 验证 ByteDanceCaptcha 的委托逻辑与适配器流程编排。
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { ByteDanceCaptcha } from '../../../src/captcha/bytedance/bytedance-captcha.js'
-import { CaptchaEngine, type CaptchaParams } from '../../../src/captcha/bytedance/captcha-engine.js'
-import type { BaseAdapter } from '../../../src/captcha/adapters/base-adapter.js'
+import { ByteDanceCaptcha } from '../../../src/providers/bytedance/captcha/bytedance-captcha.js'
+import { CaptchaEngine, type CaptchaParams } from '../../../src/providers/bytedance/captcha/captcha-engine.js'
+import type { BaseAdapter } from '../../../src/providers/bytedance/captcha/adapters/base-adapter.js'
 import { MockBrowserPool } from '../../helpers/index.js'
 
 describe('ByteDanceCaptcha', () => {

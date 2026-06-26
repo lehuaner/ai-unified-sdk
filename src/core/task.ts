@@ -46,30 +46,6 @@ export interface TaskHandle<T = unknown> {
   retry(): Promise<TaskHandle<T>>
 }
 
-/** 任务结果（同步/异步） */
-export type TaskResult<T> =
-  | { mode: 'sync'; data: T }
-  | { mode: 'async'; handle: TaskHandle<T> }
-
-/** 任务事件类型 */
-export type TaskEventType =
-  | 'task:created'
-  | 'task:progress'
-  | 'task:success'
-  | 'task:failed'
-  | 'task:cancelled'
-  | 'task:timeout'
-
-/** 任务事件 */
-export interface TaskEvent {
-  type: TaskEventType
-  taskId: string
-  provider: string
-  taskType: TaskType
-  meta: TaskMeta
-  timestamp: number
-}
-
 /** createTaskHandle 工厂函数选项 */
 export interface CreateTaskHandleOptions<T> {
   taskId: string
