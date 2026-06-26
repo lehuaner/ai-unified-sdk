@@ -1,8 +1,0 @@
-{
-  "code": 200,
-  "msg": "OK",
-  "data": {
-    "validToken": "ROTATE_d9c98410b33b49cfb671a1f2fa8709c5"
-  },
-  "success": true
-}

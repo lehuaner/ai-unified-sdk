@@ -1,8 +1,0 @@
-{
-  "integrations": {
-    "Segment.io": {
-      "apiHost": "chatgpt.com/ces/v1",
-      "apiKey": "oai"
-    }
-  }
-}

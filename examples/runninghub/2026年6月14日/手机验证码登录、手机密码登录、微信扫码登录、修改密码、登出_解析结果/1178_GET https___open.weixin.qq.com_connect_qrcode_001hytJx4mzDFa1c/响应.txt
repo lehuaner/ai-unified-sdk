@@ -1,4 +1,0 @@
-HTTP/2 200
-content-type: image/jpeg
-x-wx-fj: 001,018,0000001024
-skfrmwrespcookie: 6xgAIB4QASgVMAHe
