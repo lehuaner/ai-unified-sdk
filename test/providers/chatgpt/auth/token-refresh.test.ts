@@ -9,18 +9,17 @@ import { describe, it, expect, beforeAll } from 'vitest'
 import { ChatGPTTokenRefresh } from '../../../../src/providers/chatgpt/auth/token-refresh.js'
 import {
   loadTestEnv,
-  canRunIntegrationTest,
-  loadCredentials,
   setupProxy,
   createTestLogger,
+  chatgptAccountManager,
+  type SavedCredentials,
 } from '../../../helpers/index.js'
 
 const env = loadTestEnv()
-const shouldRun = canRunIntegrationTest(env)
 
-describe.skipIf(!shouldRun)('ChatGPT Token 刷新集成测试', () => {
+describe('ChatGPT Token 刷新集成测试', () => {
   let tokenRefresh: ChatGPTTokenRefresh
-  let credentials: ReturnType<typeof loadCredentials>
+  let credentials: SavedCredentials
 
   beforeAll(async () => {
     await setupProxy(env.proxy)
@@ -28,7 +27,8 @@ describe.skipIf(!shouldRun)('ChatGPT Token 刷新集成测试', () => {
     tokenRefresh = new ChatGPTTokenRefresh({
       logHandler: (level, message, meta) => logger.log(level, 'sdk', message, meta),
     })
-    credentials = loadCredentials('chatgpt')
+    await chatgptAccountManager.initialize(env)
+    credentials = await chatgptAccountManager.getCredential(env)
   })
 
   it('应能使用 refresh_token 刷新 access_token', async () => {
@@ -40,6 +40,11 @@ describe.skipIf(!shouldRun)('ChatGPT Token 刷新集成测试', () => {
     const result = await tokenRefresh.refresh(credentials.refreshToken)
 
     expect(result).toBeDefined()
+    if (!result.success) {
+      // 刷新失败，标记账号为异常
+      await chatgptAccountManager.markBad(credentials.email, env)
+      throw new Error(`Token 刷新失败 for ${credentials.email}: ${result.error}`)
+    }
     expect(result.success).toBe(true)
     expect(result.accessToken).toBeTruthy()
     expect(result.accessToken).not.toBe(credentials.accessToken)
@@ -59,6 +64,10 @@ describe.skipIf(!shouldRun)('ChatGPT Token 刷新集成测试', () => {
     const results = await tokenRefresh.refreshBatch([credentials.refreshToken])
 
     expect(results).toHaveLength(1)
+    if (!results[0].success) {
+      await chatgptAccountManager.markBad(credentials.email, env)
+      throw new Error(`批量刷新失败 for ${credentials.email}: ${results[0].error}`)
+    }
     expect(results[0].success).toBe(true)
     expect(results[0].accessToken).toBeTruthy()
   }, 30000)

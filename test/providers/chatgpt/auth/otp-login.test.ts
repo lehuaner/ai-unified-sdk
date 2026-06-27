@@ -8,9 +8,8 @@
  * 重要：直接 OTP 测试必须先于密码+OTP 测试运行，因为密码登录会触发 OTP 邮件，
  * 导致收件箱中存在旧验证码干扰后续测试。
  *
- * 运行条件：
- * - 需要设置 TEST_TEMP_MAIL_ADMIN_PASSWORD 环境变量
- * - 需要 test/.credentials.json 中有已注册的账号凭据
+ * 临时邮箱：使用 tempmail.lol，通过凭据中保存的 inbox token 查收验证码。
+ *   注册时 idToken 字段保存了 tempmail.lol 的 inbox token。
  *
  * 代理：默认连接 127.0.0.1:7897，可通过 TEST_PROXY 环境变量覆盖。
  */
@@ -18,117 +17,23 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { ChatGPTOtpLogin } from '../../../../src/providers/chatgpt/auth/otp-login.js'
 import { ChatGPTPasswordLogin } from '../../../../src/providers/chatgpt/auth/password-login.js'
-import { AuthenticationError } from '../../../../src/core/errors.js'
 import {
   loadTestEnv,
-  canRunIntegrationTest,
-  loadCredentials,
   setupProxy,
   saveCredentials,
   type SavedCredentials,
+  chatgptAccountManager,
+  TempMailLolHelper,
 } from '../../../helpers/index.js'
-import { TempMailHelper, type TempEmail } from '../../../helpers/temp-mail.js'
 import { createTestRecord, saveInput, saveOutput } from '../../../helpers/e2e-record.js'
 import { createTestLogger, type TestLogger } from '../../../helpers/test-logger.js'
 
 const env = loadTestEnv()
-const shouldRun = canRunIntegrationTest(env)
 
-/** 从邮件中提取 6 位验证码 */
-function extractOtpCode(email: TempEmail): string | null {
-  // 优先从纯文本提取
-  const textContent = `${email.subject}\n${email.text}`.trim()
-  if (textContent) {
-    const match = textContent.match(/\b(\d{6})\b/)
-    if (match) return match[1]
-  }
-
-  // 从 HTML 提取
-  const html = email.html
-  if (html) {
-    const codePatterns = [
-      /(?:verification\s+code|verify|code|验证码|OTP)[^\d]{0,100}?(\d{6})/i,
-      /(\d{6})[^\d]{0,50}(?:verification|code|验证码|OTP)/i,
-      /<td[^>]*>\s*(\d{6})\s*<\/td>/i,
-      /font-size:\s*\d+px[^>]*>\s*(\d{6})\s*</i,
-    ]
-    for (const pattern of codePatterns) {
-      const match = html.match(pattern)
-      if (match) return match[1]
-    }
-
-    const allMatches = [...html.matchAll(/\b(\d{6})\b/g)]
-    if (allMatches.length > 0) {
-      return allMatches[allMatches.length - 1][1]
-    }
-  }
-
-  return null
-}
-
-/**
- * 等待 OTP 验证码（只取指定时间戳之后的新邮件）
- *
- * @param tempMail 临时邮箱 helper
- * @param address 邮箱地址
- * @param sinceMs 只取此时间戳之后的邮件
- * @param logger 日志
- * @param timeoutMs 超时时间
- * @returns 验证码
- */
-async function waitForOtpCode(
-  tempMail: TempMailHelper,
-  address: string,
-  sinceMs: number,
-  logger: TestLogger,
-  timeoutMs = 120000,
-): Promise<string> {
-  const deadline = Date.now() + timeoutMs
-  let attempt = 0
-
-  while (Date.now() < deadline) {
-    attempt++
-    const inbox = await tempMail.fetchInbox(address)
-    const openaiEmails = inbox.emails
-      .filter(e => e.from.toLowerCase().includes('openai'))
-      .filter(e => {
-        // 只取 sinceMs 之后的邮件
-        const emailTime = new Date(e.date).getTime()
-        return emailTime > sinceMs
-      })
-      // 按时间倒序，取最新的
-      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-
-    if (attempt <= 3 || openaiEmails.length > 0) {
-      logger.info('waitForOtp', `轮询 #${attempt}`, {
-        totalEmails: inbox.emails.length,
-        openaiEmails: openaiEmails.length,
-        sinceMs,
-      })
-    }
-
-    for (const email of openaiEmails) {
-      const code = extractOtpCode(email)
-      if (code) {
-        logger.info('waitForOtp', '获取到 OTP 验证码', {
-          code,
-          emailDate: email.date,
-          emailSubject: email.subject,
-        })
-        return code
-      }
-    }
-
-    await new Promise(r => setTimeout(r, 3000))
-  }
-
-  throw new Error(`未收到 OTP 验证码邮件（超时 ${timeoutMs / 1000}s）`)
-}
-
-describe.skipIf(!shouldRun)('ChatGPT OTP 邮箱验证码登录集成测试', () => {
+describe('ChatGPT OTP 邮箱验证码登录集成测试', () => {
   let otpLogin: ChatGPTOtpLogin
   let credentials: SavedCredentials
-  let tempMail: TempMailHelper
+  let tempMail: TempMailLolHelper
   let logger: TestLogger
 
   beforeAll(async () => {
@@ -140,27 +45,17 @@ describe.skipIf(!shouldRun)('ChatGPT OTP 邮箱验证码登录集成测试', () 
       logLevel: 'debug',
     })
 
-    // 加载已保存的凭据
-    const saved = loadCredentials('chatgpt')
-    if (!saved) {
-      throw new Error('未找到已注册的账号凭据，请先运行注册测试')
-    }
-    credentials = saved
+    // 使用账号管理器获取健康账号
+    await chatgptAccountManager.initialize(env)
+    credentials = await chatgptAccountManager.getCredential(env)
 
-    // 初始化临时邮箱
-    if (!env.tempMailApiBase || !env.tempMailAdminPassword) {
-      throw new Error('需要 TEST_TEMP_MAIL_API_BASE 和 TEST_TEMP_MAIL_ADMIN_PASSWORD 环境变量')
-    }
-    tempMail = new TempMailHelper({
-      apiBase: env.tempMailApiBase,
-      adminPassword: env.tempMailAdminPassword,
-      domain: 'lehuan.vip',
-      proxy: env.proxy,
-    })
+    // 初始化 tempmail.lol
+    tempMail = new TempMailLolHelper({ proxy: env.proxy })
 
     logger.info('beforeAll', '初始化完成', {
       email: credentials.email,
       hasAccessToken: !!credentials.accessToken,
+      hasInboxToken: !!credentials.idToken,
     })
   })
 
@@ -174,25 +69,41 @@ describe.skipIf(!shouldRun)('ChatGPT OTP 邮箱验证码登录集成测试', () 
     const { recordDir } = createTestRecord('chatgpt', 'otp-login', 'direct-otp')
     saveInput(recordDir, { email: credentials.email })
 
-    // 清空收件箱，确保没有旧邮件
-    await tempMail.clearInbox(credentials.email)
-    const waitStartMs = Date.now()
+    // 使用 inbox token 等待 OTP 验证码
+    const inboxToken = credentials.idToken
+    if (!inboxToken) {
+      throw new Error(`账号 ${credentials.email} 没有 inbox token（idToken），无法查收 OTP 验证码。此账号可能不是通过 tempmail.lol 注册的。`)
+    }
 
+    const waitStartMs = Date.now()
     logger.info('direct-otp', '开始直接 OTP 登录', { email: credentials.email })
 
-    const result = await otpLogin.loginWithOtp({
-      email: credentials.email,
-      otpCodeProvider: async () => {
-        logger.info('direct-otp', '等待 OTP 验证码邮件...')
-        return waitForOtpCode(tempMail, credentials.email, waitStartMs, logger)
-      },
-      proxy: env.proxy,
-    })
+    let result
+    try {
+      result = await otpLogin.loginWithOtp({
+        email: credentials.email,
+        otpCodeProvider: async () => {
+          logger.info('direct-otp', '等待 OTP 验证码邮件...')
+          return tempMail.waitForOtpCode(inboxToken, waitStartMs, {
+            timeoutMs: 120000,
+            fromFilter: 'openai',
+          })
+        },
+        proxy: env.proxy,
+      })
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error)
+      if (msg.includes('account_deactivated') || msg.includes('invalid_state') || msg.includes('deactivated')) {
+        logger.error('direct-otp', `账号 ${credentials.email} 已失效，标记为异常`, { error: msg })
+        await chatgptAccountManager.markBad(credentials.email, env)
+        throw new Error(`账号 ${credentials.email} 已失效: ${msg}`)
+      }
+      throw error
+    }
 
     // 验证登录结果
     expect(result).toBeDefined()
     expect(result.accessToken).toBeTruthy()
-    // 直接 OTP 登录走 chatgpt.com NextAuth 流程，refreshToken 和 idToken 可能为空
     expect(result.sourceType).toBe('otp')
     expect(result.email).toBe(credentials.email)
 
@@ -216,7 +127,7 @@ describe.skipIf(!shouldRun)('ChatGPT OTP 邮箱验证码登录集成测试', () 
       password: credentials.password,
       accessToken: result.accessToken,
       refreshToken: result.refreshToken ?? credentials.refreshToken,
-      idToken: result.idToken ?? credentials.idToken,
+      idToken: credentials.idToken,
       registeredAt: credentials.registeredAt,
     })
 
@@ -227,10 +138,12 @@ describe.skipIf(!shouldRun)('ChatGPT OTP 邮箱验证码登录集成测试', () 
     const { recordDir } = createTestRecord('chatgpt', 'otp-login', 'password-otp')
     saveInput(recordDir, { email: credentials.email })
 
-    // 清空收件箱
-    await tempMail.clearInbox(credentials.email)
-    const waitStartMs = Date.now()
+    const inboxToken = credentials.idToken
+    if (!inboxToken) {
+      throw new Error(`账号 ${credentials.email} 没有 inbox token（idToken），无法查收 OTP 验证码。`)
+    }
 
+    const waitStartMs = Date.now()
     logger.info('password-otp', '开始密码+OTP 登录', { email: credentials.email })
 
     const passwordLogin = new ChatGPTPasswordLogin({
@@ -239,15 +152,29 @@ describe.skipIf(!shouldRun)('ChatGPT OTP 邮箱验证码登录集成测试', () 
       logLevel: 'debug',
     })
 
-    const result = await passwordLogin.login({
-      email: credentials.email,
-      password: credentials.password,
-      proxy: env.proxy,
-      otpCodeProvider: async () => {
-        logger.info('password-otp', '等待 OTP 验证码邮件...')
-        return waitForOtpCode(tempMail, credentials.email, waitStartMs, logger)
-      },
-    })
+    let result
+    try {
+      result = await passwordLogin.login({
+        email: credentials.email,
+        password: credentials.password,
+        proxy: env.proxy,
+        otpCodeProvider: async () => {
+          logger.info('password-otp', '等待 OTP 验证码邮件...')
+          return tempMail.waitForOtpCode(inboxToken, waitStartMs, {
+            timeoutMs: 120000,
+            fromFilter: 'openai',
+          })
+        },
+      })
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error)
+      if (msg.includes('account_deactivated') || msg.includes('invalid_state') || msg.includes('deactivated')) {
+        logger.error('password-otp', `账号 ${credentials.email} 已失效，标记为异常`, { error: msg })
+        await chatgptAccountManager.markBad(credentials.email, env)
+        throw new Error(`账号 ${credentials.email} 已失效: ${msg}`)
+      }
+      throw error
+    }
 
     // 验证登录结果
     expect(result).toBeDefined()
@@ -277,7 +204,7 @@ describe.skipIf(!shouldRun)('ChatGPT OTP 邮箱验证码登录集成测试', () 
       password: credentials.password,
       accessToken: result.accessToken,
       refreshToken: result.refreshToken,
-      idToken: result.idToken,
+      idToken: credentials.idToken,
       registeredAt: credentials.registeredAt,
     })
 

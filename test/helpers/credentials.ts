@@ -97,3 +97,17 @@ export function clearCredentials(provider?: string): void {
   delete file[provider]
   writeCredentialsFile(file)
 }
+
+/**
+ * 移除指定 provider 的某个 email 的凭据
+ * @param provider 服务提供商标识
+ * @param email 要移除的邮箱地址
+ */
+export function removeCredential(provider: string, email: string): void {
+  const file = readCredentialsFile()
+  const list = file[provider]
+  if (!list) return
+  file[provider] = list.filter(c => c.email !== email)
+  if (file[provider].length === 0) delete file[provider]
+  writeCredentialsFile(file)
+}

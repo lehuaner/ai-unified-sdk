@@ -28,8 +28,8 @@ export default defineConfig({
     include: ['test/**/*.test.ts'],
     // 集成测试超时时间（默认 30s 太短，注册流程可能需要 2-3 分钟）
     testTimeout: 180000,
-    // 单个测试文件的 hook 超时
-    hookTimeout: 60000,
+    // 单个测试文件的 hook 超时（账号管理器初始化 + 自动注册可能耗时较长）
+    hookTimeout: 300000,
   },
   resolve: {
     extensions: ['.ts', '.js', '.mjs'],

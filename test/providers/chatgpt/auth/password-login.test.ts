@@ -15,29 +15,17 @@ import { ChatGPTPasswordLogin } from '../../../../src/providers/chatgpt/auth/pas
 import { AuthenticationError } from '../../../../src/core/errors.js'
 import {
   loadTestEnv,
-  canRunIntegrationTest,
-  loadCredentials,
-  loadAllCredentials,
   setupProxy,
   saveCredentials,
   type SavedCredentials,
+  chatgptAccountManager,
 } from '../../../helpers/index.js'
 import { createTestRecord, saveInput, saveOutput } from '../../../helpers/e2e-record.js'
 import { createTestLogger, type TestLogger } from '../../../helpers/test-logger.js'
 
 const env = loadTestEnv()
-const shouldRun = canRunIntegrationTest(env)
 
-/** 按 email 去重，保留最新 */
-function dedupCredentials(list: SavedCredentials[]): SavedCredentials[] {
-  const map = new Map<string, SavedCredentials>()
-  for (const c of list) {
-    map.set(c.email, c)
-  }
-  return [...map.values()]
-}
-
-describe.skipIf(!shouldRun)('ChatGPT 密码登录集成测试', () => {
+describe('ChatGPT 密码登录集成测试', () => {
   let passwordLogin: ChatGPTPasswordLogin
   let credentials: SavedCredentials
   let logger: TestLogger
@@ -51,13 +39,10 @@ describe.skipIf(!shouldRun)('ChatGPT 密码登录集成测试', () => {
       logLevel: 'debug',
     })
 
-    // 加载已保存的凭据
-    const saved = loadCredentials('chatgpt')
-    if (!saved) {
-      throw new Error('未找到已注册的账号凭据，请先运行注册测试')
-    }
-    credentials = saved
-    logger.info('beforeAll', '加载凭据', {
+    // 使用账号管理器获取健康账号
+    await chatgptAccountManager.initialize(env)
+    credentials = await chatgptAccountManager.getCredential(env)
+    logger.info('beforeAll', '加载健康凭据', {
       email: credentials.email,
       password: credentials.password,
       hasAccessToken: !!credentials.accessToken,
@@ -168,7 +153,7 @@ describe.skipIf(!shouldRun)('ChatGPT 密码登录集成测试', () => {
   }, 60000)
 })
 
-describe.skipIf(!shouldRun)('ChatGPT 密码登录 - 全部账号并发', () => {
+describe('ChatGPT 密码登录 - 全部账号并发', () => {
   let uniqueCredentials: SavedCredentials[]
   let logger: TestLogger
 
@@ -176,12 +161,13 @@ describe.skipIf(!shouldRun)('ChatGPT 密码登录 - 全部账号并发', () => {
     await setupProxy(env.proxy)
     logger = createTestLogger('chatgpt', 'password-login', 'all-accounts')
 
-    const allCredentials = loadAllCredentials('chatgpt')
-    uniqueCredentials = dedupCredentials(allCredentials)
+    // 使用账号管理器获取所有健康账号
+    await chatgptAccountManager.initialize(env)
+    uniqueCredentials = chatgptAccountManager.getHealthyCredentials()
     if (uniqueCredentials.length === 0) {
-      throw new Error('未找到已注册的账号凭据，请先运行注册测试')
+      throw new Error('未找到健康的 ChatGPT 账号，账号管理器应已自动注册')
     }
-    logger.info('beforeAll', `加载 ${allCredentials.length} 条凭据，去重后 ${uniqueCredentials.length} 个账号`, {
+    logger.info('beforeAll', `健康账号 ${uniqueCredentials.length} 个`, {
       emails: uniqueCredentials.map(c => c.email),
     })
   })
@@ -298,7 +284,20 @@ describe.skipIf(!shouldRun)('ChatGPT 密码登录 - 全部账号并发', () => {
     if (successCount === 0) {
       const allNeedOtp = results.every(r => r.errorType === 'need_verification_code')
       if (!allNeedOtp) {
+        // 将失败的账号标记为异常
+        for (const r of results.filter(r => !r.success)) {
+          if (r.errorType !== 'need_verification_code') {
+            await chatgptAccountManager.markBad(r.email, env)
+          }
+        }
         expect(successCount).toBeGreaterThan(0)
+      }
+    } else {
+      // 有成功的，将失败的账号标记为异常
+      for (const r of results.filter(r => !r.success)) {
+        if (r.errorType !== 'need_verification_code') {
+          await chatgptAccountManager.markBad(r.email, env)
+        }
       }
     }
   }, 300000) // 5 分钟超时
