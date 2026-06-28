@@ -248,13 +248,8 @@ export class TempMailLolHelper {
     return decoded
   }
 
-  /** 带代理的 fetch */
+  /** 直接 fetch（不使用代理，避免 TLS 连接重置） */
   private async fetch(url: string, init?: RequestInit): Promise<Response> {
-    if (this.proxy) {
-      const { ProxyAgent, setGlobalDispatcher } = await import('undici')
-      const dispatcher = new ProxyAgent(this.proxy)
-      setGlobalDispatcher(dispatcher)
-    }
     return fetch(url, init)
   }
 }

@@ -178,6 +178,12 @@ describe('ChatGPT 密码登录 - 全部账号并发', () => {
   })
 
   it(`应能并发登录全部 ${uniqueCredentials?.length ?? '?'} 个去重账号`, async () => {
+    // 并发测试需要至少 2 个账号才有意义，单账号时跳过
+    if (uniqueCredentials.length < 2) {
+      console.log(`[密码登录-并发] 跳过: 只有 ${uniqueCredentials.length} 个账号，并发测试需要至少 2 个`)
+      return
+    }
+
     const { recordDir } = createTestRecord('chatgpt', 'password-login', 'login-all')
     saveInput(recordDir, {
       accountCount: uniqueCredentials.length,

@@ -39,11 +39,11 @@ export class CapabilityNotSupportedError extends AISDKError {
 
 /** 认证错误 */
 export class AuthenticationError extends AISDKError {
-  readonly authType: 'token_expired' | 'token_revoked' | 'captcha_required' | 'account_banned' | 'refresh_failed' | 'password_login_failed' | 'authorize_error' | 'authorize_failed' | 'unsupported_region' | 'invalid_password' | 'invalid_state' | 'need_verification_code' | 'no_auth_code' | 'token_exchange_failed' | 'qr_login_failed' | 'qr_timeout'
+  readonly authType: 'token_expired' | 'token_revoked' | 'captcha_required' | 'account_banned' | 'refresh_failed' | 'password_login_failed' | 'authorize_error' | 'authorize_failed' | 'unsupported_region' | 'invalid_password' | 'invalid_state' | 'need_verification_code' | 'need_push_auth' | 'invalid_push_auth_url' | 'push_auth_denied' | 'push_auth_timeout' | 'push_auth_validate_failed' | 'no_auth_code' | 'token_exchange_failed' | 'qr_login_failed' | 'qr_timeout'
 
   constructor(options: {
     message: string
-    authType: 'token_expired' | 'token_revoked' | 'captcha_required' | 'account_banned' | 'refresh_failed' | 'password_login_failed' | 'authorize_error' | 'authorize_failed' | 'unsupported_region' | 'invalid_password' | 'invalid_state' | 'need_verification_code' | 'no_auth_code' | 'token_exchange_failed' | 'qr_login_failed' | 'qr_timeout'
+    authType: 'token_expired' | 'token_revoked' | 'captcha_required' | 'account_banned' | 'refresh_failed' | 'password_login_failed' | 'authorize_error' | 'authorize_failed' | 'unsupported_region' | 'invalid_password' | 'invalid_state' | 'need_verification_code' | 'need_push_auth' | 'invalid_push_auth_url' | 'push_auth_denied' | 'push_auth_timeout' | 'push_auth_validate_failed' | 'no_auth_code' | 'token_exchange_failed' | 'qr_login_failed' | 'qr_timeout'
     provider: string
     traceId?: string
   }) {

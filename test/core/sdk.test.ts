@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { AISDK } from '../src/sdk'
-import { ChatGPTProvider } from '../src/providers/chatgpt/index'
+import { AISDK } from '../../src/sdk'
+import { ChatGPTProvider } from '../../src/providers/chatgpt/index'
 
 describe('AISDK', () => {
   it('应正确创建 SDK 实例', () => {

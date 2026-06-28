@@ -167,6 +167,25 @@ const result = await login.login({
 console.log(result.sourceType)  // 'password+otp'
 ```
 
+### 密码+推送认证登录
+
+当密码验证后 OpenAI 要求推送认证（手机确认）时，需提供 `pushAuthApprover` 回调：
+
+```typescript
+const result = await login.login({
+  email: 'user@example.com',
+  password: 'your-password',
+  pushAuthApprover: async () => {
+    // 通知用户去手机上确认登录
+    console.log('请在手机上确认登录...')
+  },
+})
+
+console.log(result.sourceType)  // 'password+push'
+```
+
+> SDK 会自动轮询推送状态（3 秒间隔，5 分钟超时），用户在手机上确认后自动完成登录。
+
 ### PasswordLoginOptions
 
 | 字段 | 类型 | 必填 | 说明 |
@@ -174,7 +193,9 @@ console.log(result.sourceType)  // 'password+otp'
 | `email` | `string` | 是 | 登录邮箱地址 |
 | `password` | `string` | 是 | 登录密码 |
 | `proxy` | `string` | 否 | 代理地址 |
-| `otpCodeProvider` | `() => Promise<string>` | 否 | OTP 验证码回调，当密码验证后需要 OTP 时由 SDK 调用 |
+| `otpCodeProvider` | `() => Promise<string>` | 否 | OTP 验证码回调，当密码验证后需要邮箱 OTP 时由 SDK 调用 |
+| `pushAuthApprover` | `() => Promise<void>` | 否 | 推送认证通知回调，当需要用户在手机上确认时由 SDK 调用，返回后开始轮询等待确认 |
+| `pushAuthTimeoutMs` | `number` | 否 | 推送认证轮询超时（毫秒），默认 `300000`（5 分钟） |
 
 ### PasswordLoginResult
 
@@ -183,10 +204,10 @@ console.log(result.sourceType)  // 'password+otp'
 | `accessToken` | `string` | 访问令牌 |
 | `refreshToken` | `string` | 刷新令牌 |
 | `idToken` | `string` | ID 令牌 |
-| `sourceType` | `'password' \| 'password+otp'` | 登录来源类型 |
+| `sourceType` | `'password' \| 'password+otp' \| 'password+push'` | 登录来源类型 |
 | `email` | `string` | 登录邮箱 |
 
-> **注意**：OpenAI 当前可能要求所有账号走 OTP 验证，此时必须提供 `otpCodeProvider`，否则登录将失败。
+> **注意**：OpenAI 账号可能触发不同的验证流程：部分账号走 OTP 邮箱验证码，部分走推送认证（手机确认），也可能直接通过无需额外验证。
 
 ---
 
@@ -582,7 +603,7 @@ try {
 | 错误类 | code | 说明 |
 |--------|------|------|
 | `AISDKError` | - | 基类 |
-| `AuthenticationError` | `AUTH_*` | 认证失败（token 过期/撤销/封号）。authType 包括：`password_login_failed`、`authorize_error`、`authorize_failed`、`unsupported_region`、`invalid_password`、`invalid_state`、`need_verification_code`、`no_auth_code`、`token_exchange_failed` |
+| `AuthenticationError` | `AUTH_*` | 认证失败（token 过期/撤销/封号）。authType 包括：`password_login_failed`、`authorize_error`、`authorize_failed`、`unsupported_region`、`invalid_password`、`invalid_state`、`need_verification_code`、`need_push_auth`、`no_auth_code`、`token_exchange_failed`、`invalid_push_auth_url`、`push_auth_denied`、`push_auth_timeout`、`push_auth_validate_failed` |
 | `NetworkError` | `NETWORK_TEMPORARY` / `NETWORK_PERMANENT` | 网络错误（retryable 区分） |
 | `ContentPolicyError` | `CONTENT_POLICY_VIOLATION` | 内容策略拦截，traceId 为 conversationId |
 | `PollTimeoutError` | `POLL_TIMEOUT` | 轮询超时，含 conversationJson 回退 |
@@ -611,7 +632,7 @@ try {
 四种方式：
 1. **注册**：使用 `ChatGPTRegister.register()` 获取
 2. **OAuth 登录**：使用 `ChatGPTOAuthLogin` 通过浏览器授权获取
-3. **密码登录**：使用 `ChatGPTPasswordLogin` 通过邮箱+密码获取（可能需要 OTP）
+3. **密码登录**：使用 `ChatGPTPasswordLogin` 通过邮箱+密码获取（可能触发 OTP 或推送认证）
 4. **OTP 登录**：使用 `ChatGPTOtpLogin` 通过邮箱验证码直接获取
 
 ### Q: 匿名模式有什么限制？

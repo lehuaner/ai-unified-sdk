@@ -8,9 +8,9 @@
  * 因此需注册最小化 provider 配置避免抛出 "Provider 未注册"。
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { AISDK } from '../src/sdk.js'
-import { BrowserPool } from '../src/browser/browser-pool.js'
-import { ByteDanceCaptcha } from '../src/providers/bytedance/captcha/bytedance-captcha.js'
+import { AISDK } from '../../src/sdk.js'
+import { BrowserPool } from '../../src/browser/browser-pool.js'
+import { ByteDanceCaptcha } from '../../src/providers/bytedance/captcha/bytedance-captcha.js'
 
 describe('AISDK 验证码集成', () => {
   let sdk: AISDK

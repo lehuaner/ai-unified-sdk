@@ -63,7 +63,7 @@ export class ChatGPTPasswordLogin extends ChatGPTAuthBase implements PasswordLog
       const verifyResult = await this.passwordVerify(client, email, password, deviceId, proxy)
 
       let authCode: string
-      let sourceType: 'password' | 'password+otp'
+      let sourceType: 'password' | 'password+otp' | 'password+push'
 
       if (verifyResult.authCode) {
         // 密码验证直接通过，获取到授权码
@@ -85,9 +85,32 @@ export class ChatGPTPasswordLogin extends ChatGPTAuthBase implements PasswordLog
 
         authCode = await this.validateOtp(client, otpCode)
         sourceType = 'password+otp'
+      } else if (verifyResult.needPushAuth) {
+        // 密码验证通过，但需要推送认证（用户在手机上确认）
+        if (!verifyResult.pushAuthUrl) {
+          throw new AuthenticationError({
+            message: '推送认证 URL 为空',
+            authType: 'invalid_push_auth_url',
+            provider: 'chatgpt',
+          })
+        }
+
+        if (!options.pushAuthApprover) {
+          throw new AuthenticationError({
+            message: '密码验证通过，但需要在手机上确认登录，请提供 pushAuthApprover',
+            authType: 'need_push_auth',
+            provider: 'chatgpt',
+          })
+        }
+
+        this.logger.log('info', '密码验证通过，等待用户在手机上确认', { email })
+        await options.pushAuthApprover() // 通知用户去手机上确认
+
+        authCode = await this.waitForPushAuth(client, verifyResult.pushAuthUrl, options.pushAuthTimeoutMs)
+        sourceType = 'password+push'
       } else {
         throw new AuthenticationError({
-          message: '密码验证后未获取到授权码，也无需 OTP',
+          message: '密码验证后未获取到授权码，也无需 OTP 或推送认证',
           authType: 'no_auth_code',
           provider: 'chatgpt',
         })
@@ -198,7 +221,7 @@ export class ChatGPTPasswordLogin extends ChatGPTAuthBase implements PasswordLog
     password: string,
     deviceId: string,
     proxy?: string,
-  ): Promise<{ authCode: string | null; needOtp: boolean }> {
+  ): Promise<{ authCode: string | null; needOtp: boolean; needPushAuth: boolean; pushAuthUrl: string | null }> {
     const headers = this.buildJsonHeaders(`${AUTH_BASE}/email-verification`)
     headers.set('oai-device-id', deviceId)
     Object.entries(this.makeTraceHeaders()).forEach(([k, v]) => headers.set(k, v))
@@ -305,7 +328,12 @@ export class ChatGPTPasswordLogin extends ChatGPTAuthBase implements PasswordLog
 
       if (pageType === 'email_otp_verification') {
         this.logger.log('info', '密码验证通过，需要 OTP 验证')
-        return { authCode: null, needOtp: true }
+        return { authCode: null, needOtp: true, needPushAuth: false, pushAuthUrl: null }
+      }
+
+      if (pageType === 'push_auth_verification' && continueUrl) {
+        this.logger.log('info', '密码验证通过，需要推送认证（请在手机上确认）')
+        return { authCode: null, needOtp: false, needPushAuth: true, pushAuthUrl: continueUrl }
       }
 
       throw new AuthenticationError({
@@ -316,7 +344,7 @@ export class ChatGPTPasswordLogin extends ChatGPTAuthBase implements PasswordLog
     }
 
     this.logger.log('debug', '获取到授权码', { authCodePrefix: authCode.substring(0, 10) + '...' })
-    return { authCode, needOtp: false }
+    return { authCode, needOtp: false, needPushAuth: false, pushAuthUrl: null }
   }
 
   /** 步骤 2.5: OTP 验证码验证（密码验证后触发） */
@@ -396,6 +424,154 @@ export class ChatGPTPasswordLogin extends ChatGPTAuthBase implements PasswordLog
     }
 
     this.logger.log('debug', 'OTP 验证成功，获取到授权码', { authCodePrefix: authCode.substring(0, 10) + '...' })
+    return authCode
+  }
+
+  /**
+   * 构造推送认证请求头（JSON + origin + referer + trace）
+   *
+   * 统一 status 轮询与 validate 两步的请求头构造。
+   * buildJsonHeaders 已默认 origin=AUTH_BASE，无需重复设置。
+   */
+  private buildPushAuthHeaders(referer: string): Record<string, string> {
+    return {
+      accept: 'application/json',
+      'accept-encoding': 'gzip, deflate, br',
+      'accept-language': 'en-US,en;q=0.9',
+      'cache-control': 'no-cache',
+      connection: 'keep-alive',
+      'content-type': 'application/json',
+      dnt: '1',
+      origin: AUTH_BASE,
+      priority: 'u=1, i',
+      'sec-gpc': '1',
+      'sec-ch-ua': DEFAULT_SEC_CH_UA,
+      'sec-ch-ua-arch': '"x86_64"',
+      'sec-ch-ua-bitness': '"64"',
+      'sec-ch-ua-mobile': DEFAULT_SEC_CH_UA_MOBILE,
+      'sec-ch-ua-model': '""',
+      'sec-ch-ua-platform': DEFAULT_SEC_CH_UA_PLATFORM,
+      'sec-ch-ua-platform-version': '"10.0.0"',
+      'sec-fetch-dest': 'empty',
+      'sec-fetch-mode': 'cors',
+      'sec-fetch-site': 'same-origin',
+      'user-agent': DEFAULT_USER_AGENT,
+      referer,
+      ...this.makeTraceHeaders(),
+    }
+  }
+
+  /** 步骤 2.6: 推送认证 - 轮询状态并验证
+   *
+   * 根据抓包数据，推送认证流程为：
+   * 1. 从 continue_url 提取 mfa_session_id
+   * 2. POST /api/accounts/push-auth/status 轮询状态，直到 status="approved"
+   * 3. POST /api/accounts/push-auth/validate 获取带授权码的 continue_url
+   */
+  private async waitForPushAuth(
+    client: HttpClient,
+    pushAuthUrl: string,
+    timeoutMs = 300000, // 5 分钟超时
+  ): Promise<string> {
+    // 从 URL 提取 mfa_session_id
+    // URL 格式: https://auth.openai.com/push-auth-verification/{mfa_session_id}?mfa_token=...
+    const urlMatch = pushAuthUrl.match(/\/push-auth-verification\/([a-f0-9]+)/)
+    if (!urlMatch) {
+      throw new AuthenticationError({
+        message: `无法从推送认证 URL 提取 mfa_session_id: ${pushAuthUrl.substring(0, 100)}`,
+        authType: 'invalid_push_auth_url',
+        provider: 'chatgpt',
+      })
+    }
+    const mfaSessionId = urlMatch[1]
+
+    const startTime = Date.now()
+    const pollInterval = 3000 // 3 秒轮询一次
+    const pushAuthHeaders = this.buildPushAuthHeaders(pushAuthUrl)
+
+    this.logger.log('info', '开始轮询等待推送认证确认', {
+      mfaSessionId,
+      timeout: `${timeoutMs / 1000}s`,
+    })
+
+    // 步骤 1: 轮询 /api/accounts/push-auth/status 直到 approved
+    while (Date.now() - startTime < timeoutMs) {
+      await new Promise(resolve => setTimeout(resolve, pollInterval))
+
+      const response = await client.request(`${AUTH_BASE}/api/accounts/push-auth/status`, {
+        method: 'POST',
+        headers: pushAuthHeaders,
+        body: JSON.stringify({ mfa_session_id: mfaSessionId }),
+      })
+
+      const data = await response.json().catch(() => ({})) as Record<string, unknown>
+      const status = String(data.status ?? 'unknown')
+
+      this.logger.log('debug', '推送认证状态轮询', {
+        status,
+        elapsed: `${((Date.now() - startTime) / 1000).toFixed(1)}s`,
+      })
+
+      if (status === 'approved') {
+        this.logger.log('info', '推送认证已在手机上确认')
+        break
+      }
+
+      if (status === 'denied' || status === 'expired' || status === 'cancelled') {
+        throw new AuthenticationError({
+          message: `推送认证被拒绝或已过期: status=${status}`,
+          authType: 'push_auth_denied',
+          provider: 'chatgpt',
+        })
+      }
+    }
+
+    if (Date.now() - startTime >= timeoutMs) {
+      throw new AuthenticationError({
+        message: `推送认证超时（${timeoutMs / 1000}秒），用户未在手机上确认`,
+        authType: 'push_auth_timeout',
+        provider: 'chatgpt',
+      })
+    }
+
+    // 步骤 2: 调用 /api/accounts/push-auth/validate 获取授权码
+    this.logger.log('debug', '调用 push-auth/validate 获取授权码')
+
+    const validateResponse = await client.request(`${AUTH_BASE}/api/accounts/push-auth/validate`, {
+      method: 'POST',
+      headers: pushAuthHeaders,
+      body: JSON.stringify({ mfa_session_id: mfaSessionId }),
+    })
+
+    const validateData = await validateResponse.json().catch(() => ({})) as Record<string, unknown>
+
+    this.logger.log('debug', 'push-auth/validate 响应', {
+      status: validateResponse.status,
+      ok: validateResponse.ok,
+      data: JSON.stringify(validateData).substring(0, 500),
+    })
+
+    if (!validateResponse.ok) {
+      throw new AuthenticationError({
+        message: `推送认证验证失败: HTTP ${validateResponse.status} - ${JSON.stringify(validateData).substring(0, 300)}`,
+        authType: 'push_auth_validate_failed',
+        provider: 'chatgpt',
+      })
+    }
+
+    // 从 continue_url 提取授权码
+    const continueUrl = String(validateData.continue_url ?? '').trim()
+    const authCode = this.extractAuthCode(continueUrl)
+
+    if (!authCode) {
+      throw new AuthenticationError({
+        message: `推送认证验证后未获取到授权码: ${JSON.stringify(validateData).substring(0, 300)}`,
+        authType: 'no_auth_code',
+        provider: 'chatgpt',
+      })
+    }
+
+    this.logger.log('info', '推送认证完成，获取到授权码', { authCodePrefix: authCode.substring(0, 10) + '...' })
     return authCode
   }
 
