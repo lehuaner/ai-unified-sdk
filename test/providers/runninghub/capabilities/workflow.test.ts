@@ -1,12 +1,14 @@
 /**
- * RunningHub 工作流（图生图）集成测试
+ * RunningHub 工作流集成测试
  *
- * 测试流程：使用工作流 ID 运行图生图任务
+ * 测试流程：使用工作流 ID 运行任务
  *
  * 运行条件：
  * - 需要网络连接
  * - 需要设置 TEST_RUNNINGHUB_API_KEY 环境变量
- * - 工作流 ID: 2066065531106586625
+ * - 工作流 ID 从 TEST_RUNNINGHUB_WORKFLOW_ID 读取，默认使用官方文档示例 ID
+ *
+ * 官方文档：https://www.runninghub.cn/openapi/v2/run/workflow/{workflowId}
  */
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
@@ -43,28 +45,13 @@ describe.skipIf(!API_KEY)('RunningHub 工作流集成测试', () => {
   it('应能运行工作流并获取结果', async () => {
     logger.info('run', '运行工作流', { workflowId: WORKFLOW_ID })
 
-    // 先获取工作流详情，了解需要哪些输入
-    const detail = await rh.workflow.getDetail(WORKFLOW_ID)
-    if (detail) {
-      console.log(`[工作流] instanceType=${detail.instanceType}, inputs:`)
-      for (const input of detail.inputs) {
-        console.log(`  - nodeId=${input.nodeId}, fieldName=${input.fieldName}, fieldValue=${input.fieldValue}`)
-      }
-    }
-
-    // 构建 nodeInfoList（使用工作流默认值）
-    const nodeInfoList = detail?.inputs?.map(input => ({
-      nodeId: input.nodeId,
-      fieldName: input.fieldName,
-      fieldValue: input.fieldValue,
-    })) ?? []
-
+    // 按官方文档示例，直接提交工作流（nodeInfoList 为空时使用工作流默认值）
     const startTime = Date.now()
 
     const task = await rh.workflow.run({
       workflowId: WORKFLOW_ID,
-      nodeInfoList,
-      instanceType: detail?.instanceType ?? 'default',
+      nodeInfoList: [],
+      instanceType: 'default',
     })
 
     logger.info('run', '任务已提交', { taskId: task.taskId })
@@ -87,6 +74,10 @@ describe.skipIf(!API_KEY)('RunningHub 工作流集成测试', () => {
       for (const r of result.results) {
         console.log(`  - ${r.url}`)
       }
+    }
+
+    if (result.errorMessage) {
+      console.log(`[工作流] 错误: ${result.errorMessage}`)
     }
 
     if (result.usage) {

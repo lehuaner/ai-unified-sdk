@@ -113,6 +113,7 @@ export class ModelDiscovery {
         description: entry.description || entry.name,
         category: entry.category,
         docUrl: entry.url,
+        params: spec.params ?? [],
       }
     } catch (error) {
       this.client.logger.log('warn', `Failed to fetch model spec: ${entry.name}`, { error: (error as Error).message })
@@ -120,9 +121,66 @@ export class ModelDiscovery {
     }
   }
 
-  private parseOpenApiSpec(yamlContent: string): { endpoint: string } | null {
+  private parseOpenApiSpec(yamlContent: string): {
+    endpoint: string
+    params: Array<{ name: string; type: string; required: boolean; enum?: string[]; default?: string; description?: string }>
+  } | null {
     const pathMatch = yamlContent.match(/paths:\s*\n\s+(\/\S+):/)
     if (!pathMatch) return null
-    return { endpoint: pathMatch[1] }
+
+    const endpoint = pathMatch[1]
+    const params: Array<{ name: string; type: string; required: boolean; enum?: string[]; default?: string; description?: string }> = []
+
+    // 解析 required 列表
+    const requiredMatch = yamlContent.match(/required:\s*\n((?:\s+-\s+\S+\n?)*)/m)
+    const requiredFields = new Set<string>()
+    if (requiredMatch) {
+      const fieldMatches = requiredMatch[1].matchAll(/-\s+(\S+)/g)
+      for (const m of fieldMatches) requiredFields.add(m[1])
+    }
+
+    // 解析 properties - 找到 properties: 位置，提取到 required: 或同级/上级缩进的键
+    const propsIdx = yamlContent.indexOf('properties:')
+    if (propsIdx === -1) return { endpoint, params }
+
+    // 确定 properties 的缩进级别
+    const lineStart = yamlContent.lastIndexOf('\n', propsIdx) + 1
+    const propsIndent = propsIdx - lineStart
+
+    // 提取从 properties: 开始到下一个同级或更高级别键的文本
+    const afterProps = yamlContent.substring(propsIdx)
+    // 匹配 required: 或同级/更少缩进的键（排除属性名下的子键）
+    const endMatch = afterProps.match(new RegExp(`\\n\\s{0,${propsIndent}}\\w+:`))
+    const propsBlock = endMatch
+      ? afterProps.substring(0, endMatch.index!)
+      : afterProps
+
+    // 解析每个属性块（属性名后跟缩进的详情）
+    const propPattern = new RegExp(
+      `^(\\s{${propsIndent + 2},})(\\w+):\\s*\\n((?:\\1\\s+.*\\n?)*)`,
+      'gm'
+    )
+    const propMatches = propsBlock.matchAll(propPattern)
+    for (const match of propMatches) {
+      const [, , name, details] = match
+      const typeMatch = details.match(/type:\s*(\S+)/)
+      const descMatch = details.match(/description:\s*(.+)/)
+      const enumMatch = details.match(/enum:\s*\n((?:\s+-\s*.+\n?)*)/m)
+      const defaultMatch = details.match(/default:\s*['"]?([^'"\s\n]+)['"]?/)
+
+      const param: { name: string; type: string; required: boolean; enum?: string[]; default?: string; description?: string } = {
+        name,
+        type: typeMatch?.[1] ?? 'string',
+        required: requiredFields.has(name),
+      }
+      if (descMatch) param.description = descMatch[1].trim()
+      if (enumMatch) {
+        param.enum = [...enumMatch[1].matchAll(/-\s*['"]?(\S+?)['"]?\s*$/gm)].map(m => m[1])
+      }
+      if (defaultMatch) param.default = defaultMatch[1]
+      params.push(param)
+    }
+
+    return { endpoint, params }
   }
 }
