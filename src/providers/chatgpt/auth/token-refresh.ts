@@ -3,8 +3,12 @@ import { AuthenticationError } from '../../../core/errors.js'
 import { createLogger, type Logger, type LoggerOptions } from '../../../core/logger.js'
 import { sleep } from '../../../utils/retry.js'
 import { isJwtExpired, getJwtExpiry, getJwtEmail } from '../../../utils/jwt.js'
+import { createProxyFetch } from '../../../utils/proxy-fetch.js'
 
-export interface ChatGPTTokenRefreshOptions extends LoggerOptions {}
+export interface ChatGPTTokenRefreshOptions extends LoggerOptions {
+  /** 代理 URL，如 'http://127.0.0.1:7890' */
+  proxy?: string
+}
 
 export class ChatGPTTokenRefresh implements TokenRefreshCapability {
   private static readonly AUTH0_TOKEN_URL = 'https://auth0.openai.com/oauth/token'
@@ -12,26 +16,33 @@ export class ChatGPTTokenRefresh implements TokenRefreshCapability {
   private static readonly MAX_RETRIES = 2
   private static readonly RETRY_DELAY_MS = 1000
   private readonly logger: Logger
+  private proxy?: string
 
   constructor(options?: ChatGPTTokenRefreshOptions) {
+    this.proxy = options?.proxy
     this.logger = createLogger(options ?? {})
   }
 
 
 
-  async refresh(refreshToken: string): Promise<TokenRefreshResult> {
+  async refresh(refreshToken: string, proxy?: string): Promise<TokenRefreshResult> {
     this.logger.log('debug', '开始刷新 token')
-    return this.refreshWithRetry(refreshToken, ChatGPTTokenRefresh.MAX_RETRIES)
+    return this.refreshWithRetry(refreshToken, ChatGPTTokenRefresh.MAX_RETRIES, proxy)
   }
 
-  async refreshBatch(refreshTokens: string[]): Promise<TokenRefreshResult[]> {
-    return Promise.all(refreshTokens.map(token => this.refresh(token)))
+  async refreshBatch(refreshTokens: string[], proxy?: string): Promise<TokenRefreshResult[]> {
+    const p = proxy ?? this.proxy
+    return Promise.all(refreshTokens.map(token => this.refresh(token, p)))
   }
 
   /** 带重试的刷新 */
-  private async refreshWithRetry(refreshToken: string, retriesLeft: number): Promise<TokenRefreshResult> {
+  private async refreshWithRetry(refreshToken: string, retriesLeft: number, proxyOverride?: string): Promise<TokenRefreshResult> {
+    const effectiveProxy = proxyOverride ?? this.proxy
+    const fetcher = effectiveProxy
+      ? await createProxyFetch(effectiveProxy)
+      : fetch
     try {
-      const response = await fetch(ChatGPTTokenRefresh.AUTH0_TOKEN_URL, {
+      const response = await fetcher(ChatGPTTokenRefresh.AUTH0_TOKEN_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -54,12 +65,12 @@ export class ChatGPTTokenRefresh implements TokenRefreshCapability {
         if (response.status === 429 && retriesLeft > 0) {
           this.logger.log('warn', 'token 刷新限流，重试', { retriesLeft })
           await sleep(ChatGPTTokenRefresh.RETRY_DELAY_MS * 2)
-          return this.refreshWithRetry(refreshToken, retriesLeft - 1)
+          return this.refreshWithRetry(refreshToken, retriesLeft - 1, effectiveProxy)
         }
         if (response.status >= 500 && retriesLeft > 0) {
           this.logger.log('warn', 'token 刷新服务端错误，重试', { status: response.status, retriesLeft })
           await sleep(ChatGPTTokenRefresh.RETRY_DELAY_MS)
-          return this.refreshWithRetry(refreshToken, retriesLeft - 1)
+          return this.refreshWithRetry(refreshToken, retriesLeft - 1, effectiveProxy)
         }
         return {
           accessToken: '',
@@ -95,7 +106,7 @@ export class ChatGPTTokenRefresh implements TokenRefreshCapability {
       if (retriesLeft > 0 && error instanceof TypeError) {
         // 网络错误可重试
         await sleep(ChatGPTTokenRefresh.RETRY_DELAY_MS)
-        return this.refreshWithRetry(refreshToken, retriesLeft - 1)
+        return this.refreshWithRetry(refreshToken, retriesLeft - 1, effectiveProxy)
       }
       return {
         accessToken: '',

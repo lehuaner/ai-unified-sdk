@@ -25,3 +25,5 @@ doc/
 cookies.txt
 抓包信息/
 workflows.json
+.reasonix/
+reasonix.toml

@@ -64,7 +64,7 @@ export class ByteDanceOAuthLogin implements OAuthLoginCapability {
    * @param callback - 回调 URL 或认证码
    * @throws OAuthLoginError 始终抛出，因为需要浏览器交互
    */
-  async finish(sessionId: string, _callback: string): Promise<OAuthTokens> {
+  async finish(sessionId: string, _callback: string, _proxy?: string): Promise<OAuthTokens> {
     this.logger.log('warn', `finish() 被调用但 ByteDance 扫码登录需要浏览器交互，sessionId=${sessionId}`)
 
     throw new OAuthLoginError({

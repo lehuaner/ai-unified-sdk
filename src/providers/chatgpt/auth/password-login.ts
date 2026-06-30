@@ -44,8 +44,8 @@ export class ChatGPTPasswordLogin extends ChatGPTAuthBase implements PasswordLog
   }
 
   async login(options: PasswordLoginOptions): Promise<PasswordLoginResult> {
-    const { client, deviceId } = this.createAuthClient()
     const proxy = options.proxy ?? this.proxy
+    const { client, deviceId } = this.createAuthClient(proxy)
 
     this.logger.log('info', '密码登录开始', { email: options.email, deviceId })
 

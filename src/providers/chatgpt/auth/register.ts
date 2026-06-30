@@ -22,7 +22,7 @@ import {
 export class ChatGPTRegister extends ChatGPTAuthBase implements RegisterCapability {
 
   async register(options: RegisterOptions): Promise<RegisterResult> {
-    const { client, deviceId } = this.createAuthClient()
+    const { client, deviceId } = this.createAuthClient(options.proxy ?? this.proxy)
 
     const password = this.randomPassword()
     const [firstName, lastName] = this.randomName()

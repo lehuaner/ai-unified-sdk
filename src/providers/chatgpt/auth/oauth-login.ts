@@ -4,14 +4,20 @@ import { newUuid } from '../../../utils/uuid.js'
 import { generatePKCE } from '../utils/pkce.js'
 import { BASE_URL } from '../constants.js'
 import { createLogger, type Logger, type LoggerOptions } from '../../../core/logger.js'
+import { createProxyFetch } from '../../../utils/proxy-fetch.js'
 
-export interface ChatGPTOAuthLoginOptions extends LoggerOptions {}
+export interface ChatGPTOAuthLoginOptions extends LoggerOptions {
+  /** 代理 URL，如 'http://127.0.0.1:7890' */
+  proxy?: string
+}
 
 export class ChatGPTOAuthLogin implements OAuthLoginCapability {
   private sessions = new Map<string, { codeVerifier: string; codeChallenge: string }>()
   private readonly logger: Logger
+  private proxy?: string
 
   constructor(options?: ChatGPTOAuthLoginOptions) {
+    this.proxy = options?.proxy
     this.logger = createLogger(options ?? {})
   }
 
@@ -42,7 +48,7 @@ export class ChatGPTOAuthLogin implements OAuthLoginCapability {
     }
   }
 
-  async finish(sessionId: string, callbackUrl: string): Promise<OAuthTokens> {
+  async finish(sessionId: string, callbackUrl: string, proxy?: string): Promise<OAuthTokens> {
     const session = this.sessions.get(sessionId)
     if (!session) throw new OAuthLoginError({ message: '无效的 session ID', provider: 'chatgpt' })
     this.logger.log('debug', 'OAuth 登录完成回调', { sessionId })
@@ -52,7 +58,12 @@ export class ChatGPTOAuthLogin implements OAuthLoginCapability {
       const code = url.searchParams.get('code')
       if (!code) throw new OAuthLoginError({ message: '回调 URL 中缺少 code 参数', provider: 'chatgpt' })
 
-      const tokenResponse = await fetch('https://auth0.openai.com/oauth/token', {
+      const effectiveProxy = proxy ?? this.proxy
+      const fetcher = effectiveProxy
+        ? await createProxyFetch(effectiveProxy)
+        : fetch
+
+      const tokenResponse = await fetcher('https://auth0.openai.com/oauth/token', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

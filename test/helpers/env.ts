@@ -22,18 +22,20 @@ export interface TestEnv {
 
 /** 持久化的账号凭据 */
 export interface SavedCredentials {
-  /** 服务提供商标识（如 chatgpt） */
+  /** 服务提供商标识（如 chatgpt, facebook） */
   provider: string
   /** 注册邮箱 */
   email: string
   /** 注册密码 */
   password: string
-  /** 访问令牌 */
+  /** 访问令牌（Facebook 场景存放 fbUserId） */
   accessToken: string
   /** 刷新令牌 */
   refreshToken: string
   /** ID 令牌 */
   idToken: string
+  /** Cookie 凭据（Facebook 等 cookie-based 认证使用） */
+  cookies?: Record<string, string>
   /** 注册时间 */
   registeredAt: string
 }

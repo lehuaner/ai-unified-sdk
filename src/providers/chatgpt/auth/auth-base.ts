@@ -149,10 +149,12 @@ export abstract class ChatGPTAuthBase {
    * 创建带设备 ID 的 HttpClient。
    *
    * 统一 otp-login / password-login / register 中的初始化模式。
+   *
+   * @param proxyOverride 可选代理覆盖，优先级: 方法参数 > this.proxy > 直连
    */
-  protected createAuthClient(): { client: HttpClient; deviceId: string } {
+  protected createAuthClient(proxyOverride?: string): { client: HttpClient; deviceId: string } {
     const client = new HttpClient({
-      proxy: this.proxy,
+      proxy: proxyOverride ?? this.proxy,
       retry: { retries: 3, retryDelay: 'exponential' },
       onLog: this.logger ? (level, message, meta) => this.logger.log(level, message, meta) : undefined,
     })

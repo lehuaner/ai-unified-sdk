@@ -12,8 +12,10 @@ export interface OAuthLoginCapability {
    *
    * 注意：依赖浏览器交互的 Provider（如 ByteDance 即梦）可能不支持此方法，
    * 调用时会抛出 OAuthLoginError，应改用邮箱登录或浏览器自动化方案。
+   *
+   * @param proxy 可选代理覆盖，优先级: 方法参数 > 构造函数 > 直连
    */
-  finish(sessionId: string, callback: string): Promise<OAuthTokens>
+  finish(sessionId: string, callbackUrl: string, proxy?: string): Promise<OAuthTokens>
 }
 
 /** OAuth 启动选项 */

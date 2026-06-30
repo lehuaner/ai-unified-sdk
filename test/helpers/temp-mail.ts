@@ -185,32 +185,32 @@ export class TempMailHelper {
     await this.fetch(`${this.apiBase}/api/inbox/${encoded}`, { method: 'DELETE' }).catch(() => {})
   }
 
-  /** 从邮件内容提取 6 位数字验证码（支持 HTML 智能提取） */
+  /** 从邮件内容提取验证码（支持 5~8 位数字，支持 HTML 智能提取） */
   protected extractCode(email: TempEmail): string | null {
     // 优先从纯文本提取
     const textContent = `${email.subject}\n${email.text}`.trim()
     if (textContent) {
-      const match = textContent.match(/\b(\d{6})\b/)
+      const match = textContent.match(/\b(\d{5,8})\b/)
       if (match) return match[1]
     }
 
-    // 从 HTML 提取：寻找验证码关键词附近的 6 位数字
+    // 从 HTML 提取：寻找验证码关键词附近的数字
     const html = email.html
     if (html) {
       // 查找 "verification code" / "验证码" 等关键词附近的数字
       const codePatterns = [
-        /(?:verification\s+code|verify|code|验证码|OTP)[^\d]{0,100}?(\d{6})/i,
-        /(\d{6})[^\d]{0,50}(?:verification|code|验证码|OTP)/i,
-        /<td[^>]*>\s*(\d{6})\s*<\/td>/i,  // 验证码通常在独立的 td 中
-        /font-size:\s*\d+px[^>]*>\s*(\d{6})\s*</i,  // 大字体显示的验证码
+        /(?:verification\s+code|verify|code|验证码|OTP)[^\d]{0,100}?(\d{5,8})/i,
+        /(\d{5,8})[^\d]{0,50}(?:verification|code|验证码|OTP)/i,
+        /<td[^>]*>\s*(\d{5,8})\s*<\/td>/i,  // 验证码通常在独立的 td 中
+        /font-size:\s*\d+px[^>]*>\s*(\d{5,8})\s*</i,  // 大字体显示的验证码
       ]
       for (const pattern of codePatterns) {
         const match = html.match(pattern)
         if (match) return match[1]
       }
 
-      // 回退：取 HTML 中最后一个 6 位数字（通常验证码在邮件正文末尾）
-      const allMatches = [...html.matchAll(/\b(\d{6})\b/g)]
+      // 回退：取 HTML 中最后一个 5~8 位数字（通常验证码在邮件正文末尾）
+      const allMatches = [...html.matchAll(/\b(\d{5,8})\b/g)]
       if (allMatches.length > 0) {
         return allMatches[allMatches.length - 1][1]
       }

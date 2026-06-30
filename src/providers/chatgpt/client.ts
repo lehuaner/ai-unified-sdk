@@ -69,11 +69,13 @@ export class ChatGPTProvider extends BaseProvider {
       environment: config.environment,
     })
     this.oauthLogin = new ChatGPTOAuthLogin({
+      proxy: config.proxy,
       logHandler: config.logHandler,
       logLevel: config.logLevel,
       environment: config.environment,
     })
     this.tokenRefresh = new ChatGPTTokenRefresh({
+      proxy: config.proxy,
       logHandler: config.logHandler,
       logLevel: config.logLevel,
       environment: config.environment,
