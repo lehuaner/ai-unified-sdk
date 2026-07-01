@@ -11,7 +11,7 @@
 
 import { BaseProvider, type ProviderInfo, type AccountStatus, type CapabilityType } from '../../core/base-provider.js'
 import type { SDKConfig } from '../../core/config.js'
-import type { ByteDanceConfig, CreditBalance, HistoryItem, QueueInfo, CreditHistoryItem, UserInfo, SubscriptionInfo, PriceListItem, WorkspaceItem } from './types.js'
+import type { ByteDanceConfig, CreditBalance, HistoryItem, QueueInfo, CreditHistoryItem, UserInfo, SubscriptionInfo, PriceListItem, WorkspaceItem, NoticeItem } from './types.js'
 import { downloadFiles, type DownloadResult } from '../../utils/download.js'
 import { ByteDanceClient } from './client.js'
 import { ByteDanceImageGeneration } from './capabilities/image-generation.js'
@@ -21,6 +21,8 @@ import { ByteDanceRegister } from './auth/register.js'
 import { ByteDanceOAuthLogin } from './auth/oauth-login.js'
 import { AccountModule } from './modules/account.js'
 import { HistoryModule } from './modules/history.js'
+import { NotificationModule } from './modules/notification.js'
+import { CollectModule, type CollectItem } from './modules/collect.js'
 
 import type { ImageGenerationCapability } from '../../capabilities/image-generation.js'
 import type { VideoGenerationCapability } from '../../capabilities/video-generation.js'
@@ -35,6 +37,10 @@ export { ByteDanceQrLogin, type ByteDanceQrLoginOptions } from './auth/qr-login.
 
 // 素材上传
 export type { UploadResult } from './modules/upload.js'
+
+// 通知与收藏模块类型
+export type { NoticeItem } from './types.js'
+export type { CollectItem } from './modules/collect.js'
 
 /** ByteDance Provider — 即梦/Dreamina 统一入口 */
 export class ByteDanceProvider extends BaseProvider {
@@ -60,6 +66,8 @@ export class ByteDanceProvider extends BaseProvider {
   private client: ByteDanceClient
   private accountModule: AccountModule
   private historyModule: HistoryModule
+  private notificationModule: NotificationModule
+  private collectModule: CollectModule
 
   override readonly register: RegisterCapability
   override readonly oauthLogin: OAuthLoginCapability
@@ -72,6 +80,8 @@ export class ByteDanceProvider extends BaseProvider {
     this.client = new ByteDanceClient(config)
     this.accountModule = new AccountModule(this.client)
     this.historyModule = new HistoryModule(this.client)
+    this.notificationModule = new NotificationModule(this.client)
+    this.collectModule = new CollectModule(this.client)
     this.register = new ByteDanceRegister(config)
     this.oauthLogin = new ByteDanceOAuthLogin(config)
     this.imageGeneration = new ByteDanceImageGeneration(this.client)
@@ -155,6 +165,21 @@ export class ByteDanceProvider extends BaseProvider {
   /** 获取工作区列表 */
   async getWorkspaceList(offset?: number, limit?: number): Promise<WorkspaceItem[]> {
     return this.historyModule.getWorkspaceList(offset, limit)
+  }
+
+  /** 获取应用设置 */
+  async getSettings(): Promise<Record<string, unknown>> {
+    return this.accountModule.getSettings()
+  }
+
+  /** 获取通知列表 */
+  async getNoticeList(cursor?: string, count?: number): Promise<NoticeItem[]> {
+    return this.notificationModule.getNoticeList(cursor, count)
+  }
+
+  /** 批量收藏素材 */
+  async batchCollect(items: CollectItem[], action?: 'collect' | 'cancel'): Promise<void> {
+    return this.collectModule.batchCollect(items, action)
   }
 
   /**

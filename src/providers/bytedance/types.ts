@@ -153,6 +153,19 @@ export interface ByteDanceOAuthOptions {
   timeout?: number
 }
 
+// ── 通知 ──
+
+/** 通知项 */
+export interface NoticeItem {
+  id: string
+  title?: string
+  content?: string
+  type?: string
+  status?: number
+  createdAt?: string
+  [key: string]: unknown
+}
+
 /** 扫码登录结果 */
 export interface ByteDanceOAuthResult {
   /** Session ID */

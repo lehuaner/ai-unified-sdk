@@ -108,4 +108,22 @@ export class AccountModule {
     const data = resp.data as Record<string, unknown> | undefined
     return (data?.count as number) ?? 0
   }
+
+  /**
+   * 获取应用设置
+   *
+   * @returns 应用设置信息
+   */
+  async getSettings(): Promise<Record<string, unknown>> {
+    this.client.logger.log('info', '查询应用设置')
+
+    const resp = await this.client.post<Record<string, unknown>>(
+      API_PATHS.GET_SETTINGS,
+      {},
+    )
+    const data = resp.data as Record<string, unknown> | undefined
+
+    this.client.logger.log('info', '应用设置查询成功')
+    return data ?? resp as unknown as Record<string, unknown>
+  }
 }

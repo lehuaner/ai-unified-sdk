@@ -2,7 +2,6 @@ import type { RequestContext } from './context.js'
 import { createRequestContext } from './context.js'
 import { AISDKError } from './errors.js'
 import type { SDKConfig } from './config.js'
-import { DEFAULT_CONFIG } from './config.js'
 import type { TaskHandle } from './task.js'
 import type { SDKEvents } from './emitter.js'
 

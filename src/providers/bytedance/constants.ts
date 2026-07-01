@@ -100,6 +100,14 @@ export const API_PATHS = {
   EMAIL_LOGIN: '/passport/web/email/login/',
   /** 获取上传令牌（scene=2 图片，scene=1 视频/音频） */
   GET_UPLOAD_TOKEN: '/mweb/v1/get_upload_token',
+  /** 应用设置查询 */
+  GET_SETTINGS: '/mweb/v1/get_settings',
+  /** 通知列表 */
+  NOTICE_LIST: '/mweb/v1/notice/list',
+  /** 素材列表查询 */
+  GET_LOCAL_ITEM_LIST: '/mweb/v1/get/local/item/list',
+  /** 批量收藏 */
+  BATCH_COLLECT: '/mweb/v1/batch/collect',
 } as const
 
 // ── 图片模型映射 ──

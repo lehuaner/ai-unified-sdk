@@ -4,6 +4,9 @@
 
 export const PIPPIT_BASE_URL = 'https://www.pippit.ai'
 
+/** Pippit 登录域名（与 API 域名不同，无需代理） */
+export const PIPPIT_LOGIN_BASE = 'https://login-row.www.capcut.com'
+
 /** Pippit App ID（注意：与 x-subject-appid 不同） */
 export const PIPPIT_AID = '573081'
 
@@ -25,6 +28,20 @@ export const PIPPIT_DEFAULT_HEADERS: Record<string, string> = {
 
 /** Pippit 默认模型 */
 export const PIPPIT_DEFAULT_MODEL = 'pippit-nest'
+
+/** Pippit 登录相关端点 */
+export const PIPPIT_LOGIN_PATHS = {
+  /** 区域检测 */
+  REGION: '/passport/web/region/',
+  /** 邮箱登录 */
+  EMAIL_LOGIN: '/passport/web/email/login/',
+  /** 发送验证码 */
+  SEND_CODE: '/passport/web/email/send_code/',
+  /** 验证验证码 */
+  CODE_VERIFY: '/passport/web/email/register/code_verify/',
+  /** 注册+自动登录 */
+  REGISTER_VERIFY_LOGIN: '/passport/web/email/register_verify_login/',
+} as const
 
 // ── 共享 API 路径（xyq/pippit 共用，定义在 bytedance/constants.ts） ──
 

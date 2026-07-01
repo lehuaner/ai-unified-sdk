@@ -19,3 +19,40 @@ export interface PippitProviderConfig {
   /** 日志处理器 */
   logHandler?: LogHandler
 }
+
+// ── 登录类型 ──
+
+/** 邮箱登录结果 */
+export interface PippitLoginResult {
+  /** 主会话 ID */
+  sessionid: string
+  /** 所有 Cookies */
+  cookies: Record<string, string>
+}
+
+// ── AK 管理类型 ──
+
+/** AK 信息 */
+export interface AkInfo {
+  akId: string
+  token: string
+  tokenName: string
+  tokenStatus: string
+  expiredAt: number
+}
+
+/** 创建 AK 结果 */
+export interface AkCreateResult {
+  akId: string
+  token: string
+  tokenName: string
+  expiredAt: number
+}
+
+// ── 注册类型 ──
+
+/** Pippit 注册选项扩展 */
+export interface PippitRegisterOptions {
+  /** 可选：预获取的验证码，提供后内部自动构造 waitForCode 闭包 */
+  verificationCode?: string
+}

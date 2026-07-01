@@ -61,6 +61,7 @@ export interface ModelInfo {
   description: string
   category: string
   docUrl: string
+  params?: Array<{ name: string; type: string; required: boolean; enum?: string[]; default?: string; description?: string }>
 }
 
 export type ModelCategory =

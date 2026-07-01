@@ -8,6 +8,7 @@
 import type { ByteDanceClient } from '../client.js'
 import type { Logger } from '../../../core/logger.js'
 import { FileUploader } from '../utils/imagex.js'
+import { API_PATHS } from '../constants.js'
 
 /** 素材上传结果 */
 export interface UploadResult {
@@ -19,12 +20,16 @@ export interface UploadResult {
 
 export class UploadModule {
   private uploader: FileUploader
+  private client: ByteDanceClient
+  private logger: Logger
 
   constructor(
     client: ByteDanceClient,
     logger: Logger,
     platform: string,
   ) {
+    this.client = client
+    this.logger = logger
     this.uploader = new FileUploader(client, logger, platform)
   }
 
@@ -59,5 +64,26 @@ export class UploadModule {
   async uploadAudio(buffer: Buffer): Promise<UploadResult> {
     const result = await this.uploader.uploadMedia(buffer, 'audio')
     return { uri: result.storeUri, vid: result.vid }
+  }
+
+  /**
+   * 查询本地素材列表
+   *
+   * @param cursor - 分页游标，默认 "0"
+   * @param count - 获取条数，默认 20
+   * @returns 素材列表
+   */
+  async getLocalItemList(cursor: string = '0', count: number = 20): Promise<Record<string, unknown>[]> {
+    this.logger.log('info', '查询本地素材列表', { cursor, count })
+
+    const resp = await this.client.post<Record<string, unknown>>(
+      API_PATHS.GET_LOCAL_ITEM_LIST,
+      { cursor, count },
+    )
+
+    const data = resp.data as Record<string, unknown> | undefined
+    const list = (data?.list as Record<string, unknown>[]) ?? []
+    this.logger.log('info', `素材列表: ${list.length} 条`)
+    return list
   }
 }
