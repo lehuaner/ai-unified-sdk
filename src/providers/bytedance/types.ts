@@ -223,3 +223,59 @@ export interface DraftComponent {
     }
   }
 }
+
+// ── 积分历史 ──
+
+/** 积分历史记录项 */
+export interface CreditHistoryItem {
+  id: string
+  amount: number
+  type: string
+  description: string
+  createdAt: string
+  [key: string]: unknown
+}
+
+// ── 用户信息 ──
+
+/** 用户个人信息 */
+export interface UserInfo {
+  userId: string
+  nickname: string
+  avatar: string
+  email: string
+  [key: string]: unknown
+}
+
+// ── 会员信息 ──
+
+/** 会员/订阅信息 */
+export interface SubscriptionInfo {
+  level: string
+  expireTime: string
+  autoRenew: boolean
+  [key: string]: unknown
+}
+
+// ── 价格列表 ──
+
+/** 价格列表项 */
+export interface PriceListItem {
+  id: string
+  name: string
+  price: number
+  originalPrice: number
+  credits: number
+  [key: string]: unknown
+}
+
+// ── 工作区列表 ──
+
+/** 工作区/作品列表项 */
+export interface WorkspaceItem {
+  id: string
+  name: string
+  status: number
+  createdAt: string
+  [key: string]: unknown
+}

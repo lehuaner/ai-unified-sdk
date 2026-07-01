@@ -6,7 +6,8 @@
  */
 
 import type { ByteDanceClient } from '../client.js'
-import type { HistoryItem, QueueInfo } from '../types.js'
+import type { HistoryItem, QueueInfo, WorkspaceItem } from '../types.js'
+import { API_PATHS } from '../constants.js'
 import { AISDKError } from '../../../core/errors.js'
 
 /**
@@ -42,6 +43,37 @@ export class HistoryModule {
   }
 
   /**
+   * 获取工作区列表
+   *
+   * 通过 `workspace/list` 端点获取当前用户的作品/任务列表。
+   * 注意：Dreamina HK 域可能不支持该端点。
+   *
+   * @param offset - 分页偏移，默认 0
+   * @param limit - 每页条数，默认 30
+   * @returns 工作区记录列表
+   */
+  async getWorkspaceList(offset: number = 0, limit: number = 30): Promise<WorkspaceItem[]> {
+    try {
+      const resp = await this.client.post<Record<string, unknown>>(
+        API_PATHS.WORKSPACE_LIST,
+        {
+          cursor: String(offset),
+          count: limit,
+          http_common_info: { aid: this.client.getAppId() },
+        },
+      )
+      const data = resp.data as Record<string, unknown> | undefined
+      return (data?.workspace_list as WorkspaceItem[]) ?? []
+    } catch (error) {
+      if (error instanceof AISDKError) {
+        this.client.logger.log('warn', 'workspace/list 不支持，返回空列表')
+        return []
+      }
+      throw error
+    }
+  }
+
+  /**
    * 查询任务队列状态
    *
    * 通过 `workspace/list` 端点获取当前队列中的任务数量。
@@ -52,7 +84,7 @@ export class HistoryModule {
   async getQueueInfo(): Promise<QueueInfo> {
     try {
       const resp = await this.client.post<Record<string, unknown>>(
-        '/mweb/v1/workspace/list',
+        API_PATHS.WORKSPACE_LIST,
         {
           cursor: '0',
           count: 10,
@@ -78,7 +110,7 @@ export class HistoryModule {
     } catch (error) {
       // Dreamina HK 不支持 workspace/list，返回零值
       if (error instanceof AISDKError) {
-        this.client.logger.log('warn', 'workspace/list 不支持，队列状态返回零值')
+        this.client.logger.log('warn', 'workspace/list 不支持或异常，队列状态返回零值')
         return { pending: 0, processing: 0, completed: 0 }
       }
       throw error

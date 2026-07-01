@@ -11,7 +11,8 @@
 
 import { BaseProvider, type ProviderInfo, type AccountStatus, type CapabilityType } from '../../core/base-provider.js'
 import type { SDKConfig } from '../../core/config.js'
-import type { ByteDanceConfig, CreditBalance, HistoryItem, QueueInfo } from './types.js'
+import type { ByteDanceConfig, CreditBalance, HistoryItem, QueueInfo, CreditHistoryItem, UserInfo, SubscriptionInfo, PriceListItem, WorkspaceItem } from './types.js'
+import { downloadFiles, type DownloadResult } from '../../utils/download.js'
 import { ByteDanceClient } from './client.js'
 import { ByteDanceImageGeneration } from './capabilities/image-generation.js'
 import { ByteDanceVideoGeneration } from './capabilities/video-generation.js'
@@ -124,5 +125,69 @@ export class ByteDanceProvider extends BaseProvider {
   /** 获取任务队列状态 */
   async getQueueInfo(): Promise<QueueInfo> {
     return this.historyModule.getQueueInfo()
+  }
+
+  /** 获取积分使用历史 */
+  async getCreditHistory(count?: number, cursor?: string): Promise<CreditHistoryItem[]> {
+    return this.accountModule.getCreditHistory(count, cursor)
+  }
+
+  /** 获取用户个人信息 */
+  async getUserInfo(): Promise<UserInfo> {
+    return this.accountModule.getUserInfo()
+  }
+
+  /** 获取会员/订阅信息 */
+  async getSubscriptionInfo(): Promise<SubscriptionInfo> {
+    return this.accountModule.getSubscriptionInfo()
+  }
+
+  /** 获取价格列表 */
+  async getPriceList(): Promise<PriceListItem[]> {
+    return this.accountModule.getPriceList()
+  }
+
+  /** 获取未读消息数 */
+  async getUnreadCount(): Promise<number> {
+    return this.accountModule.getUnreadCount()
+  }
+
+  /** 获取工作区列表 */
+  async getWorkspaceList(offset?: number, limit?: number): Promise<WorkspaceItem[]> {
+    return this.historyModule.getWorkspaceList(offset, limit)
+  }
+
+  /**
+   * 下载生成结果
+   *
+   * 等待生成任务完成后，自动下载所有结果图片到本地目录。
+   *
+   * @param historyId - 生成任务的历史记录 ID
+   * @param outputDir - 本地输出目录
+   * @returns 下载结果数组
+   */
+  async downloadGenerationResults(historyId: string, outputDir: string): Promise<DownloadResult[]> {
+    const historyItem = await this.historyModule.pollGenerationResult(historyId)
+    const urls: string[] = []
+
+    for (const item of historyItem.itemList) {
+      // 提取 large_images 中的图片 URL
+      const largeImages = item.image?.large_images
+      if (largeImages) {
+        for (const img of largeImages) {
+          if (img.image_url) urls.push(img.image_url)
+        }
+      }
+      // 提取 cover_url（如果有）
+      if (item.common_attr?.cover_url) {
+        urls.push(item.common_attr.cover_url)
+      }
+    }
+
+    if (urls.length === 0) {
+      return []
+    }
+
+    return downloadFiles(urls, { outputDir })
   }
 }
