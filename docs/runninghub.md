@@ -5,7 +5,7 @@ RunningHub 是一个云端 AI 创作平台，提供 126+ 标准模型 API（图�
 ## 快速开始
 
 ```typescript
-import { AISDK } from 'ai-sdk'
+import { AISDK } from 'ai-unified-sdk'
 
 const sdk = new AISDK({
   providers: {
@@ -44,7 +44,7 @@ SDK 支持通过手机号/邮箱+密码直接登录，自动获取 Token 和 API
 #### CN 版（手机号）
 
 ```typescript
-import { RHPasswordLogin } from 'ai-sdk/providers/runninghub'
+import { RHPasswordLogin } from 'ai-unified-sdk/providers/runninghub'
 
 const login = new RHPasswordLogin({ region: 'cn' })
 
@@ -336,7 +336,7 @@ const sdk = new AISDK({
 ## 错误处理
 
 ```typescript
-import { AISDKError, NetworkError } from 'ai-sdk'
+import { AISDKError, NetworkError } from 'ai-unified-sdk'
 
 try {
   await rh.model.run('vidu-i2v-q2-pro', { prompt: 'test' })

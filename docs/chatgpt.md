@@ -11,7 +11,7 @@ npm install ai-sdk
 ### 1. 通过 SDK 统一入口使用
 
 ```typescript
-import { AISDK } from 'ai-sdk'
+import { AISDK } from 'ai-unified-sdk'
 
 const sdk = new AISDK({
   providers: {
@@ -40,7 +40,7 @@ console.log(response.text)
 ### 2. 直接使用 ChatGPT Provider
 
 ```typescript
-import { ChatGPTProvider } from 'ai-sdk/providers/chatgpt'
+import { ChatGPTProvider } from 'ai-unified-sdk/providers/chatgpt'
 
 // 使用 access_token（登录用户模式）
 const provider = new ChatGPTProvider({
@@ -64,7 +64,7 @@ const provider = new ChatGPTProvider()
 SDK 提供注册能力，邮箱和验证码由调用者提供：
 
 ```typescript
-import { ChatGPTRegister } from 'ai-sdk/providers/chatgpt'
+import { ChatGPTRegister } from 'ai-unified-sdk/providers/chatgpt'
 
 const register = new ChatGPTRegister({ proxy: 'http://127.0.0.1:7897' })
 
@@ -103,7 +103,7 @@ console.log(result)
 ## Token 刷新
 
 ```typescript
-import { ChatGPTTokenRefresh } from 'ai-sdk/providers/chatgpt'
+import { ChatGPTTokenRefresh } from 'ai-unified-sdk/providers/chatgpt'
 
 const tokenRefresh = new ChatGPTTokenRefresh()
 
@@ -130,7 +130,7 @@ const email = ChatGPTTokenRefresh.getTokenEmail(accessToken)
 ## OAuth 登录
 
 ```typescript
-import { ChatGPTOAuthLogin } from 'ai-sdk/providers/chatgpt'
+import { ChatGPTOAuthLogin } from 'ai-unified-sdk/providers/chatgpt'
 
 const oauth = new ChatGPTOAuthLogin()
 
@@ -155,7 +155,7 @@ console.log(tokens.accessToken)
 ### 基本用法
 
 ```typescript
-import { ChatGPTPasswordLogin } from 'ai-sdk/providers/chatgpt'
+import { ChatGPTPasswordLogin } from 'ai-unified-sdk/providers/chatgpt'
 
 const login = new ChatGPTPasswordLogin()
 
@@ -238,7 +238,7 @@ console.log(result.sourceType)  // 'password+push'
 ### 直接 OTP 登录
 
 ```typescript
-import { ChatGPTOtpLogin } from 'ai-sdk/providers/chatgpt'
+import { ChatGPTOtpLogin } from 'ai-unified-sdk/providers/chatgpt'
 
 const login = new ChatGPTOtpLogin()
 
@@ -457,7 +457,7 @@ const provider = new ChatGPTProvider({
 如需更细粒度的控制，可直接使用 `ChatGPTApiClient`：
 
 ```typescript
-import { ChatGPTApiClient } from 'ai-sdk/providers/chatgpt'
+import { ChatGPTApiClient } from 'ai-unified-sdk/providers/chatgpt'
 
 const api = new ChatGPTApiClient({
   accessToken: 'your-token',
@@ -489,7 +489,7 @@ const conversation = await api.getConversation('conversation-id')
 SDK 内置 `HttpClient` 类，自动管理 Cookie 和重定向，类似 Python 的 `curl_cffi.Session`：
 
 ```typescript
-import { HttpClient } from 'ai-sdk'
+import { HttpClient } from 'ai-unified-sdk'
 
 const client = new HttpClient({
   defaultHeaders: { 'User-Agent': 'MyApp/1.0' },
@@ -532,7 +532,7 @@ retry: 3  // 等同于 { retries: 3, retryDelay: 1500 }
 SDK 提供底层 PoW 计算工具，用于 ChatGPT 的 sentinel 验证：
 
 ```typescript
-import { buildProofToken, buildLegacyRequirementsToken, parsePoWResources } from 'ai-sdk'
+import { buildProofToken, buildLegacyRequirementsToken, parsePoWResources } from 'ai-unified-sdk'
 
 // 从 HTML 中提取 PoW 资源
 const { scriptSources, dataBuild } = parsePoWResources(htmlContent)
@@ -589,7 +589,7 @@ import {
   TaskCompletedNoResultError,
   RegisterError,
   OAuthLoginError,
-} from 'ai-sdk'
+} from 'ai-unified-sdk'
 
 try {
   for await (const event of provider.textToImage.generateStream({ prompt: '...' })) {

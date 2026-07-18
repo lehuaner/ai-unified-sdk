@@ -19,7 +19,7 @@ npm install puppeteer-core
 ## 快速开始
 
 ```typescript
-import { AISDK } from 'ai-sdk'
+import { AISDK } from 'ai-unified-sdk'
 
 const sdk = new AISDK({
   providers: {
@@ -82,7 +82,7 @@ sdk.runninghub.videoGeneration.generate(...)  // 直接用 RunningHub
 自动管理 Cookie、重定向、重试、代理的 HTTP 客户端，所有 Provider 内部复用：
 
 ```typescript
-import { HttpClient } from 'ai-sdk'
+import { HttpClient } from 'ai-unified-sdk'
 
 const client = new HttpClient({
   proxy: 'http://127.0.0.1:7897',
