@@ -21,7 +21,7 @@ export async function createProxyFetch(proxyUrl: string): Promise<typeof fetch> 
   const { ProxyAgent } = await import('undici')
   const agent = new ProxyAgent(proxyUrl)
 
-  return async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  return async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
     return fetch(input, { ...init, dispatcher: agent as any })
   }
 }

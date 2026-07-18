@@ -652,9 +652,6 @@ Provider 注册使用**工厂注册表模式**，新增 Provider 只需在两处
 export interface ProviderConfigs {
   chatgpt?: ChatGPTProviderConfig
   runninghub?: RunningHubProviderOptions
-  bytedance?: ByteDanceConfig
-  pippit?: PippitProviderConfig
-  xyq?: XiaoYunqueConfig
   'your-provider'?: YourProviderConfig  // 新增
 }
 ```
@@ -665,9 +662,6 @@ export interface ProviderConfigs {
 const PROVIDER_FACTORIES: Record<string, ProviderFactory> = {
   chatgpt: (c) => new ChatGPTProvider(c as ChatGPTProviderConfig),
   runninghub: (c) => new RunningHubProvider(c as RunningHubProviderOptions),
-  bytedance: (c) => new ByteDanceProvider(c as ByteDanceConfig),
-  pippit: (c) => new PippitProvider(c as PippitProviderConfig),
-  xyq: (c) => new XiaoYunqueProvider(c as XiaoYunqueConfig),
   'your-provider': (c) => new YourProvider(c as YourProviderConfig),  // 新增
 }
 ```

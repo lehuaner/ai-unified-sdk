@@ -481,8 +481,7 @@ describe('withPipeline 图像生成', () => {
 | `TEST_RECORD_DIR` | 测试记录目录 |
 | `TEST_CAPTCHA_E2E` | 是否运行验证码 E2E 测试 |
 | `TEST_CHROME_PATH` | Chrome 浏览器路径 |
-| `TEST_JIMENG_PHONE` | 即梦测试手机号 |
-| `TEST_XIAOYUNQUE_PHONE` | 小云雀测试手机号 |
+
 
 新增 Provider 时，在 `test/.env.example` 中补充对应的环境变量。
 

@@ -8,7 +8,36 @@ npm install ai-sdk
 
 ## 快速开始
 
-### 1. 文本对话
+### 1. 通过 SDK 统一入口使用
+
+```typescript
+import { AISDK } from 'ai-sdk'
+
+const sdk = new AISDK({
+  providers: {
+    chatgpt: {
+      accessToken: 'your-access-token',
+      proxy: 'http://127.0.0.1:7897',  // 可选，代理地址
+    },
+  },
+})
+
+// 流式对话
+for await (const event of sdk.chat.sendStream({
+  messages: [{ role: 'user', content: '你好' }],
+})) {
+  if (event.type === 'text') process.stdout.write(event.delta)
+  if (event.type === 'done') console.log('\n[完成]')
+}
+
+// 非流式对话
+const response = await sdk.chat.send({
+  messages: [{ role: 'user', content: '你好' }],
+})
+console.log(response.text)
+```
+
+### 2. 直接使用 ChatGPT Provider
 
 ```typescript
 import { ChatGPTProvider } from 'ai-sdk/providers/chatgpt'
@@ -18,18 +47,9 @@ const provider = new ChatGPTProvider({
   accessToken: 'your-access-token',
   proxy: 'http://127.0.0.1:7897',  // 可选，代理地址
 })
-
-// 流式对话
-for await (const event of provider.textToText.stream({
-  messages: [{ role: 'user', content: '你好' }],
-  model: 'auto',
-})) {
-  if (event.delta) process.stdout.write(event.delta)
-  if (event.finishReason === 'stop') console.log('\n[完成]')
-}
 ```
 
-### 2. 匿名模式
+### 3. 匿名模式
 
 不传 `accessToken` 即可使用匿名模式（功能受限）：
 

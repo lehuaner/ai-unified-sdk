@@ -6,7 +6,8 @@ export function pLimit(concurrency: number) {
   function next(): void {
     if (queue.length > 0 && activeCount < concurrency) {
       activeCount++
-      queue.shift()!()
+      const task = queue.shift()
+      if (task) task()
     }
   }
 

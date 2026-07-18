@@ -62,8 +62,12 @@ export class ChatGPTFileGeneration implements FileGenerationCapability {
           data: buffer,
           size: buffer.length,
         })
-      } catch {
-        // skip failed downloads
+      } catch (err) {
+        this.ctx.logger.log('warn', '文件下载失败 (已跳过)', {
+          conversationId: result.conversationId,
+          sandboxPath: path,
+          error: err instanceof Error ? err.message : String(err),
+        })
       }
     }
 

@@ -26,8 +26,6 @@ import type { LyricsGenerationCapability } from './capabilities/lyrics-generatio
 export interface ProviderConfigs {
   chatgpt?: ChatGPTProviderConfig
   runninghub?: RunningHubProviderOptions
-  openai?: Record<string, unknown>
-  kling?: Record<string, unknown>
 }
 
 /** Provider 工厂函数类型 */
