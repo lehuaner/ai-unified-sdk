@@ -25,10 +25,6 @@ export { newUuid } from './utils/uuid.js'
 
 export { HttpClient, type HttpClientOptions, type RetryStrategy } from './utils/http-client.js'
 
-// Browser Pool（共享浏览器池，页面抓取等功能复用）
-export { BrowserPool, BrowserWrapper, getAntiDetectionScript, BrowserPoolError } from './browser/index.js'
-export type { BrowserPoolOptions, PageHandle } from './browser/index.js'
-
 // Providers
 export { ChatGPTProvider, ChatGPTApiClient } from './providers/chatgpt/index.js'
 export type { ChatGPTProviderConfig, ChatRequirements, ChatRequirementsResponse, ImageUploadMeta, FileUploadMeta, ConversationState, ConversationEvent, ChatGPTUserInfo, ChatGPTFingerprint } from './providers/chatgpt/types.js'

@@ -12,8 +12,6 @@ import {
 } from './core/middleware.js'
 import { ChatGPTProvider, type ChatGPTProviderConfig } from './providers/chatgpt/index.js'
 import { RunningHubProvider, type RunningHubProviderOptions } from './providers/runninghub/index.js'
-import { BrowserPool, type BrowserPoolOptions } from './browser/index.js'
-
 import type { ChatCapability } from './capabilities/chat.js'
 import type { ImageGenerationCapability, ImageGenerationRequest, ImageGenerationResponse, ImageGenerationProcessEvent } from './capabilities/image-generation.js'
 import type { FileGenerationCapability } from './capabilities/file-generation.js'
@@ -57,14 +55,11 @@ export class AISDK extends EventEmitter<SDKEvents> {
   private _imageGeneration: ImageGenerationCapability | null = null
   private _videoGeneration: VideoGenerationCapability | null = null
   private _audioGeneration: AudioGenerationCapability | null = null
-  private _browserPool: BrowserPool | null = null
-  private _browserPoolOptions?: BrowserPoolOptions
 
   constructor(options?: {
     config?: Partial<SDKConfig>
     providers?: ProviderConfigs
     middlewares?: Middleware[]
-    browserPool?: BrowserPoolOptions
   }) {
     super()
     this.config = mergeConfig(DEFAULT_CONFIG, options?.config)
@@ -113,8 +108,6 @@ export class AISDK extends EventEmitter<SDKEvents> {
       AudioGenerationRequest, AudioGenerationResponse, AudioGenerationProcessEvent, AudioGenerationCapability
     >(this.pipelineCtx, '音频生成', 'audioGeneration') as AudioGenerationCapability
 
-    // 保存浏览器池选项（懒初始化）
-    this._browserPoolOptions = options?.browserPool
   }
 
   // ── 配置管理（三层覆盖） ──
@@ -203,20 +196,6 @@ export class AISDK extends EventEmitter<SDKEvents> {
   /** 获取请求管线（用于高级用户手动注入请求） */
   get requestPipeline(): RequestPipeline { return this.pipeline }
 
-  // ── 浏览器池 ──
-
-  /** 共享浏览器池（懒初始化，跨功能复用） */
-  get browserPool(): BrowserPool {
-    if (!this._browserPool) {
-      this._browserPool = new BrowserPool({
-        ...this._browserPoolOptions,
-        logHandler: this._browserPoolOptions?.logHandler ?? this.config.logHandler,
-      })
-      this.emit('browser:launched', { instanceCount: 1 })
-    }
-    return this._browserPool
-  }
-
   listProviders(): Array<ProviderInfo & { name: string }> {
     return Array.from(this.providers.entries()).map(([name, provider]) => ({ ...provider.info, name }))
   }
@@ -251,13 +230,6 @@ export class AISDK extends EventEmitter<SDKEvents> {
    * 但浏览器相关功能（页面抓取）不可用。
    */
   async close(): Promise<void> {
-    // 关闭共享浏览器池
-    if (this._browserPool) {
-      await this._browserPool.close()
-      this._browserPool = null
-      this.emit('browser:closed', { remaining: 0 })
-    }
-
     // 关闭 Provider 持有的资源（如 HTTP 连接池）
     for (const provider of this.providers.values()) {
       const closeable = provider as { close?: () => Promise<void> }

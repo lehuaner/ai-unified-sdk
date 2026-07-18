@@ -56,6 +56,4 @@ export interface SDKEvents {
   'auth:oauth-started': { provider: string; sessionId: string }
   'auth:oauth-completed': { provider: string; sessionId: string }
   'auth:token-refreshed': { provider: string; success: boolean }
-  'browser:launched': { instanceCount: number }
-  'browser:closed': { remaining: number }
 }

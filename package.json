@@ -22,10 +22,6 @@
       "types": "./dist/auth/index.d.ts",
       "import": "./dist/auth/index.js"
     },
-    "./browser": {
-      "types": "./dist/browser/index.d.ts",
-      "import": "./dist/browser/index.js"
-    },
     "./providers/chatgpt": {
       "types": "./dist/providers/chatgpt/index.d.ts",
       "import": "./dist/providers/chatgpt/index.js"
@@ -48,20 +44,11 @@
   },
   "devDependencies": {
     "@types/node": "^25.9.3",
-    "puppeteer-core": "^25.1.0",
     "typescript": "^5.5",
     "vitest": "^3.0"
   },
   "dependencies": {
     "undici": "^7.27.2"
-  },
-  "peerDependencies": {
-    "puppeteer-core": "^25.1.0"
-  },
-  "peerDependenciesMeta": {
-    "puppeteer-core": {
-      "optional": true
-    }
   },
   "repository": {
     "type": "git",
