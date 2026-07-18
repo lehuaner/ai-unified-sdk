@@ -19,9 +19,10 @@ export function createRequestContext(
   config: SDKConfig,
   traceId?: string,
 ): RequestContext {
+  const counter = ++globalTraceCounter
   return {
-    traceId: traceId ?? `trace-${Date.now()}-${++globalTraceCounter}`,
-    requestId: `req-${Date.now()}-${++globalTraceCounter}`,
+    traceId: traceId ?? `trace-${Date.now()}-${counter}`,
+    requestId: `req-${Date.now()}-${counter}`,
     provider,
     capability,
     startTime: Date.now(),

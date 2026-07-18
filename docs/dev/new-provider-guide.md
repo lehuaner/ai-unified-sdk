@@ -18,7 +18,7 @@ src/
 └── index.ts        公共导出入口
 ```
 
-> **注意**：验证码、反爬等 Provider 专属领域服务不作为顶层目录，而是放在对应 Provider 内部（如 `providers/bytedance/captcha/`、`providers/chatgpt/utils/sentinel.ts`）。同样，同一厂商的多个产品（如字节的即梦、Pippit、小云雀）作为子 Provider 放在厂商目录下（`providers/bytedance/pippit/`、`providers/bytedance/xyq/`），不独立为顶层 Provider。
+> **注意**：反爬等 Provider 专属领域服务不作为顶层目录，而是放在对应 Provider 内部（如 `providers/chatgpt/utils/sentinel.ts`）。
 
 **依赖方向单向无环**：`core` ← `capabilities`/`auth` ← `providers` ← `sdk.ts` ← `index.ts`。新 Provider 的代码只能向上依赖，不可反向引用。
 
@@ -282,11 +282,10 @@ const dataUri = bufferToDataUri(buffer, 'image/png') // 支持 Buffer 和 ArrayB
 
 #### 能力基类（推荐模式）
 
-RunningHub 的 `RHBaseCapability` 和 ByteDance 的 `ByteDanceBaseCapability` 是能力层抽象的正确范本。新 Provider 如果有多种生成类能力（image/video/audio 等），**必须建立能力基类**，提取 `generate`/`generateStream`/`submit` 骨架，子类只提供配置规格：
+RunningHub 的 `RHBaseCapability` 是能力层抽象的正确范本。新 Provider 如果有多种生成类能力（image/video/audio 等），**必须建立能力基类**，提取 `generate`/`generateStream`/`submit` 骨架，子类只提供配置规格：
 
 ```typescript
-// 参考 src/providers/runninghub/base-capability.ts 或
-// src/providers/bytedance/capabilities/base-capability.ts
+// 参考 src/providers/runninghub/base-capability.ts
 ```
 
 子类平均只需 30-50 行代码（仅提供 `buildParams` + `mapResult` + `resolveModel` 差异点）。
@@ -779,25 +778,13 @@ export class YourImageGeneration extends RHBaseCapability<Req, Resp, Event> {
 
 如果新 Provider 的各能力共享相同的"提交任务 → 轮询 → 取结果"流程，推荐抽取类似基类。
 
-### 嵌套子 Provider 模式（参考 ByteDance）
+### 嵌套子 Provider 模式
 
-适用于同一厂商有多个独立产品、且共享签名算法或业务流程的场景。
+适用于同一厂商有多个独立产品、且共享 API 端点或业务流程的场景。
 
-- 厂商主 Provider（`bytedance/`）承载核心能力（即梦的图像/视频/音频生成）
-- 子产品（`pippit/`、`xyq/`）作为厂商目录下的子 Provider，各自独立注册到 SDK
+- 厂商主 Provider 承载核心能力
+- 子产品作为厂商目录下的子 Provider，各自独立注册到 SDK
 - 子产品共享的基类和工具放在厂商目录的 `capabilities/` 和 `utils/` 下
-- 厂商专属领域服务（如 `captcha/`）也放在厂商目录内部
-
-```
-providers/bytedance/
-├── client.ts               主 Provider HTTP 客户端
-├── index.ts                主 Provider 装配
-├── capabilities/           主 Provider 能力 + 子产品共享基类
-├── utils/                  签名算法等共享工具
-├── captcha/                验证码领域服务（引擎 + 产品适配器）
-├── pippit/                 子 Provider（独立 client + capabilities）
-└── xyq/                    子 Provider（独立 client + capabilities）
-```
 
 **关键原则**：子 Provider 虽然物理上嵌套在厂商目录下，但在 SDK 层面是平等的独立 Provider——各自在 `PROVIDER_FACTORIES` 注册，各自有独立的 `ProviderConfigs` 条目和统一路由 Record 槽位。
 
@@ -807,36 +794,9 @@ providers/bytedance/
 
 当同一厂商的多个子产品共享 API 端点、签名算法或业务流程时，将共享代码放在**厂商 Provider 目录内部**，而非跨 Provider 提取到公共目录。这样保持了"谁的知识归谁管"的原则，避免出现无人认领的 `_shared/` 灰色地带。
 
-以 `providers/bytedance/` 为例，其内部共享代码分布如下：
-
-| 文件 | 用途 | 使用者 |
-|------|------|--------|
-| `capabilities/agent-task.ts` | Agent 任务提交/轮询通用逻辑 | pippit, xyq |
-| `capabilities/nest-image-generation.ts` | Nest 图像生成参数化基类 | pippit, xyq |
-| `constants.ts`（`AGENT_API_PATHS`） | pippit/xyq 共享 API 路径常量 | pippit, xyq |
-| `utils/bytedance-waf.ts` | 字节系签名算法（computeSign/XBogus/XGnarly） | bytedance 主 Provider, xyq |
-
-**目录结构示例**：
-
-```
-providers/bytedance/
-├── capabilities/
-│   ├── agent-task.ts              ← pippit/xyq 共享的任务基类
-│   ├── nest-image-generation.ts   ← pippit/xyq 共享的图像生成基类
-│   └── image-generation.ts        ← bytedance 主 Provider 自己的图像生成
-├── utils/
-│   └── bytedance-waf.ts           ← 字节系签名算法
-├── captcha/                       ← 验证码领域服务（引擎 + 适配器）
-├── pippit/                        ← 子 Provider
-│   └── capabilities/image-generation.ts  ← extends NestImageGeneration
-├── xyq/                           ← 子 Provider
-│   └── capabilities/image-generation.ts  ← extends NestImageGeneration
-└── ...
-```
-
 **新增 Provider 时**：
 
-- 如果新 Provider 属于已有厂商（如字节系新产品），将共享代码放在该厂商目录的 `capabilities/` 或 `utils/` 下，子 Provider 通过相对路径引用。
+- 如果新 Provider 属于已有厂商，将共享代码放在该厂商目录的 `capabilities/` 或 `utils/` 下，子 Provider 通过相对路径引用。
 - 如果新 Provider 属于全新厂商且与现有 Provider 无共享逻辑，无需考虑共享代码问题。
 - **禁止**创建 `providers/_shared/` 或类似的跨厂商公共目录。跨厂商的通用逻辑应下沉到 `core/` 或 `utils/`。
 

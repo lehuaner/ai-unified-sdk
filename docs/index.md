@@ -1,6 +1,6 @@
 # AI Unified SDK
 
-多厂商 AI 能力聚合 SDK，统一封装 ChatGPT、RunningHub、字节系（即梦/Dreamina/小云雀/Pippit）的对话、图片/视频/音频生成、文件生成等能力，提供一致的开发体验。
+多厂商 AI 能力聚合 SDK，统一封装 ChatGPT、RunningHub 的对话、图片/视频/音频生成、文件生成等能力，提供一致的开发体验。
 
 ## 安装
 
@@ -8,7 +8,7 @@
 npm install ai-sdk
 ```
 
-验证码 / 扫码登录功能需要额外安装：
+浏览器自动化功能需要额外安装：
 
 ```bash
 npm install puppeteer-core
@@ -25,17 +25,13 @@ const sdk = new AISDK({
   providers: {
     chatgpt: { accessToken: 'your-token' },
     runninghub: { apiKey: 'your-api-key' },
-    bytedance: {
-      platform: 'jimeng',
-      sessionCookies: 'sessionid=xxxxxxxx',
-    },
   },
 })
 
 // 统一能力：指定 Provider
 const result = await sdk.imageGeneration.generate({
   prompt: '一只可爱的猫咪',
-  provider: 'bytedance',
+  provider: 'runninghub',
 })
 ```
 
@@ -45,9 +41,6 @@ const result = await sdk.imageGeneration.generate({
 |----------|----------|:----:|:----:|:----:|:----:|:----:|:--:|:----:|:----:|
 | [ChatGPT](./chatgpt.md) | Access Token / OAuth / 密码 / OTP | ✓ | ✓ | - | - | ✓ | - | - | 可选 |
 | [RunningHub](./runninghub.md) | API Key / 密码登录 | - | ✓ | ✓ | ✓ | - | ✓ | ✓ | 可选 |
-| [ByteDance](./bytedance.md) (即梦/Dreamina) | Session Cookies / 邮箱 / 扫码 | - | ✓ | ✓ | ✓ | - | - | - | 可选 |
-| [ByteDance](./bytedance.md) · 小云雀 | Session Cookies | - | ✓ | - | - | - | - | - | 通常不需要 |
-| [ByteDance](./bytedance.md) · Pippit | AK Bearer Token | - | ✓ | - | - | - | - | - | **必需** |
 
 > 点击 Provider 名称查看完整使用指南。
 
@@ -57,7 +50,7 @@ SDK 通过 `sdk.imageGeneration` / `sdk.videoGeneration` / `sdk.audioGeneration`
 
 ```typescript
 // 必须指定 provider
-await sdk.imageGeneration.generate({ prompt: '...', provider: 'bytedance' })
+await sdk.imageGeneration.generate({ prompt: '...', provider: 'runninghub' })
 
 // 未指定 provider → 抛出 PROVIDER_NOT_FOUND 错误
 // 指定了未注册的 provider → 抛出 PROVIDER_NOT_FOUND 错误
@@ -67,7 +60,6 @@ await sdk.imageGeneration.generate({ prompt: '...', provider: 'bytedance' })
 
 ```typescript
 sdk.chatgpt.imageGeneration.generate(...)    // 直接用 ChatGPT
-sdk.bytedance.imageGeneration.generate(...)   // 直接用即梦
 sdk.runninghub.videoGeneration.generate(...)  // 直接用 RunningHub
 ```
 
@@ -76,9 +68,9 @@ sdk.runninghub.videoGeneration.generate(...)  // 直接用 RunningHub
 | 属性 | 类型 | 说明 |
 |------|------|------|
 | `sdk.chat` | ChatCapability | 文本对话（ChatGPT） |
-| `sdk.imageGeneration` | 统一能力 | 图像生成（5 个 Provider） |
-| `sdk.videoGeneration` | 统一能力 | 视频生成（RunningHub / ByteDance） |
-| `sdk.audioGeneration` | 统一能力 | 音频生成（RunningHub / ByteDance） |
+| `sdk.imageGeneration` | 统一能力 | 图像生成（ChatGPT / RunningHub） |
+| `sdk.videoGeneration` | 统一能力 | 视频生成（RunningHub） |
+| `sdk.audioGeneration` | 统一能力 | 音频生成（RunningHub） |
 | `sdk.fileGeneration` | FileGeneration | 文件生成 PPT/PSD/PDF（ChatGPT） |
 | `sdk.model3DGeneration` | Model3DGeneration | 3D 模型生成（RunningHub） |
 | `sdk.lyricsGeneration` | LyricsGeneration | 歌词生成（RunningHub） |
@@ -101,16 +93,13 @@ const client = new HttpClient({
 
 ### BrowserPool
 
-浏览器池基础设施，验证码服务、扫码登录等功能共享复用，避免启动多个 Chrome 实例：
+浏览器池基础设施，扫码登录、页面抓取等功能共享复用，避免启动多个 Chrome 实例：
 
 ```typescript
 const sdk = new AISDK({
   browserPool: { chromePath: '/path/to/chrome', headless: false },
   // ...
 })
-
-// 验证码服务自动复用 browserPool
-await sdk.bytedanceCaptcha.solveWithAdapter(adapter, { phone: '...' })
 ```
 
 ### 中间件管线
@@ -163,8 +152,8 @@ const sdk = new AISDK({
     logLevel: 'warn',
   },
   providers: {
-    bytedance: {
-      // Provider 级覆盖：字节生成任务耗时较长
+    runninghub: {
+      // Provider 级覆盖：生成任务耗时较长
       timeout: 300000,
       maxRetries: 3,
       // ...
@@ -175,7 +164,7 @@ const sdk = new AISDK({
 // 单次请求级覆盖
 await sdk.imageGeneration.generate({
   prompt: '...',
-  provider: 'bytedance',
+  provider: 'runninghub',
   timeoutMs: 600000,
 })
 ```
@@ -184,7 +173,6 @@ await sdk.imageGeneration.generate({
 
 - [ChatGPT](./chatgpt.md) — 对话、图片生成、文件生成、OAuth/密码/OTP 登录、Token 刷新
 - [RunningHub](./runninghub.md) — 126+ 标准模型、ComfyUI 工作流、AI 应用、3D/歌词生成
-- [ByteDance](./bytedance.md) — 即梦/Dreamina/小云雀/Pippit、图片/视频/音频生成、验证码服务、扫码登录
 
 ## 开发者文档
 
@@ -195,9 +183,9 @@ await sdk.imageGeneration.generate({
 ## 资源管理
 
 ```typescript
-// 关闭 SDK 持有的所有资源（验证码服务 → 浏览器池 → Provider 连接）
+// 关闭 SDK 持有的所有资源（浏览器池 → Provider 连接）
 await sdk.close()
 
 // 关闭后仍可使用纯 HTTP 能力（chat/imageGeneration 等），
-// 但浏览器相关功能（验证码、扫码登录）不可用
+// 但浏览器相关功能（页面抓取）不可用
 ```

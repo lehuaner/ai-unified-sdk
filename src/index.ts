@@ -25,51 +25,9 @@ export { newUuid } from './utils/uuid.js'
 
 export { HttpClient, type HttpClientOptions, type RetryStrategy } from './utils/http-client.js'
 
-// Browser Pool（共享浏览器池，验证码与页面抓取等功能复用）
+// Browser Pool（共享浏览器池，页面抓取等功能复用）
 export { BrowserPool, BrowserWrapper, getAntiDetectionScript, BrowserPoolError } from './browser/index.js'
 export type { BrowserPoolOptions, PageHandle } from './browser/index.js'
-
-// Captcha（字节验证码服务 + 产品适配器）
-export {
-  ByteDanceCaptcha,
-  CaptchaEngine,
-  CookieJar,
-  CaptchaHttpClient,
-  buildCaptchaUrl,
-  DEFAULTS,
-  detectGap,
-  findSliderButton,
-  dragSlider,
-  delay,
-  CaptchaError,
-  BaseAdapter,
-  JimengAdapter,
-  XiaoYunqueAdapter,
-  hexEncode,
-  xorHexEncode,
-  genVerifyFp,
-  genLogId,
-} from './providers/bytedance/captcha/index.js'
-
-export type {
-  CaptchaChallenge,
-  CaptchaSolution,
-  SolveOptions,
-  ByteDanceCaptchaOptions,
-  CaptchaParams,
-  SolveResult,
-  CaptchaUrlParams,
-  GapResult,
-  SliderButtonInfo,
-  DragOptions,
-  RequestOptions,
-  HttpResponse,
-  TriggerParams,
-  VerifiedResult,
-  BaseAdapterOptions,
-  JimengAdapterOptions,
-  XiaoYunqueAdapterOptions,
-} from './providers/bytedance/captcha/index.js'
 
 // Providers
 export { ChatGPTProvider, ChatGPTApiClient } from './providers/chatgpt/index.js'
@@ -94,16 +52,6 @@ export type {
   WorkflowRecord,
   DownloadResult,
 } from './providers/runninghub/types.js'
-
-export { ByteDanceProvider } from './providers/bytedance/index.js'
-export type { ByteDanceConfig } from './providers/bytedance/index.js'
-export { ByteDanceQrLogin } from './providers/bytedance/index.js'
-export type { ByteDanceQrLoginOptions, UploadResult } from './providers/bytedance/index.js'
-
-export { PippitProvider } from './providers/bytedance/pippit/index.js'
-export type { PippitProviderConfig } from './providers/bytedance/pippit/index.js'
-export { XiaoYunqueProvider } from './providers/bytedance/xyq/index.js'
-export type { XiaoYunqueConfig } from './providers/bytedance/xyq/index.js'
 
 // SDK 主类
 export { AISDK, type ProviderConfigs } from './sdk.js'

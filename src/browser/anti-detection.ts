@@ -1,12 +1,19 @@
-/// <reference lib="dom" />
-
 /**
  * 反检测注入脚本
  *
  * 在页面加载前注入，隐藏自动化痕迹。
- * 从 examples/bytedance-captcha/src/anti-detection.js 迁移，移除了 WASM Hook 部分。
+ * 移除了 WASM Hook 部分的通用反检测脚本。
  * 返回的函数可直接传给 puppeteer 的 page.evaluateOnNewDocument。
+ *
+ * 注意：此代码在**浏览器环境**中执行（通过 page.evaluateOnNewDocument），
+ * 引用了 navigator/screen/WebGLRenderingContext 等浏览器专有 API，
+ * Node.js 类型系统中没有这些定义。使用 @ts-nocheck 和 `as any` 是
+ * Node.js 包注入浏览器脚本的标准实践。
+ *
+ * 重构建议：如果未来需要完整类型检查，可将此文件拆分为独立的 .js 文件
+ * 并放置在 browser/scripts/ 目录中，通过 copy 或 inline 方式加载。
  */
+// @ts-nocheck — 浏览器 API 在 Node.js 类型系统中不可用，见上方说明
 
 /**
  * 返回要在浏览器中执行的反检测注入函数

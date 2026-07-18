@@ -25,6 +25,8 @@ export interface DownloadOptions {
   filename?: string
   /** 是否覆盖已存在的文件，默认 false（自动加序号） */
   overwrite?: boolean
+  /** Provider 名称（用于错误信息） */
+  provider?: string
 }
 
 /** 下载结果 */
@@ -52,10 +54,12 @@ const DEFAULT_DOWNLOAD_TIMEOUT = 60_000
  * @throws {NetworkError} 网络请求失败
  */
 export async function downloadFile(url: string, options: DownloadOptions): Promise<DownloadResult> {
+  const provider = options.provider ?? 'download'
+
   if (!url || typeof url !== 'string') {
     throw new FileValidationError({
       message: '下载 URL 为空或无效',
-      provider: 'bytedance',
+      provider,
     })
   }
 
@@ -65,7 +69,7 @@ export async function downloadFile(url: string, options: DownloadOptions): Promi
   } catch {
     throw new FileValidationError({
       message: `下载 URL 格式无效: ${url}`,
-      provider: 'bytedance',
+      provider,
     })
   }
 
@@ -77,7 +81,7 @@ export async function downloadFile(url: string, options: DownloadOptions): Promi
     throw new NetworkError({
       message: `下载失败: HTTP ${response.status} ${response.statusText}`,
       retryable: response.status >= 500,
-      provider: 'bytedance',
+      provider,
     })
   }
 

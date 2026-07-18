@@ -13,7 +13,7 @@ import type {
 export type AudioOperationType = 'extract' | 'generate' | 'compose'
 
 /** 音频生成 Provider 类型 */
-export type AudioProvider = 'runninghub' | 'bytedance'
+export type AudioProvider = 'runninghub'
 
 /** 音频生成请求 */
 export interface AudioGenerationRequest extends GenerationRequest {

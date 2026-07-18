@@ -1,6 +1,22 @@
 # Changelog
 
-## v0.1.0 (2025-06-14)
+## v0.1.0 (2026-07-19)
+
+### 发布前修复
+
+- **中间件**: `withPipeline.generateStream` 的 `request:end` 事件移到 finally 块，确保异常时也触发
+- **错误系统**: 提取 `AuthErrorType` 独立类型，消除 `AuthenticationError` 中的重复类型定义
+- **请求上下文**: `traceId`/`requestId` 使用同一计数器值，保证 ID 连续性
+- **导出精简**: 内部 captcha 工具函数（`hexEncode`/`xorHexEncode`/`genVerifyFp`/`genLogId`/`delay` 等）移至 `ai-sdk/captcha` 子路径，主入口只保留核心类
+- **架构文档**: 重写 `sdk-architecture.md`，同步实际代码结构
+
+### 基础设施改进
+
+- **HttpClient 代理重构**: 从 `setGlobalDispatcher` 改为 per-request dispatcher，避免全局污染（PR #?）
+- **Provider 工厂校验**: 各工厂函数添加运行时配置校验，配置无效时抛出清晰的 `INVALID_CONFIG` 错误
+- **下载工具通用化**: `downloadFile`/`downloadFiles` 的 provider 字段可配置，不再硬编码为 `bytedance`
+
+## v0.1.0-beta (2025-06-14)
 
 ### ChatGPT Provider — 首次完成
 

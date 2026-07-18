@@ -12,7 +12,7 @@ export interface RegisterOptions {
   waitForCode: () => Promise<string>
   /** 代理 */
   proxy?: string
-  /** 密码（部分 Provider 如 ByteDance Dreamina 邮箱登录需要） */
+  /** 密码（部分 Provider 邮箱登录需要） */
   password?: string
 }
 

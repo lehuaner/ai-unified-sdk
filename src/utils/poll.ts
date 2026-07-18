@@ -6,6 +6,7 @@
  */
 
 import { sleep } from './retry.js'
+import { AISDKError } from '../core/errors.js'
 
 /** 轮询结果 */
 export interface PollResult<T> {
@@ -58,7 +59,10 @@ export async function pollUntil<T>(
     if (isFailed) {
       const failResult = isFailed(data)
       if (failResult === true) {
-        throw new Error(`轮询任务失败 (已等待 ${Math.round(elapsed / 1000)} 秒)`)
+        throw new AISDKError({
+          message: `轮询任务失败 (已等待 ${Math.round(elapsed / 1000)} 秒)`,
+          code: 'POLL_FAILED',
+        })
       }
       if (failResult instanceof Error) {
         throw failResult
@@ -68,7 +72,10 @@ export async function pollUntil<T>(
     await sleep(interval)
   }
 
-  throw new Error(`轮询超时: 已等待 ${Math.round((Date.now() - startTime) / 1000)} 秒`)
+  throw new AISDKError({
+    message: `轮询超时: 已等待 ${Math.round((Date.now() - startTime) / 1000)} 秒`,
+    code: 'POLL_TIMEOUT',
+  })
 }
 
 /**

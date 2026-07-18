@@ -56,9 +56,6 @@ export interface SDKEvents {
   'auth:oauth-started': { provider: string; sessionId: string }
   'auth:oauth-completed': { provider: string; sessionId: string }
   'auth:token-refreshed': { provider: string; success: boolean }
-  'captcha:solve-started': { product: string; attempt: number }
-  'captcha:solve-success': { product: string; duration: number }
-  'captcha:solve-failed': { product: string; error: string; attempt: number }
   'browser:launched': { instanceCount: number }
   'browser:closed': { remaining: number }
 }

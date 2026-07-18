@@ -25,13 +25,13 @@
       "types": "./dist/browser/index.d.ts",
       "import": "./dist/browser/index.js"
     },
-    "./captcha": {
-      "types": "./dist/captcha/index.d.ts",
-      "import": "./dist/captcha/index.js"
-    },
     "./providers/chatgpt": {
       "types": "./dist/providers/chatgpt/index.d.ts",
       "import": "./dist/providers/chatgpt/index.js"
+    },
+    "./providers/runninghub": {
+      "types": "./dist/providers/runninghub/index.d.ts",
+      "import": "./dist/providers/runninghub/index.js"
     }
   },
   "files": [
@@ -39,7 +39,7 @@
   ],
   "sideEffects": false,
   "scripts": {
-    "postinstall": "node scripts/patch-vitest.mjs",
+    "prepare": "node scripts/patch-vitest.mjs",
     "build": "tsc",
     "test": "vitest run",
     "lint": "tsc --noEmit"

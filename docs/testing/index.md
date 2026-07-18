@@ -4,18 +4,10 @@
 
 ```
 docs/testing/
-├── index.md              ← 本文件，总览与快速入口
-├── setup.md              ← 准备工作：环境变量、凭据管理、临时邮箱、代理
-├── unit/
-│   ├── core.md           ← Core 模块单元测试
-│   ├── utils.md          ← Utils 模块单元测试
-│   ├── chatgpt.md        ← ChatGPT Provider 单元测试
-│   └── sdk.md            ← SDK 主类单元测试
-├── integration/
-│   └── chatgpt.md        ← ChatGPT Provider 集成测试
-└── e2e/
-    └── chatgpt.md        ← ChatGPT Provider E2E 测试
+└── index.md              ← 本文件，总览与快速入口
 ```
+
+> 详细的测试编写指南（含环境变量配置、凭据管理、Mock 规范、代码模板等）请参阅 [开发指南 - 测试编写](../dev/test-guide.md)。
 
 ## 测试层级
 
@@ -46,17 +38,14 @@ npm run lint
 
 | 层级 | 模块 | 用例数 |
 |------|------|--------|
-| 单元 | Core | 15 |
-| 单元 | Utils | 18 |
-| 单元 | ChatGPT 纯逻辑 | 22 |
-| 单元 | SDK 主类 | 6 |
-| 集成 | ChatGPT 注册 | 7 |
-| 集成 | ChatGPT OAuth 登录 | 5 |
-| 集成 | ChatGPT Token 刷新 | 6 |
-| 集成 | ChatGPT 账号管理 | 4 |
-| 集成 | ChatGPT Text-to-Text | 2 |
-| 集成 | ChatGPT Text-to-Image | 3 |
-| 集成 | ChatGPT Image-to-Image | 2 |
-| 集成 | ChatGPT Text-to-File | 4 |
-| 集成 | ChatGPT 搜索 | 1 |
-| **合计** | | **95** |
+| 单元 | Core（config/context/emitter/errors/sdk 主类） | ~25 |
+| 单元 | Utils（base64/concurrency/download/file/pkce/retry） | ~22 |
+| 单元 | ChatGPT 纯逻辑（constants/regex/protocol） | ~22 |
+| 集成 | ChatGPT 认证（注册/OAuth/密码/OTP/Token 刷新） | ~30 |
+| 集成 | ChatGPT 能力（账号/对话/图片/文件/搜索） | ~16 |
+| 集成 | RunningHub 能力 | ~15 |
+| 集成 | 其他（浏览器池等） | ~6 |
+| **合计** | | **~136** |
+
+> 实际用例数随代码变更动态增减。运行 `npx vitest run` 查看最新精确统计。
+> 缺少环境变量时集成测试自动跳过，不影响单元测试结果。

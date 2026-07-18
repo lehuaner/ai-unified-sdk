@@ -24,7 +24,7 @@ export type VideoOperationType =
   | 'character-upload'
 
 /** 视频生成 Provider 类型 */
-export type VideoProvider = 'runninghub' | 'bytedance'
+export type VideoProvider = 'runninghub'
 
 /** 视频生成请求 */
 export interface VideoGenerationRequest extends GenerationRequest {

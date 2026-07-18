@@ -85,9 +85,11 @@ export function errorNormalizeMiddleware(): Middleware {
           cause: error,
         })
       }
-      const sdkError = error as AISDKError
-      if (!sdkError.provider) sdkError.provider = ctx.provider
-      if (!sdkError.traceId) sdkError.traceId = ctx.traceId
+      // 延后设置 provider/traceId：错误在此处首次获得请求级上下文，
+      // 中间件是错误从 Provider → 用户的最后一站，篡改是安全的。
+      // 之所以不创建新实例，是为了保留子类（AuthenticationError 等）的类型信息。
+      if (!error.provider) error.provider = ctx.provider
+      if (!error.traceId) error.traceId = ctx.traceId
       return error
     },
   }
@@ -230,7 +232,6 @@ export function withPipeline<
       })
       try {
         yield* impl.generateStream(req)
-        ctx.emit('request:end', { traceId: rctx.traceId, duration: Date.now() - rctx.startTime })
       } catch (error) {
         ctx.emit('provider:error', {
           provider: name,
@@ -243,6 +244,8 @@ export function withPipeline<
               }),
         })
         throw error
+      } finally {
+        ctx.emit('request:end', { traceId: rctx.traceId, duration: Date.now() - rctx.startTime })
       }
     },
 

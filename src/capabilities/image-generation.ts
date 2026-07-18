@@ -11,7 +11,7 @@ import type {
 } from './shared.js'
 
 /** 图像生成 Provider 类型 */
-export type ImageProvider = 'chatgpt' | 'runninghub' | 'bytedance' | 'pippit' | 'xyq'
+export type ImageProvider = 'chatgpt' | 'runninghub'
 
 /** 图像生成请求 */
 export interface ImageGenerationRequest extends GenerationRequest {

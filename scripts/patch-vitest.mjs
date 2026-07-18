@@ -1,10 +1,12 @@
 /**
- * Vitest 补丁脚本
+ * Vitest 补丁脚本（仅开发环境使用）
  *
  * 修复 @vitest/utils 的 toArray([undefined]) 返回 [null] 的 bug，
  * 该 bug 会导致 wildcardPatternToRegExp(null) 崩溃。
  *
  * 支持 vitest v2 和 v3。
+ *
+ * 仅在安装 vitest 的开发环境下执行，不会影响生产消费者。
  */
 
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
@@ -13,6 +15,12 @@ import { fileURLToPath } from 'node:url'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const projectRoot = resolve(__dirname, '..')
+
+// 仅在开发环境（有 vitest）下执行补丁
+if (!existsSync(resolve(projectRoot, 'node_modules/vitest'))) {
+  console.log('[patch-vitest] ℹ️ vitest 未安装，跳过补丁（生产环境安装）')
+  process.exit(0)
+}
 
 let patched = false
 

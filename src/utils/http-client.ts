@@ -54,7 +54,8 @@ export class HttpClient {
   private timeout: number
   private maxRedirects: number
   private retryConfig: ResolvedRetryConfig
-  private _proxyPromise: Promise<void> | null = null
+  private _proxyAgent: unknown = null
+  private _proxyAgentPromise: Promise<unknown> | null = null
   private onLog?: (level: 'debug' | 'info' | 'warn' | 'error', message: string, meta?: Record<string, unknown>) => void
 
   constructor(options: HttpClientOptions = {}) {
@@ -78,7 +79,7 @@ export class HttpClient {
 
   /** 发送 HTTP 请求（自动管理 Cookie 和重定向，网络错误自动重试） */
   async request(url: string, init: RequestInit = {}): Promise<Response> {
-    await this.ensureProxy()
+    const dispatcher = await this.getProxyDispatcher()
 
     // 注入 Cookie
     const headers = new Headers(init.headers as Record<string, string> ?? {})
@@ -92,14 +93,17 @@ export class HttpClient {
     // 不自动跟随重定向
     init.redirect = 'manual'
 
+    // 注入代理调度器（per-request，避免全局污染）
+    const fetchOpts = dispatcher ? { ...init, dispatcher } as RequestInit & { dispatcher: unknown } : init
+
     let response: Response | undefined
     const { retries, retryDelay } = this.retryConfig
     for (let attempt = 0; attempt <= retries; attempt++) {
       const controller = new AbortController()
       const timeoutId = setTimeout(() => controller.abort(), this.timeout)
-      init.signal = controller.signal
+      fetchOpts.signal = controller.signal
       try {
-        response = await fetch(url, init)
+        response = await fetch(url, fetchOpts)
         this.collectCookies(response)
         break
       } catch (error) {
@@ -136,11 +140,11 @@ export class HttpClient {
       redirectHeaders.set('accept', 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8')
       redirectHeaders.set('accept-language', 'en-US,en;q=0.9')
 
-      response = await fetch(nextUrl, {
-        method: 'GET',
-        headers: Object.fromEntries(redirectHeaders.entries()),
-        redirect: 'manual',
-      })
+      const redirectOpts = dispatcher
+        ? { method: 'GET' as const, headers: Object.fromEntries(redirectHeaders.entries()), redirect: 'manual' as const, dispatcher } as RequestInit & { dispatcher: unknown }
+        : { method: 'GET' as const, headers: Object.fromEntries(redirectHeaders.entries()), redirect: 'manual' as const }
+
+      response = await fetch(nextUrl, redirectOpts)
       this.collectCookies(response)
       url = nextUrl
       redirectCount++
@@ -151,7 +155,7 @@ export class HttpClient {
 
   /** 发送不带 Cookie 管理的简单请求（用于不需要会话的场景） */
   async bareRequest(url: string, init: RequestInit = {}): Promise<Response> {
-    await this.ensureProxy()
+    const dispatcher = await this.getProxyDispatcher()
     const headers = new Headers(init.headers as Record<string, string> ?? {})
     for (const [key, value] of Object.entries(this.defaultHeaders)) {
       if (!headers.has(key)) headers.set(key, value)
@@ -162,8 +166,10 @@ export class HttpClient {
     const timeoutId = setTimeout(() => controller.abort(), this.timeout)
     init.signal = controller.signal
 
+    const fetchOpts = dispatcher ? { ...init, dispatcher } as RequestInit & { dispatcher: unknown } : init
+
     try {
-      return await fetch(url, init)
+      return await fetch(url, fetchOpts)
     } finally {
       clearTimeout(timeoutId)
     }
@@ -229,6 +235,10 @@ export class HttpClient {
 
   /** 判断是否为可重试的网络错误 */
   private isRetryableError(error: unknown): boolean {
+    // AbortError（超时）— 允许重试，可能是瞬时网络抖动
+    if (typeof DOMException !== 'undefined' && error instanceof DOMException && error.name === 'AbortError') {
+      return true
+    }
     if (!(error instanceof TypeError)) return false
     const msg = error.message ?? ''
     return (msg.includes('fetch failed') ||
@@ -245,25 +255,31 @@ export class HttpClient {
     return new Promise(resolve => setTimeout(resolve, ms))
   }
 
-  /** 确保代理已初始化 */
-  private async ensureProxy(): Promise<void> {
-    if (!this.proxyUrl) return
-    if (!this._proxyPromise) {
-      this._proxyPromise = this._initProxy()
+  /** 获取代理调度器（懒初始化，per-request 级别，避免全局污染） */
+  private async getProxyDispatcher(): Promise<unknown> {
+    if (!this.proxyUrl) return null
+    if (this._proxyAgent) return this._proxyAgent
+    if (this._proxyAgentPromise) return this._proxyAgentPromise
+
+    this._proxyAgentPromise = this._initProxyAgent()
+    try {
+      this._proxyAgent = await this._proxyAgentPromise
+      return this._proxyAgent
+    } finally {
+      this._proxyAgentPromise = null
     }
-    return this._proxyPromise
   }
 
-  private async _initProxy(): Promise<void> {
+  private async _initProxyAgent(): Promise<unknown> {
     try {
-      const { ProxyAgent, setGlobalDispatcher } = await import('undici')
-      const dispatcher = new ProxyAgent(this.proxyUrl!)
-      setGlobalDispatcher(dispatcher)
+      const { ProxyAgent } = await import('undici')
+      return new ProxyAgent(this.proxyUrl!)
     } catch (error) {
       this.onLog?.('warn', '代理初始化失败，请求将走直连', {
         proxy: this.proxyUrl,
         error: error instanceof Error ? error.message : String(error),
       })
+      return null
     }
   }
 }

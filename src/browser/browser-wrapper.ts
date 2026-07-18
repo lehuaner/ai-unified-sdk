@@ -33,7 +33,7 @@ export class BrowserWrapper implements IBrowserWrapper {
   }): void => {
     const url = req.url()
     const type = req.resourceType()
-    if (url.includes('captcha') || url.includes('verify') || url.includes('rmc.bytedance')) {
+    if (url.includes('verify')) {
       req.continue().catch(() => {})
       return
     }
