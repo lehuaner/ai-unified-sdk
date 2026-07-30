@@ -17,14 +17,13 @@ import { HttpClient } from '../../../utils/http-client.js'
 import { newUuid } from '../../../utils/uuid.js'
 import { createLogger, type Logger, type LoggerOptions } from '../../../core/logger.js'
 import {
+  BASE_URL,
   DEFAULT_USER_AGENT,
   DEFAULT_SEC_CH_UA,
   DEFAULT_SEC_CH_UA_MOBILE,
   DEFAULT_SEC_CH_UA_PLATFORM,
 } from '../constants.js'
-
-/** Auth0 基础 URL */
-const AUTH_BASE = 'https://auth.openai.com'
+import { AUTH_BASE } from './auth-base.js'
 
 export interface ChatGPTOtpLoginOptions {
   proxy?: string
@@ -117,7 +116,7 @@ export class ChatGPTOtpLogin implements OtpLoginCapability {
 
   /** 步骤 1: 获取认证提供商 */
   private async getProviders(client: HttpClient): Promise<void> {
-    const url = 'https://chatgpt.com/api/auth/providers'
+    const url = `${BASE_URL}/api/auth/providers`
     this.logger.log('debug', '获取认证提供商', { url })
 
     const response = await client.request(url, {
@@ -135,7 +134,7 @@ export class ChatGPTOtpLogin implements OtpLoginCapability {
 
   /** 步骤 2: 获取 CSRF Token */
   private async getCsrfToken(client: HttpClient): Promise<string> {
-    const url = 'https://chatgpt.com/api/auth/csrf'
+    const url = `${BASE_URL}/api/auth/csrf`
     this.logger.log('debug', '获取 CSRF Token')
 
     const response = await client.request(url, {
@@ -180,7 +179,7 @@ export class ChatGPTOtpLogin implements OtpLoginCapability {
       login_hint: email,
     })
 
-    const url = `https://chatgpt.com/api/auth/signin/openai?${params.toString()}`
+    const url = `${BASE_URL}/api/auth/signin/openai?${params.toString()}`
     this.logger.log('debug', '发起 OpenAI 登录', { url: url.substring(0, 100) + '...' })
 
     const response = await client.request(url, {
@@ -189,11 +188,11 @@ export class ChatGPTOtpLogin implements OtpLoginCapability {
         'accept': 'application/json',
         'content-type': 'application/x-www-form-urlencoded',
         'user-agent': DEFAULT_USER_AGENT,
-        'origin': 'https://chatgpt.com',
-        'referer': 'https://chatgpt.com/',
+        'origin': BASE_URL,
+        'referer': `${BASE_URL}/`,
       },
       body: new URLSearchParams({
-        callbackUrl: 'https://chatgpt.com/',
+        callbackUrl: `${BASE_URL}/`,
         csrfToken,
         json: 'true',
       }).toString(),
@@ -230,7 +229,7 @@ export class ChatGPTOtpLogin implements OtpLoginCapability {
       'accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
       'accept-language': 'zh-CN,zh;q=0.9',
       'user-agent': DEFAULT_USER_AGENT,
-      'referer': 'https://chatgpt.com/',
+      'referer': `${BASE_URL}/`,
       'oai-device-id': deviceId,
       'sec-ch-ua': DEFAULT_SEC_CH_UA,
       'sec-ch-ua-mobile': DEFAULT_SEC_CH_UA_MOBILE,
@@ -365,14 +364,14 @@ export class ChatGPTOtpLogin implements OtpLoginCapability {
 
   /** 步骤 7: 获取 session token */
   private async getSession(client: HttpClient): Promise<{ accessToken: string; refreshToken?: string; idToken?: string }> {
-    const url = 'https://chatgpt.com/api/auth/session'
+    const url = `${BASE_URL}/api/auth/session`
     this.logger.log('debug', '获取 session token')
 
     const response = await client.request(url, {
       headers: {
         'accept': 'application/json',
         'user-agent': DEFAULT_USER_AGENT,
-        'referer': 'https://chatgpt.com/',
+        'referer': `${BASE_URL}/`,
       },
     })
 

@@ -2,7 +2,7 @@ import type { OAuthLoginCapability, OAuthSession, OAuthTokens } from '../../../a
 import { OAuthLoginError } from '../../../core/errors.js'
 import { newUuid } from '../../../utils/uuid.js'
 import { generatePKCE } from '../utils/pkce.js'
-import { BASE_URL } from '../constants.js'
+import { BASE_URL, AUTH0_TOKEN_URL, AUTH0_AUTHORIZE_URL, AUTH0_CLIENT_ID } from '../constants.js'
 import { createLogger, type Logger, type LoggerOptions } from '../../../core/logger.js'
 import { createProxyFetch } from '../../../utils/proxy-fetch.js'
 
@@ -31,7 +31,7 @@ export class ChatGPTOAuthLogin implements OAuthLoginCapability {
 
     const params = new URLSearchParams({
       response_type: 'code',
-      client_id: 'DRivsnm2Mu42T3KOpqdtwB3NYviHYzwD',
+      client_id: AUTH0_CLIENT_ID,
       redirect_uri: `${BASE_URL}/api/auth/callback/login-web`,
       scope: 'openid email profile',
       code_challenge: pkce.codeChallenge,
@@ -42,7 +42,7 @@ export class ChatGPTOAuthLogin implements OAuthLoginCapability {
 
     return {
       sessionId,
-      authorizeUrl: `https://auth0.openai.com/authorize?${params.toString()}`,
+      authorizeUrl: `${AUTH0_AUTHORIZE_URL}?${params.toString()}`,
       expiresIn: 600,
       redirectUriPrefix: `${BASE_URL}/api/auth/callback/login-web`,
     }
@@ -63,7 +63,7 @@ export class ChatGPTOAuthLogin implements OAuthLoginCapability {
         ? await createProxyFetch(effectiveProxy)
         : fetch
 
-      const tokenResponse = await fetcher('https://auth0.openai.com/oauth/token', {
+      const tokenResponse = await fetcher(AUTH0_TOKEN_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -71,7 +71,7 @@ export class ChatGPTOAuthLogin implements OAuthLoginCapability {
           code,
           redirect_uri: `${BASE_URL}/api/auth/callback/login-web`,
           code_verifier: session.codeVerifier,
-          client_id: 'DRivsnm2Mu42T3KOpqdtwB3NYviHYzwD',
+          client_id: AUTH0_CLIENT_ID,
         }),
       })
 
@@ -83,7 +83,6 @@ export class ChatGPTOAuthLogin implements OAuthLoginCapability {
       }
 
       const data = await tokenResponse.json() as { access_token?: string; refresh_token?: string; id_token?: string }
-      this.sessions.delete(sessionId)
       this.logger.log('info', 'OAuth 登录成功', { hasAccessToken: !!data.access_token, hasRefreshToken: !!data.refresh_token })
 
       return {
@@ -99,6 +98,9 @@ export class ChatGPTOAuthLogin implements OAuthLoginCapability {
         provider: 'chatgpt',
         cause: error instanceof Error ? error : undefined,
       })
+    } finally {
+      // 无论成功或失败，都清理 session，避免 Map 无限增长（错误路径下也需删除）
+      this.sessions.delete(sessionId)
     }
   }
 }

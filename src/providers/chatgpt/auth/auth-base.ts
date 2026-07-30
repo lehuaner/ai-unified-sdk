@@ -14,7 +14,14 @@
 import { HttpClient } from '../../../utils/http-client.js'
 import { newUuid } from '../../../utils/uuid.js'
 import { createLogger, type Logger, type LoggerOptions } from '../../../core/logger.js'
-import { DEFAULT_USER_AGENT, DEFAULT_SEC_CH_UA, DEFAULT_SEC_CH_UA_MOBILE, DEFAULT_SEC_CH_UA_PLATFORM } from '../constants.js'
+import {
+  DEFAULT_USER_AGENT,
+  DEFAULT_SEC_CH_UA,
+  DEFAULT_SEC_CH_UA_MOBILE,
+  DEFAULT_SEC_CH_UA_PLATFORM,
+  DEFAULT_SEC_CH_UA_FULL_VERSION,
+  DEFAULT_SEC_CH_UA_FULL_VERSION_LIST,
+} from '../constants.js'
 
 // ── Platform OAuth 常量（原分散在 register.ts 和 password-login.ts 中逐字重复） ──
 
@@ -42,26 +49,24 @@ export abstract class ChatGPTAuthBase {
 
   // ── 共享的请求头构造方法 ──
 
-  /** 构造 JSON API 请求头 */
+  /** 构造 JSON API 请求头（对齐 2026-07-29 抓包: Chrome 150 on Windows） */
   protected buildJsonHeaders(referer: string): Headers {
     const headers = new Headers()
     headers.set('accept', 'application/json')
-    headers.set('accept-encoding', 'gzip, deflate, br')
-    headers.set('accept-language', 'en-US,en;q=0.9')
-    headers.set('cache-control', 'no-cache')
-    headers.set('connection', 'keep-alive')
+    headers.set('accept-encoding', 'gzip, deflate, br, zstd')
+    headers.set('accept-language', 'zh-CN,zh;q=0.9')
     headers.set('content-type', 'application/json')
-    headers.set('dnt', '1')
     headers.set('origin', AUTH_BASE)
     headers.set('priority', 'u=1, i')
-    headers.set('sec-gpc', '1')
     headers.set('sec-ch-ua', DEFAULT_SEC_CH_UA)
-    headers.set('sec-ch-ua-arch', '"x86_64"')
+    headers.set('sec-ch-ua-arch', '"x86"')
     headers.set('sec-ch-ua-bitness', '"64"')
+    headers.set('sec-ch-ua-full-version', DEFAULT_SEC_CH_UA_FULL_VERSION)
+    headers.set('sec-ch-ua-full-version-list', DEFAULT_SEC_CH_UA_FULL_VERSION_LIST)
     headers.set('sec-ch-ua-mobile', DEFAULT_SEC_CH_UA_MOBILE)
     headers.set('sec-ch-ua-model', '""')
     headers.set('sec-ch-ua-platform', DEFAULT_SEC_CH_UA_PLATFORM)
-    headers.set('sec-ch-ua-platform-version', '"10.0.0"')
+    headers.set('sec-ch-ua-platform-version', '"19.0.0"')
     headers.set('sec-fetch-dest', 'empty')
     headers.set('sec-fetch-mode', 'cors')
     headers.set('sec-fetch-site', 'same-origin')
@@ -70,23 +75,22 @@ export abstract class ChatGPTAuthBase {
     return headers
   }
 
-  /** 构造页面导航请求头 */
+  /** 构造页面导航请求头（对齐抓包） */
   protected buildNavigateHeaders(referer: string): Headers {
     const headers = new Headers()
     headers.set('accept', 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8')
-    headers.set('accept-encoding', 'gzip, deflate, br')
-    headers.set('accept-language', 'en-US,en;q=0.9')
+    headers.set('accept-encoding', 'gzip, deflate, br, zstd')
+    headers.set('accept-language', 'zh-CN,zh;q=0.9')
     headers.set('cache-control', 'max-age=0')
-    headers.set('connection', 'keep-alive')
-    headers.set('dnt', '1')
-    headers.set('sec-gpc', '1')
     headers.set('sec-ch-ua', DEFAULT_SEC_CH_UA)
-    headers.set('sec-ch-ua-arch', '"x86_64"')
+    headers.set('sec-ch-ua-arch', '"x86"')
     headers.set('sec-ch-ua-bitness', '"64"')
+    headers.set('sec-ch-ua-full-version', DEFAULT_SEC_CH_UA_FULL_VERSION)
+    headers.set('sec-ch-ua-full-version-list', DEFAULT_SEC_CH_UA_FULL_VERSION_LIST)
     headers.set('sec-ch-ua-mobile', DEFAULT_SEC_CH_UA_MOBILE)
     headers.set('sec-ch-ua-model', '""')
     headers.set('sec-ch-ua-platform', DEFAULT_SEC_CH_UA_PLATFORM)
-    headers.set('sec-ch-ua-platform-version', '"10.0.0"')
+    headers.set('sec-ch-ua-platform-version', '"19.0.0"')
     headers.set('sec-fetch-dest', 'document')
     headers.set('sec-fetch-mode', 'navigate')
     headers.set('sec-fetch-site', 'same-origin')

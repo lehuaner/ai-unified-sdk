@@ -4,7 +4,7 @@
  */
 
 /** 临时邮箱服务类型 */
-export type TempMailProvider = 'lehuan' | 'tempmail-lol'
+export type TempMailProvider = 'lehuan' | 'tempmail-lol' | 'temp-mail-io'
 
 /** 测试环境配置 */
 export interface TestEnv {
@@ -18,6 +18,10 @@ export interface TestEnv {
   tempMailAdminPassword: string
   /** 临时邮箱域名（lehuan 专用） */
   tempMailDomain: string
+  /** temp-mail.io 域名后缀（默认 ruutukf.com） */
+  tempMailIoDomain?: string
+  /** tempmail.lol 域名后缀（可指定规避 OpenAI 限制） */
+  tempMailLolDomain?: string
 }
 
 /** 持久化的账号凭据 */
@@ -34,6 +38,8 @@ export interface SavedCredentials {
   refreshToken: string
   /** ID 令牌 */
   idToken: string
+  /** 注册来源类型（'web' | 'platform'），保留以便 e2e 区分账号体系 */
+  sourceType?: string
   /** Cookie 凭据（Facebook 等 cookie-based 认证使用） */
   cookies?: Record<string, string>
   /** 注册时间 */
@@ -52,10 +58,12 @@ const DEFAULT_PROXY = 'http://127.0.0.1:7897'
 /** 加载测试环境配置 */
 export function loadTestEnv(): TestEnv {
   const proxy = process.env.TEST_PROXY || DEFAULT_PROXY
-  const tempMailProvider = (process.env.TEST_TEMP_MAIL_PROVIDER || 'tempmail-lol') as TempMailProvider
+  const tempMailProvider = (process.env.TEST_TEMP_MAIL_PROVIDER || 'temp-mail-io') as TempMailProvider
   const tempMailApiBase = process.env.TEST_TEMP_MAIL_API_BASE || TEMP_MAIL_BASE
   const tempMailAdminPassword = process.env.TEST_TEMP_MAIL_ADMIN_PASSWORD || ''
   const tempMailDomain = process.env.TEST_TEMP_MAIL_DOMAIN || 'lehuan.vip'
+  const tempMailIoDomain = process.env.TEST_TEMP_MAIL_DOMAIN || 'ruutukf.com'
+  const tempMailLolDomain = process.env.TEST_TEMP_MAIL_DOMAIN || undefined
 
   return {
     proxy,
@@ -63,12 +71,15 @@ export function loadTestEnv(): TestEnv {
     tempMailApiBase,
     tempMailAdminPassword,
     tempMailDomain,
+    tempMailIoDomain,
+    tempMailLolDomain,
   }
 }
 
 /** 判断是否具备运行网络集成测试的条件 */
 export function canRunIntegrationTest(env: TestEnv): boolean {
-  // tempmail.lol 不需要 admin password
+  // tempmail.lol 和 temp-mail-io 不需要 admin password
   if (env.tempMailProvider === 'tempmail-lol') return true
+  if (env.tempMailProvider === 'temp-mail-io') return true
   return !!env.tempMailAdminPassword
 }

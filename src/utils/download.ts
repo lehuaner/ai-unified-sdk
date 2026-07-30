@@ -13,6 +13,7 @@
 
 import { HttpClient } from './http-client.js'
 import { guessMimeType } from './mime.js'
+import { pMap } from './concurrency.js'
 import { FileValidationError, NetworkError } from '../core/errors.js'
 import * as fs from 'fs'
 import * as path from 'path'
@@ -27,6 +28,8 @@ export interface DownloadOptions {
   overwrite?: boolean
   /** Provider 名称（用于错误信息） */
   provider?: string
+  /** 并发下载数（仅 downloadFiles 生效），默认 5 */
+  concurrency?: number
 }
 
 /** 下载结果 */
@@ -43,6 +46,9 @@ export interface DownloadResult {
 
 /** 默认下载超时（毫秒） */
 const DEFAULT_DOWNLOAD_TIMEOUT = 60_000
+
+/** 默认并发下载数 */
+const DEFAULT_DOWNLOAD_CONCURRENCY = 5
 
 /**
  * 下载单个文件
@@ -132,10 +138,13 @@ export async function downloadFile(url: string, options: DownloadOptions): Promi
 /**
  * 并发下载多个文件
  *
+ * 使用并发控制避免同时发起大量请求导致资源耗尽（连接池溢出、内存压力等）。
+ *
  * @param urls - 文件下载 URL 数组
  * @param options - 下载选项（所有文件共享同一选项）
  * @returns 下载结果数组
  */
 export async function downloadFiles(urls: string[], options: DownloadOptions): Promise<DownloadResult[]> {
-  return Promise.all(urls.map(url => downloadFile(url, options)))
+  const concurrency = options.concurrency ?? DEFAULT_DOWNLOAD_CONCURRENCY
+  return pMap(urls, url => downloadFile(url, options), concurrency)
 }

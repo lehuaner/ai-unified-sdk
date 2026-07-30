@@ -11,7 +11,8 @@ import {
   loadTestEnv,
   setupProxy,
   createTestLogger,
-  chatgptAccountManager,
+  loadCredentials,
+  saveCredentials,
   type SavedCredentials,
 } from '../../../helpers/index.js'
 
@@ -27,8 +28,13 @@ describe('ChatGPT Token 刷新集成测试', () => {
     tokenRefresh = new ChatGPTTokenRefresh({
       logHandler: (level, message, meta) => logger.log(level, 'sdk', message, meta),
     })
-    await chatgptAccountManager.initialize(env)
-    credentials = await chatgptAccountManager.getCredential(env)
+    // 优先使用 platform 注册保存的账号（含真实 refresh_token），回退到 chatgpt 网页账号
+    credentials = loadCredentials('chatgpt-platform') ?? loadCredentials('chatgpt')
+    if (!credentials) {
+      console.log('[Token刷新] 未找到已保存的账号凭据，请先运行注册测试（register-platform 或 register）')
+    } else {
+      console.log(`[Token刷新] 使用账号: ${credentials.email} (provider=${credentials.provider})`)
+    }
   })
 
   it('应能使用 refresh_token 刷新 access_token', async () => {
@@ -41,8 +47,7 @@ describe('ChatGPT Token 刷新集成测试', () => {
 
     expect(result).toBeDefined()
     if (!result.success) {
-      // 刷新失败，标记账号为异常
-      await chatgptAccountManager.markBad(credentials.email, env)
+      // 刷新失败
       throw new Error(`Token 刷新失败 for ${credentials.email}: ${result.error}`)
     }
     expect(result.success).toBe(true)
@@ -53,6 +58,15 @@ describe('ChatGPT Token 刷新集成测试', () => {
     if (result.expiresIn) {
       console.log(`[Token刷新] 过期时间: ${result.expiresIn} 秒`)
     }
+
+    // 将刷新后的新 token 持久化回凭据文件，供 image e2e 等后续测试复用
+    credentials.accessToken = result.accessToken
+    if (result.refreshToken) {
+      credentials.refreshToken = result.refreshToken
+      console.log(`[Token刷新] refresh_token 已轮换，一并更新保存`)
+    }
+    saveCredentials(credentials)
+    console.log(`[Token刷新] 刷新后的 token 已重新保存，email=${credentials.email}`)
   }, 30000)
 
   it('应能批量刷新多个 token', async () => {
@@ -65,7 +79,6 @@ describe('ChatGPT Token 刷新集成测试', () => {
 
     expect(results).toHaveLength(1)
     if (!results[0].success) {
-      await chatgptAccountManager.markBad(credentials.email, env)
       throw new Error(`批量刷新失败 for ${credentials.email}: ${results[0].error}`)
     }
     expect(results[0].success).toBe(true)

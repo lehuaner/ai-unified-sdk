@@ -15,6 +15,7 @@ import type { MediaItem, TextPart, ImagePart } from '../../../capabilities/share
 import type { TaskHandle } from '../../../core/task.js'
 import type { ApiContext } from '../api-context.js'
 import { streamPictureConversation, resolveImageUrls, downloadImageBytes } from '../api-image.js'
+import { extractIdsFromContent } from '../api-helpers.js'
 import { bufferToDataUri } from '../../../utils/base64.js'
 import { newUuid } from '../../../utils/uuid.js'
 import { createTaskHandle } from '../../../core/task.js'
@@ -59,24 +60,21 @@ export class ChatGPTImageGeneration implements ImageGenerationCapability {
         const message = data.message as Record<string, unknown> | undefined
         if (message) {
           const content = message.content as Record<string, unknown> | undefined
-          if (content?.content_type === 'text') {
+          if (content) {
+            // 递归提取 file-service:// 和 sediment:// 指针（覆盖 text/multimodal_text 等所有类型）
+            const { fileIds: newFileIds, sedimentIds: newSedimentIds } = extractIdsFromContent(content)
+            for (const id of newFileIds) {
+              if (!fileIds.includes(id)) fileIds.push(id)
+            }
+            for (const id of newSedimentIds) {
+              if (!sedimentIds.includes(id)) sedimentIds.push(id)
+            }
+
+            // 提取文本输出（text 和 multimodal_text 类型的 parts 中都可能有字符串）
             const parts = content.parts as unknown[]
             if (Array.isArray(parts)) {
               for (const part of parts) {
                 if (typeof part === 'string') textOutput = part
-                else if (typeof part === 'object' && part !== null) {
-                  const p = part as Record<string, unknown>
-                  const assetPointer = p.asset_pointer as string | undefined
-                  if (assetPointer) {
-                    if (assetPointer.startsWith('file-service://')) {
-                      const id = assetPointer.replace('file-service://', '')
-                      if (!fileIds.includes(id)) fileIds.push(id)
-                    } else if (assetPointer.startsWith('sediment://')) {
-                      const id = assetPointer.replace('sediment://', '')
-                      if (!sedimentIds.includes(id)) sedimentIds.push(id)
-                    }
-                  }
-                }
               }
             }
           }
@@ -86,18 +84,22 @@ export class ChatGPTImageGeneration implements ImageGenerationCapability {
       }
     }
 
-    // 轮询+下载图片
-    if (fileIds.length > 0 || sedimentIds.length > 0) {
+    // 轮询+下载图片（即使 SSE 流未提取到 ID，也通过轮询 conversation 获取）
+    if (conversationId) {
       try {
         const urls = await resolveImageUrls(this.ctx, conversationId, fileIds, sedimentIds, true)
-        const buffers = await downloadImageBytes(this.ctx, urls)
-        const items: MediaItem[] = buffers.map((buf, i) => ({
-          data: buf,
-          mimeType: 'image/png',
-          url: urls[i],
-        }))
-        yield { type: 'result', data: { id: newUuid(), created: Date.now(), model, items } }
-        return
+        if (urls.length > 0) {
+          const buffers = await downloadImageBytes(this.ctx, urls)
+          if (buffers.length > 0) {
+            const items: MediaItem[] = buffers.map((buf, i) => ({
+              data: buf,
+              mimeType: 'image/png',
+              url: urls[i],
+            }))
+            yield { type: 'result', data: { id: newUuid(), created: Date.now(), model, items } }
+            return
+          }
+        }
       } catch (error) {
         // 回退：返回文本作为文件
         const fallbackText = textOutput || '(生成超时，无图片返回)'
@@ -115,7 +117,7 @@ export class ChatGPTImageGeneration implements ImageGenerationCapability {
       }
     }
 
-    // 无图片 ID
+    // 无会话 ID 或无图片
     const buf = Buffer.from(textOutput || '(empty response)', 'utf-8')
     yield {
       type: 'result',

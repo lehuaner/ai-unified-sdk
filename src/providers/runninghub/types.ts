@@ -195,14 +195,10 @@ export interface LoRAUploadUrl {
 }
 
 // ── WebSocket ──
-
-export interface WSSProgressEvent {
-  type: 'progress' | 'executing' | 'execution_cached' | 'execution_success'
-  node?: string
-  value?: number
-  max?: number
-  nodes?: string[]
-}
+//
+// WSS 进度事件类型统一定义在 utils/wss-monitor.ts 的 WssProgressEvent（含 execution_failed）。
+// 此处不再重复定义，避免两份枚举不一致导致消费者无法窄化失败分支。
+// 使用方式：import type { WssProgressEvent } from './utils/wss-monitor.js'
 
 // ── 下载结果 ──
 
