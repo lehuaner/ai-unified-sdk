@@ -1,10 +1,8 @@
 import type { RegisterCapability, RegisterOptions, RegisterResult } from '../../../auth/index.js'
 import { RegisterError } from '../../../core/errors.js'
-import { HttpClient } from '../../../utils/http-client.js'
 import { newUuid } from '../../../utils/uuid.js'
 import { generatePKCE } from '../utils/pkce.js'
 import {
-  BASE_URL,
   DEFAULT_USER_AGENT,
   DEFAULT_SEC_CH_UA,
   DEFAULT_SEC_CH_UA_MOBILE,
@@ -22,114 +20,21 @@ import {
 } from './auth-base.js'
 
 /**
- * ChatGPT 注册能力实现 - 基于 passwordless 流程。
+ * ChatGPT 注册能力实现 - 基于 platform OAuth 完整注册流程。
  *
- * 实际流程（基于 2026-07-29 抓包）:
- *  1. chatgpt.com signin - 建立平台会话，返回 authorize URL
- *  2. auth.openai.com authorize - 302 重定向到 /email-verification（OTP 自动发送）
- *  3. 等待用户输入验证码
- *  4. validate OTP - 校验验证码（需 openai-sentinel-token + openai-sentinel-so-token）
- *  5. create_account - 创建账号资料（需两个 sentinel 头），返回 continue_url
- *  6. 访问回调 URL + 获取 session token
+ * 仅保留 platform.openai.com 的 OAuth 注册分支（registerType: 'platform'），
+ * 该分支可明文获取 refresh_token，且其 access_token 同属 api.openai.com/v1 体系，
+ * 可直接用于生图等能力（ctx.accessToken）。
  *
- * 注意: 步骤 2 可能触发 Cloudflare challenge (403)，生产环境需通过浏览器池解决。
+ * 7 步: authorize(PKCE + offline_access) → user/register(设密码) → email-otp/send
+ * → 等待 OTP → validate_otp → create_account(取 continue_url 中的 code)
+ * → /api/accounts/oauth/token 兑换。
  */
 export class ChatGPTRegister extends ChatGPTAuthBase implements RegisterCapability {
 
-  /** 注册入口：根据 registerType 分派到具体分支（chatgpt 网页端 或 platform OAuth 完整注册） */
+  /** 注册入口：当前主分支仅支持 platform OAuth 完整注册 */
   async register(options: RegisterOptions): Promise<RegisterResult> {
-    if (options.registerType === 'platform') {
-      return this.registerPlatform(options)
-    }
-    return this.registerChatGpt(options)
-  }
-
-  /** chatgpt.com 网页端 OTP 注册（原有逻辑，保持不变） */
-  private async registerChatGpt(options: RegisterOptions): Promise<RegisterResult> {
-    const { client, deviceId } = this.createAuthClient(options.proxy ?? this.proxy)
-
-    const name = this.randomName()
-    const birthdate = this.randomBirthdate()
-
-    try {
-      const email = options.email
-      this.logger.log('info', '注册开始', { email, deviceId })
-
-      // 1. Chatgpt.com signin - 建立平台会话（NextAuth.js 流程）
-      this.logger.log('info', '步骤 1/6: 发起 chatgpt.com 会话建立', { email })
-      const authorizeUrl = await this.chatgptSignin(client, email, deviceId)
-      this.logger.log('info', '步骤 1/6: 会话建立成功')
-
-      // 2. OAuth authorize - 302 重定向到 /email-verification，OTP 自动发送
-      this.logger.log('info', '步骤 2/6: 发起 Auth0 授权（OTP 将自动发送）')
-      await this.chatgptAuthorize(client, authorizeUrl, deviceId)
-      this.logger.log('info', '步骤 2/6: Auth0 授权成功，OTP 已发送')
-
-      const proxy = options.proxy ?? this.proxy
-
-      // 3. 等待验证码 - 由调用者提供
-      this.logger.log('info', '步骤 3/6: 等待用户输入验证码')
-      const code = await options.waitForCode()
-      if (!code) {
-        throw new RegisterError({
-          message: '未收到验证码',
-          stage: 'wait_code',
-          provider: 'chatgpt',
-        })
-      }
-      this.logger.log('info', '步骤 3/6: 收到验证码', { codeLength: code.length })
-
-      // 4. Validate OTP - 校验验证码（需 openai-sentinel-token + openai-sentinel-so-token）
-      this.logger.log('info', '步骤 4/6: 校验验证码')
-      await this.validateOtp(client, code, deviceId, proxy)
-      this.logger.log('info', '步骤 4/6: 验证码校验通过')
-
-      // 5. Create account - 创建账号资料 + 获取 continue_url（需两个 sentinel 头）
-      this.logger.log('info', '步骤 5/6: 创建账号资料', { name, birthdate })
-      const continueUrl = await this.createAccount(
-        client,
-        name,
-        birthdate,
-        deviceId,
-        proxy,
-      )
-      this.logger.log('info', '步骤 5/6: 账号资料创建成功')
-
-      // 6. 访问回调 URL + 获取 session token
-      this.logger.log('info', '步骤 6/6: 获取 access token')
-      await this.handleCallback(client, continueUrl)
-      const tokens = await this.getSession(client)
-      this.logger.log('info', '步骤 6/6: Token 获取成功')
-
-      this.logger.log('info', '注册完成', {
-        email,
-        accessTokenPrefix: (tokens.access_token ?? '').substring(0, 20) + '...',
-        hasRefreshToken: !!tokens.refresh_token,
-      })
-
-      return {
-        email,
-        accessToken: tokens.access_token ?? '',
-        // 浏览器注册流程不返回 refresh_token（被加密在 NextAuth session cookie 中）
-        refreshToken: tokens.refresh_token,
-        idToken: tokens.id_token,
-        sourceType: 'web',
-        createdAt: new Date().toISOString(),
-      }
-    } catch (error) {
-      this.logger.log('error', '注册失败', {
-        email: options.email,
-        error: error instanceof Error ? error.message : String(error),
-        stage: error instanceof RegisterError ? error.stage : 'unknown',
-      })
-      if (error instanceof RegisterError) throw error
-      throw new RegisterError({
-        message: `注册失败: ${error instanceof Error ? error.message : String(error)}`,
-        stage: 'unknown',
-        provider: 'chatgpt',
-        cause: error instanceof Error ? error : undefined,
-      })
-    }
+    return this.registerPlatform(options)
   }
 
   /**
@@ -139,7 +44,7 @@ export class ChatGPTRegister extends ChatGPTAuthBase implements RegisterCapabili
    * 7 步: authorize(PKCE + offline_access) → user/register(设密码) → email-otp/send → 等待 OTP
    * → validate_otp → create_account(取 continue_url 中的 code) → /api/accounts/oauth/token 兑换。
    *
-   * 与 chatgpt.com 网页分支不同: 这里 refresh_token 是明文 JSON 字段，可直接落盘用于续期，
+   * refresh_token 是明文 JSON 字段，可直接落盘用于续期，
    * 且其 access_token 同属 api.openai.com/v1 体系，可直接用于生图能力（ctx.accessToken）。
    */
   private async registerPlatform(options: RegisterOptions): Promise<RegisterResult> {
@@ -268,7 +173,7 @@ export class ChatGPTRegister extends ChatGPTAuthBase implements RegisterCapabili
       if (!valResp.ok || valData.error) {
         const body = await valResp.text().catch(() => '')
         throw new RegisterError({
-          message: `platform validate_otp 失败: HTTP ${valResp.status} - ${JSON.stringify(valData).substring(0, 300)}`,
+          message: `platform validate_otp 失败: HTTP ${valResp.status} - ${body.substring(0, 300)}`,
           stage: 'verify_email',
           provider: 'chatgpt',
         })
@@ -406,351 +311,6 @@ export class ChatGPTRegister extends ChatGPTAuthBase implements RegisterCapabili
   private randomPassword(): string {
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
     return Array.from({ length: 16 }, () => chars[Math.floor(Math.random() * chars.length)]).join('')
-  }
-
-  /** 步骤 1: Chatgpt.com signin — 建立平台会话（NextAuth.js 流程） */
-  private async chatgptSignin(
-    client: HttpClient,
-    email: string,
-    deviceId: string,
-  ): Promise<string> {
-    // 1a. 获取认证提供商（建立初始会话 Cookie）
-    this.logger.log('debug', 'chatgptSignin 1/3: 获取认证提供商')
-    const providersRes = await client.request(`${BASE_URL}/api/auth/providers`, {
-      headers: { 'accept': 'application/json', 'user-agent': DEFAULT_USER_AGENT },
-    })
-    if (!providersRes.ok) {
-      throw new RegisterError({
-        message: `获取认证提供商失败: HTTP ${providersRes.status}`,
-        stage: 'signup_request',
-        provider: 'chatgpt',
-      })
-    }
-
-    // 1b. 获取 CSRF Token
-    this.logger.log('debug', 'chatgptSignin 2/3: 获取 CSRF Token')
-    const csrfRes = await client.request(`${BASE_URL}/api/auth/csrf`, {
-      headers: { 'accept': 'application/json', 'user-agent': DEFAULT_USER_AGENT },
-    })
-    if (!csrfRes.ok) {
-      throw new RegisterError({
-        message: `获取 CSRF Token 失败: HTTP ${csrfRes.status}`,
-        stage: 'signup_request',
-        provider: 'chatgpt',
-      })
-    }
-    const csrfData = await csrfRes.json() as { csrfToken?: string }
-    const csrfToken = csrfData.csrfToken
-    if (!csrfToken) {
-      throw new RegisterError({
-        message: 'CSRF Token 为空',
-        stage: 'signup_request',
-        provider: 'chatgpt',
-      })
-    }
-
-    // 1c. 发起 signin
-    this.logger.log('debug', 'chatgptSignin 3/3: 发起 signin')
-    const params = new URLSearchParams({
-      prompt: 'login',
-      'ext-passkey-client-capabilities': '11111',
-      'ext-oai-did': deviceId,
-      'auth_session_logging_id': newUuid(),
-      screen_hint: 'login_or_signup',
-      login_hint: email,
-    })
-    const signinRes = await client.request(
-      `${BASE_URL}/api/auth/signin/openai?${params.toString()}`,
-      {
-        method: 'POST',
-        headers: {
-          'accept': 'application/json',
-          'content-type': 'application/x-www-form-urlencoded',
-          'user-agent': DEFAULT_USER_AGENT,
-          'origin': BASE_URL,
-          'referer': `${BASE_URL}/`,
-        },
-        body: new URLSearchParams({
-          callbackUrl: `${BASE_URL}/`,
-          csrfToken,
-          json: 'true',
-        }).toString(),
-      },
-    )
-    if (!signinRes.ok) {
-      const body = await signinRes.text().catch(() => '')
-      throw new RegisterError({
-        message: `signin 失败: HTTP ${signinRes.status} - ${body.substring(0, 300)}`,
-        stage: 'signup_request',
-        provider: 'chatgpt',
-      })
-    }
-    const signinData = await signinRes.json() as { url?: string }
-    const authorizeUrl = signinData.url
-    if (!authorizeUrl) {
-      throw new RegisterError({
-        message: '未获取到 authorize URL',
-        stage: 'signup_request',
-        provider: 'chatgpt',
-      })
-    }
-    return authorizeUrl
-  }
-
-  /**
-   * 步骤 2: OAuth authorize — 访问 signin 返回的授权 URL。
-   *
-   * 成功时返回 302 重定向到 /email-verification，OTP 自动发送。
-   * 可能触发 Cloudflare challenge (403)，生产环境需通过浏览器池解决。
-   */
-  private async chatgptAuthorize(client: HttpClient, authorizeUrl: string, deviceId: string): Promise<void> {
-    this.logger.log('debug', 'OAuth authorize 请求')
-
-    const headers: Record<string, string> = {
-      'accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-      'accept-language': 'zh-CN,zh;q=0.9',
-      'user-agent': DEFAULT_USER_AGENT,
-      'referer': `${BASE_URL}/`,
-      'oai-device-id': deviceId,
-      'sec-ch-ua': DEFAULT_SEC_CH_UA,
-      'sec-ch-ua-mobile': DEFAULT_SEC_CH_UA_MOBILE,
-      'sec-ch-ua-platform': DEFAULT_SEC_CH_UA_PLATFORM,
-      'sec-fetch-dest': 'document',
-      'sec-fetch-mode': 'navigate',
-      'sec-fetch-site': 'cross-site',
-      'upgrade-insecure-requests': '1',
-    }
-
-    const response = await client.request(authorizeUrl, { headers })
-
-    this.logger.log('debug', 'OAuth authorize 响应', {
-      status: response.status,
-    })
-
-    // 302 表示成功重定向到 /email-verification
-    // 403 表示 Cloudflare challenge，需要浏览器池解决
-    if (!response.ok && response.status !== 302) {
-      const body = await response.text().catch(() => '')
-      throw new RegisterError({
-        message: response.status === 403
-          ? `authorize 触发 Cloudflare challenge (403)，需通过浏览器池解决: ${body.substring(0, 200)}`
-          : `authorize 失败: HTTP ${response.status} - ${body.substring(0, 300)}`,
-        stage: 'signup_request',
-        provider: 'chatgpt',
-      })
-    }
-  }
-
-  /**
-   * 步骤 4: Validate OTP — 校验验证码。
-   *
-   * 需同时携带 openai-sentinel-token 和 openai-sentinel-so-token 请求头。
-   * flow 标识为 "email_otp_validate"（基于抓包 200_POST email-otp/validate）。
-   */
-  private async validateOtp(
-    client: HttpClient,
-    code: string,
-    deviceId: string,
-    proxy?: string,
-  ): Promise<void> {
-    const headers = this.buildJsonHeaders(`${AUTH_BASE}/email-verification`)
-    headers.set('oai-device-id', deviceId)
-    headers.set('x-access-flow-invocation-id', newUuid())
-    Object.entries(this.makeTraceHeaders()).forEach(([k, v]) => headers.set(k, v))
-
-    // 获取 sentinel token（validate_otp 必须携带两个 sentinel 头）
-    try {
-      this.logger.log('debug', '请求 validate_otp sentinel token', { deviceId, flow: 'email_otp_validate' })
-      const { sentinelHeaderValue, oaiScValue, soData, token } = await buildSentinelToken(
-        deviceId,
-        'email_otp_validate',
-        proxy,
-      )
-      headers.set('openai-sentinel-token', sentinelHeaderValue)
-      if (oaiScValue) {
-        client.setCookie('oai-sc', oaiScValue)
-      }
-      // 生成 openai-sentinel-so-token 头
-      const soTokenValue = buildSoTokenHeaderValue(soData, token, deviceId, 'email_otp_validate')
-      if (soTokenValue) {
-        headers.set('openai-sentinel-so-token', soTokenValue)
-      }
-      this.logger.log('debug', 'validate_otp sentinel token 获取成功', {
-        hasSoToken: !!soTokenValue,
-      })
-    } catch (error) {
-      this.logger.log('warn', 'validate_otp sentinel token 获取失败，继续尝试', {
-        error: error instanceof Error ? error.message : String(error),
-      })
-    }
-
-    const response = await client.request(
-      `${AUTH_BASE}/api/accounts/email-otp/validate`,
-      {
-        method: 'POST',
-        headers: Object.fromEntries(headers.entries()),
-        body: JSON.stringify({ code }),
-      },
-    )
-
-    if (!response.ok) {
-      const body = await response.text().catch(() => '')
-      throw new RegisterError({
-        message: `validate_otp 失败: HTTP ${response.status} - ${body.substring(0, 300)}`,
-        stage: 'verify_email',
-        provider: 'chatgpt',
-      })
-    }
-  }
-
-  /**
-   * 步骤 5: Create account — 返回 continue_url（NextAuth.js callback URL）。
-   *
-   * 需同时携带 openai-sentinel-token 和 openai-sentinel-so-token 请求头。
-   * flow 标识为 "oauth_create_account"（基于抓包 226_POST create_account）。
-   */
-  private async createAccount(
-    client: HttpClient,
-    name: string,
-    birthdate: string,
-    deviceId: string,
-    proxy?: string,
-  ): Promise<string> {
-    const headers = this.buildJsonHeaders(`${AUTH_BASE}/about-you`)
-    headers.set('oai-device-id', deviceId)
-    headers.set('x-access-flow-invocation-id', newUuid())
-    Object.entries(this.makeTraceHeaders()).forEach(([k, v]) => headers.set(k, v))
-
-    // 获取 sentinel token（create_account 必须携带两个 sentinel 头）
-    try {
-      this.logger.log('debug', '请求 create_account sentinel token', { deviceId, flow: 'oauth_create_account' })
-      const { sentinelHeaderValue, oaiScValue, soData, token } = await buildSentinelToken(
-        deviceId,
-        'oauth_create_account',
-        proxy,
-      )
-      headers.set('openai-sentinel-token', sentinelHeaderValue)
-      if (oaiScValue) {
-        client.setCookie('oai-sc', oaiScValue)
-      }
-      // 生成 openai-sentinel-so-token 头
-      const soTokenValue = buildSoTokenHeaderValue(soData, token, deviceId, 'oauth_create_account')
-      if (soTokenValue) {
-        headers.set('openai-sentinel-so-token', soTokenValue)
-      }
-      this.logger.log('debug', 'create_account sentinel token 获取成功', {
-        hasSoToken: !!soTokenValue,
-      })
-    } catch (error) {
-      this.logger.log('warn', 'create_account sentinel token 获取失败，继续创建', {
-        error: error instanceof Error ? error.message : String(error),
-      })
-    }
-
-    const response = await client.request(
-      `${AUTH_BASE}/api/accounts/create_account`,
-      {
-        method: 'POST',
-        headers: Object.fromEntries(headers.entries()),
-        body: JSON.stringify({ name, birthdate }),
-      },
-    )
-
-    if (!response.ok && response.status !== 302) {
-      const body = await response.text().catch(() => '')
-      throw new RegisterError({
-        message: `create_account 失败: HTTP ${response.status} - ${body.substring(0, 300)}`,
-        stage: 'verify_email',
-        provider: 'chatgpt',
-      })
-    }
-
-    const data = await response.json() as { continue_url?: string; page?: { type?: string } }
-    const continueUrl = data.continue_url ?? ''
-    if (!continueUrl) {
-      throw new RegisterError({
-        message: `create_account 未返回 continue_url: ${JSON.stringify(data).substring(0, 300)}`,
-        stage: 'verify_email',
-        provider: 'chatgpt',
-      })
-    }
-    return continueUrl
-  }
-
-  /** 步骤 6a: 访问回调 URL，设置 session cookie */
-  private async handleCallback(client: HttpClient, callbackUrl: string): Promise<void> {
-    this.logger.log('debug', '访问回调 URL', { url: callbackUrl.substring(0, 100) + '...' })
-
-    const response = await client.request(callbackUrl, {
-      headers: {
-        'accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-        'accept-language': 'zh-CN,zh;q=0.9',
-        'user-agent': DEFAULT_USER_AGENT,
-        'referer': `${AUTH_BASE}/`,
-        'sec-ch-ua': DEFAULT_SEC_CH_UA,
-        'sec-ch-ua-mobile': DEFAULT_SEC_CH_UA_MOBILE,
-        'sec-ch-ua-platform': DEFAULT_SEC_CH_UA_PLATFORM,
-        'sec-fetch-dest': 'document',
-        'sec-fetch-mode': 'navigate',
-        'sec-fetch-site': 'cross-site',
-        'upgrade-insecure-requests': '1',
-      },
-    })
-
-    if (!response.ok && response.status !== 302) {
-      const body = await response.text().catch(() => '')
-      throw new RegisterError({
-        message: `回调失败: HTTP ${response.status} - ${body.substring(0, 300)}`,
-        stage: 'verify_email',
-        provider: 'chatgpt',
-      })
-    }
-
-    this.logger.log('debug', '回调成功', {
-      status: response.status,
-      cookies: Object.fromEntries(client.getCookieSnapshot()),
-    })
-  }
-
-  /** 步骤 6b: 获取 session token */
-  private async getSession(client: HttpClient): Promise<{ access_token: string; refresh_token?: string; id_token?: string }> {
-    const response = await client.request(`${BASE_URL}/api/auth/session`, {
-      headers: {
-        'accept': 'application/json',
-        'user-agent': DEFAULT_USER_AGENT,
-        'referer': `${BASE_URL}/`,
-      },
-    })
-
-    if (!response.ok) {
-      const body = await response.text().catch(() => '')
-      throw new RegisterError({
-        message: `获取 session 失败: HTTP ${response.status} - ${body.substring(0, 300)}`,
-        stage: 'verify_email',
-        provider: 'chatgpt',
-      })
-    }
-
-    const data = await response.json() as Record<string, unknown>
-    const accessToken = data.accessToken as string | undefined
-    if (!accessToken) {
-      throw new RegisterError({
-        message: `session 中未找到 accessToken: ${JSON.stringify(data).substring(0, 300)}`,
-        stage: 'verify_email',
-        provider: 'chatgpt',
-      })
-    }
-
-    this.logger.log('debug', '获取 session 成功', {
-      accessTokenPrefix: accessToken.substring(0, 20) + '...',
-      hasRefreshToken: !!data.refreshToken,
-    })
-
-    return {
-      access_token: accessToken,
-      refresh_token: data.refreshToken as string | undefined,
-      id_token: data.idToken as string | undefined,
-    }
   }
 
   /** 生成随机单名（对齐抓包: create_account 请求体 name 字段为单名格式） */
