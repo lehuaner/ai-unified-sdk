@@ -1,29 +1,32 @@
 /**
- * ChatGPT OTP 邮箱验证码登录能力实现
+ * ChatGPT 验证码（OTP）登录能力实现（platform 体系）
  *
- * 流程（基于抓包分析 "直接OTP登录"）：
- * 1. GET  chatgpt.com/api/auth/providers     → 获取认证提供商
- * 2. GET  chatgpt.com/api/auth/csrf          → 获取 CSRF Token
- * 3. POST chatgpt.com/api/auth/signin/openai → 获取 authorize URL（含 state）
- * 4. GET  auth.openai.com/api/accounts/authorize → 302 到 email-verification，设置会话 Cookie
- * 5. POST auth.openai.com/api/accounts/email-otp/validate → 提交 OTP 验证码
- * 6. 访问 continue_url（chatgpt.com/api/auth/callback/openai?code=...&state=...）→ 设置 session cookie
- * 7. GET  chatgpt.com/api/auth/session → 获取 access token
+ * 对齐 2026-07-30 抓包（平台验证码登录 / passwordless_otp）：
+ *   1. POST /api/accounts/authorize/continue（username + screen_hint，带 sentinel/so-token）建立会话
+ *   2. GET  /api/accounts/email-otp/send 发送验证码到邮箱
+ *   3. 等待用户 / 邮箱提供验证码（otpCodeProvider）
+ *   4. POST /api/accounts/email-otp/validate（带 sentinel/so-token，flow=email_otp_validate）获取授权码
+ *   5. POST /api/accounts/oauth/token 用 code + code_verifier 兑换 token 三件套
+ *
+ * 注意：此为「验证码登录」，不依赖密码（区别于旧的 password-login）。
  */
 
+import type { LoggerOptions } from '../../../core/logger.js'
 import type { OtpLoginCapability, OtpLoginOptions, OtpLoginResult } from '../../../auth/otp-login.js'
 import { AuthenticationError } from '../../../core/errors.js'
 import { HttpClient } from '../../../utils/http-client.js'
+import { generatePKCE } from '../utils/pkce.js'
+import { buildSentinelToken, buildSoTokenHeaderValue } from '../utils/sentinel.js'
 import { newUuid } from '../../../utils/uuid.js'
-import { createLogger, type Logger, type LoggerOptions } from '../../../core/logger.js'
+import { DEFAULT_USER_AGENT, DEFAULT_SEC_CH_UA, DEFAULT_SEC_CH_UA_MOBILE, DEFAULT_SEC_CH_UA_PLATFORM } from '../constants.js'
 import {
-  BASE_URL,
-  DEFAULT_USER_AGENT,
-  DEFAULT_SEC_CH_UA,
-  DEFAULT_SEC_CH_UA_MOBILE,
-  DEFAULT_SEC_CH_UA_PLATFORM,
-} from '../constants.js'
-import { AUTH_BASE } from './auth-base.js'
+  ChatGPTAuthBase,
+  AUTH_BASE,
+  PLATFORM_BASE,
+  PLATFORM_OAUTH_CLIENT_ID,
+  PLATFORM_OAUTH_REDIRECT_URI,
+  PLATFORM_AUTH0_CLIENT,
+} from './auth-base.js'
 
 export interface ChatGPTOtpLoginOptions {
   proxy?: string
@@ -32,377 +35,275 @@ export interface ChatGPTOtpLoginOptions {
   environment?: LoggerOptions['environment']
 }
 
-export class ChatGPTOtpLogin implements OtpLoginCapability {
-  private proxy?: string
-  private readonly logger: Logger
-
+export class ChatGPTOtpLogin extends ChatGPTAuthBase implements OtpLoginCapability {
   constructor(options?: ChatGPTOtpLoginOptions) {
-    this.proxy = options?.proxy
-    this.logger = createLogger(options ?? {})
+    super(options)
   }
 
-
-
+  /**
+   * 走 platform 体系的验证码登录（passwordless_otp），返回 accessToken / refreshToken / idToken。
+   */
   async loginWithOtp(options: OtpLoginOptions): Promise<OtpLoginResult> {
     const proxy = options.proxy ?? this.proxy
-    const client = new HttpClient({
-      proxy,
-      retry: { retries: 3, retryDelay: 'exponential' },
-       onLog: this.logger ? (level, message, meta) => this.logger.log(level, message, meta) : undefined,
-    })
-    const deviceId = newUuid()
+    const { client, deviceId } = this.createAuthClient(proxy)
+    const email = options.email
 
-    // 预设设备 ID Cookie
-    client.setCookie('oai-did', deviceId)
-
-    this.logger.log('info', 'OTP 登录开始', { email: options.email, deviceId })
+    this.logger.log('info', '验证码登录开始', { email, deviceId })
 
     try {
-      const { email, otpCodeProvider } = options
+      const pkce = await generatePKCE()
+      this.logger.log('debug', 'PKCE 生成完成')
 
-      // 1. 获取认证提供商
-      await this.getProviders(client)
+      // 步骤 1: authorize/continue 建立会话
+      await this.platformAuthorizeContinue(client, email, pkce.codeChallenge, deviceId, proxy)
 
-      // 2. 获取 CSRF Token
-      const csrfToken = await this.getCsrfToken(client)
+      // 步骤 2: 发送验证码到邮箱
+      await this.sendOtp(client, deviceId, proxy)
 
-      // 3. 发起 OpenAI 登录，获取 authorize URL
-      const authorizeUrl = await this.initiateSignin(client, email, csrfToken, deviceId)
+      // 步骤 3: 等待验证码
+      if (!options.otpCodeProvider) {
+        throw new AuthenticationError({
+          message: '验证码登录需要提供 otpCodeProvider',
+          authType: 'need_verification_code',
+          provider: 'chatgpt',
+        })
+      }
+      this.logger.log('info', '等待验证码', { email })
+      const otpCode = await options.otpCodeProvider()
+      if (!otpCode) {
+        throw new AuthenticationError({
+          message: '未获取到验证码',
+          authType: 'need_verification_code',
+          provider: 'chatgpt',
+        })
+      }
 
-      // 4. OAuth authorize（设置会话 Cookie）
-      await this.authorize(client, authorizeUrl, deviceId)
+      // 步骤 4: 校验验证码 -> 授权码
+      const authCode = await this.validateOtp(client, otpCode, deviceId, proxy)
 
-      // 5. 请求 OTP 验证码提供者
-      this.logger.log('info', '等待 OTP 验证码', { email })
-      const otpCode = await otpCodeProvider()
-      this.logger.log('debug', '获取到 OTP 验证码', { codeLength: otpCode.length })
+      // 步骤 5: 兑换 token
+      const tokens = await this.exchangeTokens(client, authCode, pkce.codeVerifier)
 
-      // 6. 提交 OTP 验证码
-      const callbackUrl = await this.validateOtp(client, otpCode)
-
-      // 7. 访问回调 URL，获取 session cookie
-      await this.handleCallback(client, callbackUrl)
-
-      // 8. 获取 session token
-      const tokens = await this.getSession(client)
-
-      this.logger.log('info', 'OTP 登录成功', {
+      this.logger.log('info', '验证码登录成功', {
         email,
-        sourceType: 'otp',
-        accessTokenPrefix: tokens.accessToken?.substring(0, 20) ?? '',
+        accessTokenPrefix: tokens.access_token?.substring(0, 20) ?? '',
       })
 
       return {
-        accessToken: tokens.accessToken,
-        refreshToken: tokens.refreshToken,
-        idToken: tokens.idToken,
+        accessToken: tokens.access_token ?? '',
+        refreshToken: tokens.refresh_token ?? '',
+        idToken: tokens.id_token ?? '',
         sourceType: 'otp',
         email,
       }
     } catch (error) {
-      this.logger.log('error', 'OTP 登录失败', {
-        email: options.email,
+      this.logger.log('error', '验证码登录失败', {
+        email,
         error: error instanceof Error ? error.message : String(error),
         errorType: error instanceof AuthenticationError ? error.authType : 'unknown',
       })
       if (error instanceof AuthenticationError) throw error
       throw new AuthenticationError({
-        message: `OTP 登录失败: ${error instanceof Error ? error.message : String(error)}`,
-        authType: 'password_login_failed',
+        message: `验证码登录失败: ${error instanceof Error ? error.message : String(error)}`,
+        authType: 'otp_login_failed',
         provider: 'chatgpt',
       })
     }
   }
 
-  /** 步骤 1: 获取认证提供商 */
-  private async getProviders(client: HttpClient): Promise<void> {
-    const url = `${BASE_URL}/api/auth/providers`
-    this.logger.log('debug', '获取认证提供商', { url })
-
-    const response = await client.request(url, {
-      headers: { 'accept': 'application/json', 'user-agent': DEFAULT_USER_AGENT },
-    })
-
-    if (!response.ok) {
-      throw new AuthenticationError({
-        message: `获取认证提供商失败: HTTP ${response.status}`,
-        authType: 'authorize_failed',
-        provider: 'chatgpt',
-      })
-    }
-  }
-
-  /** 步骤 2: 获取 CSRF Token */
-  private async getCsrfToken(client: HttpClient): Promise<string> {
-    const url = `${BASE_URL}/api/auth/csrf`
-    this.logger.log('debug', '获取 CSRF Token')
-
-    const response = await client.request(url, {
-      headers: { 'accept': 'application/json', 'user-agent': DEFAULT_USER_AGENT },
-    })
-
-    if (!response.ok) {
-      throw new AuthenticationError({
-        message: `获取 CSRF Token 失败: HTTP ${response.status}`,
-        authType: 'authorize_failed',
-        provider: 'chatgpt',
-      })
-    }
-
-    const data = await response.json() as { csrfToken?: string }
-    const csrfToken = data.csrfToken
-    if (!csrfToken) {
-      throw new AuthenticationError({
-        message: 'CSRF Token 为空',
-        authType: 'authorize_failed',
-        provider: 'chatgpt',
-      })
-    }
-
-    this.logger.log('debug', '获取 CSRF Token 成功')
-    return csrfToken
-  }
-
-  /** 步骤 3: 发起 OpenAI 登录 */
-  private async initiateSignin(
+  /**
+   * 步骤 1: POST /api/accounts/authorize/continue 建立会话。
+   * 抓包体仅为 { username, screen_hint }；为在无头环境完成 PKCE 绑定，附加 code_challenge。
+   */
+  private async platformAuthorizeContinue(
     client: HttpClient,
     email: string,
-    csrfToken: string,
+    codeChallenge: string,
     deviceId: string,
-  ): Promise<string> {
-    const params = new URLSearchParams({
-      prompt: 'login',
-      'ext-passkey-client-capabilities': '11111',
-      'ext-oai-did': deviceId,
-      'auth_session_logging_id': newUuid(),
+    proxy?: string,
+  ): Promise<void> {
+    const headers = this.buildJsonHeaders(`${AUTH_BASE}/log-in-or-create-account?usernameKind=email`)
+    headers.set('oai-device-id', deviceId)
+    headers.set('x-access-flow-invocation-id', newUuid())
+    Object.entries(this.makeTraceHeaders()).forEach(([k, v]) => headers.set(k, v))
+
+    try {
+      this.logger.log('debug', '请求 sentinel token', { deviceId, flow: 'authorize_continue' })
+      const sentinel = await buildSentinelToken(deviceId, 'authorize_continue', proxy)
+      headers.set('openai-sentinel-token', sentinel.sentinelHeaderValue)
+      if (sentinel.oaiScValue) client.setCookie('oai-sc', sentinel.oaiScValue)
+      const soToken = buildSoTokenHeaderValue(sentinel.soData, sentinel.token, deviceId, 'authorize_continue')
+      if (soToken) headers.set('openai-sentinel-so-token', soToken)
+    } catch (error) {
+      this.logger.log('warn', 'sentinel token 获取失败，继续登录', {
+        error: error instanceof Error ? error.message : String(error),
+      })
+    }
+
+    const body = JSON.stringify({
+      username: { value: email, kind: 'email' },
       screen_hint: 'login_or_signup',
-      login_hint: email,
+      code_challenge: codeChallenge,
+      code_challenge_method: 'S256',
     })
 
-    const url = `${BASE_URL}/api/auth/signin/openai?${params.toString()}`
-    this.logger.log('debug', '发起 OpenAI 登录', { url: url.substring(0, 100) + '...' })
-
-    const response = await client.request(url, {
+    const response = await client.request(`${AUTH_BASE}/api/accounts/authorize/continue`, {
       method: 'POST',
-      headers: {
-        'accept': 'application/json',
-        'content-type': 'application/x-www-form-urlencoded',
-        'user-agent': DEFAULT_USER_AGENT,
-        'origin': BASE_URL,
-        'referer': `${BASE_URL}/`,
-      },
-      body: new URLSearchParams({
-        callbackUrl: `${BASE_URL}/`,
-        csrfToken,
-        json: 'true',
-      }).toString(),
+      headers: Object.fromEntries(headers.entries()),
+      body,
+    })
+
+    this.logger.log('debug', 'authorize/continue 响应', {
+      status: response.status,
+      ok: response.ok,
+      cookies: Object.fromEntries(client.getCookieSnapshot()),
     })
 
     if (!response.ok) {
-      const body = await response.text().catch(() => '')
+      const text = await response.text().catch(() => '')
       throw new AuthenticationError({
-        message: `发起登录失败: HTTP ${response.status} - ${body.substring(0, 300)}`,
-        authType: 'authorize_failed',
-        provider: 'chatgpt',
-      })
-    }
-
-    const data = await response.json() as { url?: string }
-    const authorizeUrl = data.url
-    if (!authorizeUrl) {
-      throw new AuthenticationError({
-        message: '未获取到 authorize URL',
-        authType: 'authorize_failed',
-        provider: 'chatgpt',
-      })
-    }
-
-    this.logger.log('debug', '获取到 authorize URL')
-    return authorizeUrl
-  }
-
-  /** 步骤 4: OAuth authorize */
-  private async authorize(client: HttpClient, authorizeUrl: string, deviceId: string): Promise<void> {
-    this.logger.log('debug', 'OAuth authorize 请求')
-
-    const headers: Record<string, string> = {
-      'accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-      'accept-language': 'zh-CN,zh;q=0.9',
-      'user-agent': DEFAULT_USER_AGENT,
-      'referer': `${BASE_URL}/`,
-      'oai-device-id': deviceId,
-      'sec-ch-ua': DEFAULT_SEC_CH_UA,
-      'sec-ch-ua-mobile': DEFAULT_SEC_CH_UA_MOBILE,
-      'sec-ch-ua-platform': DEFAULT_SEC_CH_UA_PLATFORM,
-      'sec-fetch-dest': 'document',
-      'sec-fetch-mode': 'navigate',
-      'sec-fetch-site': 'cross-site',
-      'upgrade-insecure-requests': '1',
-    }
-
-    const response = await client.request(authorizeUrl, { headers })
-
-    this.logger.log('debug', 'OAuth authorize 响应', {
-      status: response.status,
-      cookies: Object.fromEntries(client.getCookieSnapshot()),
-    })
-
-    if (!response.ok && response.status !== 302) {
-      const body = await response.text().catch(() => '')
-      throw new AuthenticationError({
-        message: `authorize 失败: HTTP ${response.status} - ${body.substring(0, 300)}`,
+        message: `authorize/continue 失败: HTTP ${response.status} - ${text.substring(0, 300)}`,
         authType: 'authorize_failed',
         provider: 'chatgpt',
       })
     }
   }
 
-  /** 步骤 5: 提交 OTP 验证码 */
-  private async validateOtp(client: HttpClient, otpCode: string): Promise<string> {
-    const url = `${AUTH_BASE}/api/accounts/email-otp/validate`
-    const headers: Record<string, string> = {
-      'accept': 'application/json',
-      'accept-language': 'zh-CN,zh;q=0.9',
-      'content-type': 'application/json',
-      'origin': AUTH_BASE,
-      'referer': `${AUTH_BASE}/email-verification`,
-      'user-agent': DEFAULT_USER_AGENT,
-      'sec-ch-ua': DEFAULT_SEC_CH_UA,
-      'sec-ch-ua-mobile': DEFAULT_SEC_CH_UA_MOBILE,
-      'sec-ch-ua-platform': DEFAULT_SEC_CH_UA_PLATFORM,
-      'sec-fetch-dest': 'empty',
-      'sec-fetch-mode': 'cors',
-      'sec-fetch-site': 'same-origin',
+  /** 步骤 2: GET /api/accounts/email-otp/send 发送验证码到邮箱 */
+  private async sendOtp(client: HttpClient, deviceId: string, proxy?: string): Promise<void> {
+    const headers = this.buildNavigateHeaders(`${AUTH_BASE}/log-in-or-create-account?usernameKind=email`)
+    headers.set('oai-device-id', deviceId)
+    try {
+      this.logger.log('debug', '请求 sentinel token', { deviceId, flow: 'email_otp_send' })
+      const sentinel = await buildSentinelToken(deviceId, 'email_otp_send', proxy)
+      headers.set('openai-sentinel-token', sentinel.sentinelHeaderValue)
+      if (sentinel.oaiScValue) client.setCookie('oai-sc', sentinel.oaiScValue)
+      const soToken = buildSoTokenHeaderValue(sentinel.soData, sentinel.token, deviceId, 'email_otp_send')
+      if (soToken) headers.set('openai-sentinel-so-token', soToken)
+    } catch (error) {
+      this.logger.log('warn', 'sentinel token 获取失败，继续发送验证码', {
+        error: error instanceof Error ? error.message : String(error),
+      })
     }
 
-    this.logger.log('debug', 'OTP 验证请求', {
-      url,
-      cookies: Object.fromEntries(client.getCookieSnapshot()),
+    const response = await client.request(`${AUTH_BASE}/api/accounts/email-otp/send`, {
+      method: 'GET',
+      headers: Object.fromEntries(headers.entries()),
     })
 
-    const response = await client.request(url, {
+    this.logger.log('debug', 'email-otp/send 响应', { status: response.status, ok: response.ok })
+
+    if (!response.ok) {
+      const text = await response.text().catch(() => '')
+      throw new AuthenticationError({
+        message: `发送验证码失败: HTTP ${response.status} - ${text.substring(0, 300)}`,
+        authType: 'otp_send_failed',
+        provider: 'chatgpt',
+      })
+    }
+  }
+
+  /** 步骤 4: POST /api/accounts/email-otp/validate 校验验证码并取回授权码 */
+  private async validateOtp(client: HttpClient, otpCode: string, deviceId: string, proxy?: string): Promise<string> {
+    const headers = this.buildJsonHeaders(`${AUTH_BASE}/email-verification`)
+    headers.set('oai-device-id', deviceId)
+    headers.set('x-access-flow-invocation-id', newUuid())
+    Object.entries(this.makeTraceHeaders()).forEach(([k, v]) => headers.set(k, v))
+
+    try {
+      this.logger.log('debug', '请求 sentinel token', { deviceId, flow: 'email_otp_validate' })
+      const sentinel = await buildSentinelToken(deviceId, 'email_otp_validate', proxy)
+      headers.set('openai-sentinel-token', sentinel.sentinelHeaderValue)
+      if (sentinel.oaiScValue) client.setCookie('oai-sc', sentinel.oaiScValue)
+      const soToken = buildSoTokenHeaderValue(sentinel.soData, sentinel.token, deviceId, 'email_otp_validate')
+      if (soToken) headers.set('openai-sentinel-so-token', soToken)
+    } catch (error) {
+      this.logger.log('warn', 'sentinel token 获取失败，继续校验', {
+        error: error instanceof Error ? error.message : String(error),
+      })
+    }
+
+    const response = await client.request(`${AUTH_BASE}/api/accounts/email-otp/validate`, {
       method: 'POST',
-      headers,
+      headers: Object.fromEntries(headers.entries()),
       body: JSON.stringify({ code: otpCode }),
     })
 
-    const data = await response.json().catch(() => ({})) as Record<string, unknown>
-
-    this.logger.log('debug', 'OTP 验证响应', {
-      status: response.status,
-      ok: response.ok,
-      pageType: (data.page as Record<string, string>)?.type ?? '',
-    })
+    const data = (await response.json().catch(() => ({}))) as Record<string, unknown>
 
     if (!response.ok) {
-      const errorObj = data.error as Record<string, string> | undefined
+      const errorObj = data.error as { message?: string } | undefined
       const errorMsg = errorObj?.message ?? ''
-
-      if (errorMsg.includes('invalid') || errorMsg.includes('expired') || errorMsg.includes('Incorrect')) {
+      if (/invalid|expired|incorrect/i.test(errorMsg)) {
         throw new AuthenticationError({
-          message: `OTP 验证码无效或已过期: ${errorMsg}`,
-          authType: 'invalid_password',
+          message: `验证码无效或已过期: ${errorMsg}`,
+          authType: 'invalid_otp',
           provider: 'chatgpt',
         })
       }
-
       throw new AuthenticationError({
-        message: `OTP 验证失败: HTTP ${response.status} - ${JSON.stringify(data).substring(0, 300)}`,
-        authType: 'password_login_failed',
+        message: `验证码校验失败: HTTP ${response.status} - ${JSON.stringify(data).substring(0, 300)}`,
+        authType: 'otp_login_failed',
         provider: 'chatgpt',
       })
     }
 
-    // 从 continue_url 获取回调 URL
     const continueUrl = String(data.continue_url ?? '').trim()
-    if (!continueUrl) {
+    const authCode = this.extractAuthCode(continueUrl)
+    if (!authCode) {
       throw new AuthenticationError({
-        message: `OTP 验证后未获取到回调 URL: ${JSON.stringify(data).substring(0, 300)}`,
+        message: `验证码校验后未获取到授权码: ${JSON.stringify(data).substring(0, 300)}`,
         authType: 'no_auth_code',
         provider: 'chatgpt',
       })
     }
-
-    this.logger.log('debug', 'OTP 验证成功，获取到回调 URL', { continueUrlPrefix: continueUrl.substring(0, 80) + '...' })
-    return continueUrl
+    return authCode
   }
 
-  /** 步骤 6: 访问回调 URL，获取 session cookie */
-  private async handleCallback(client: HttpClient, callbackUrl: string): Promise<void> {
-    this.logger.log('debug', '访问回调 URL', { url: callbackUrl.substring(0, 100) + '...' })
+  /** 步骤 5: POST /api/accounts/oauth/token 用授权码兑换 token 三件套 */
+  private async exchangeTokens(
+    client: HttpClient,
+    authCode: string,
+    codeVerifier: string,
+  ): Promise<Record<string, string>> {
+    const headers = new Headers()
+    headers.set('accept', '*/*')
+    headers.set('accept-language', 'zh-CN,zh;q=0.9')
+    headers.set('auth0-client', PLATFORM_AUTH0_CLIENT)
+    headers.set('cache-control', 'no-cache')
+    headers.set('content-type', 'application/json')
+    headers.set('origin', PLATFORM_BASE)
+    headers.set('pragma', 'no-cache')
+    headers.set('priority', 'u=1, i')
+    headers.set('referer', `${PLATFORM_BASE}/`)
+    headers.set('sec-ch-ua', DEFAULT_SEC_CH_UA)
+    headers.set('sec-ch-ua-mobile', DEFAULT_SEC_CH_UA_MOBILE)
+    headers.set('sec-ch-ua-platform', DEFAULT_SEC_CH_UA_PLATFORM)
+    headers.set('sec-fetch-dest', 'empty')
+    headers.set('sec-fetch-mode', 'cors')
+    headers.set('sec-fetch-site', 'same-site')
+    headers.set('user-agent', DEFAULT_USER_AGENT)
 
-    const headers: Record<string, string> = {
-      'accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-      'accept-language': 'zh-CN,zh;q=0.9',
-      'user-agent': DEFAULT_USER_AGENT,
-      'referer': `${AUTH_BASE}/`,
-      'sec-ch-ua': DEFAULT_SEC_CH_UA,
-      'sec-ch-ua-mobile': DEFAULT_SEC_CH_UA_MOBILE,
-      'sec-ch-ua-platform': DEFAULT_SEC_CH_UA_PLATFORM,
-      'sec-fetch-dest': 'document',
-      'sec-fetch-mode': 'navigate',
-      'sec-fetch-site': 'cross-site',
-      'upgrade-insecure-requests': '1',
-    }
-
-    const response = await client.request(callbackUrl, { headers })
-
-    this.logger.log('debug', '回调响应', {
-      status: response.status,
-      cookies: Object.fromEntries(client.getCookieSnapshot()),
-    })
-
-    if (!response.ok && response.status !== 302) {
-      const body = await response.text().catch(() => '')
-      throw new AuthenticationError({
-        message: `回调失败: HTTP ${response.status} - ${body.substring(0, 300)}`,
-        authType: 'token_exchange_failed',
-        provider: 'chatgpt',
-      })
-    }
-  }
-
-  /** 步骤 7: 获取 session token */
-  private async getSession(client: HttpClient): Promise<{ accessToken: string; refreshToken?: string; idToken?: string }> {
-    const url = `${BASE_URL}/api/auth/session`
-    this.logger.log('debug', '获取 session token')
-
-    const response = await client.request(url, {
-      headers: {
-        'accept': 'application/json',
-        'user-agent': DEFAULT_USER_AGENT,
-        'referer': `${BASE_URL}/`,
-      },
+    const response = await client.request(`${AUTH_BASE}/api/accounts/oauth/token`, {
+      method: 'POST',
+      headers: Object.fromEntries(headers.entries()),
+      body: JSON.stringify({
+        client_id: PLATFORM_OAUTH_CLIENT_ID,
+        code_verifier: codeVerifier,
+        grant_type: 'authorization_code',
+        code: authCode,
+        redirect_uri: PLATFORM_OAUTH_REDIRECT_URI,
+      }),
     })
 
     if (!response.ok) {
-      const body = await response.text().catch(() => '')
+      const text = await response.text().catch(() => '')
       throw new AuthenticationError({
-        message: `获取 session 失败: HTTP ${response.status} - ${body.substring(0, 300)}`,
+        message: `token 交换失败: HTTP ${response.status} - ${text.substring(0, 300)}`,
         authType: 'token_exchange_failed',
         provider: 'chatgpt',
       })
     }
-
-    const data = await response.json() as Record<string, unknown>
-    const accessToken = data.accessToken as string | undefined
-    if (!accessToken) {
-      throw new AuthenticationError({
-        message: `session 中未找到 accessToken: ${JSON.stringify(data).substring(0, 300)}`,
-        authType: 'token_exchange_failed',
-        provider: 'chatgpt',
-      })
-    }
-
-    this.logger.log('debug', '获取 session token 成功', {
-      accessTokenPrefix: accessToken.substring(0, 20) + '...',
-      hasRefreshToken: !!data.refreshToken,
-    })
-
-    return {
-      accessToken,
-      refreshToken: data.refreshToken as string | undefined,
-      idToken: data.idToken as string | undefined,
-    }
+    return (await response.json()) as Record<string, string>
   }
 }

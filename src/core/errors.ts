@@ -60,6 +60,9 @@ export type AuthErrorType =
   | 'token_exchange_failed'
   | 'qr_login_failed'
   | 'qr_timeout'
+  | 'otp_send_failed'
+  | 'otp_login_failed'
+  | 'invalid_otp'
 
 /** 认证错误 */
 export class AuthenticationError extends AISDKError {
