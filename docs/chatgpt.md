@@ -61,7 +61,7 @@ const provider = new ChatGPTProvider()
 
 ## 注册账号
 
-SDK 提供注册能力，邮箱和验证码由调用者提供：
+SDK 提供 passwordless（无密码）注册能力，邮箱和验证码由调用者提供：
 
 ```typescript
 import { ChatGPTRegister } from 'ai-unified-sdk/providers/chatgpt'
@@ -81,14 +81,49 @@ const result = await register.register({
 console.log(result)
 // {
 //   email: 'user@example.com',
-//   password: '随机生成的密码',
+//   password: undefined,         // passwordless 流程下为空
 //   accessToken: '...',
-//   refreshToken: '...',
-//   idToken: '...',
+//   refreshToken: '',            // 初始会话可能为空
+//   idToken: '',
 //   sourceType: 'web',
 //   createdAt: '2026-01-01T00:00:00.000Z'
 // }
 ```
+
+### 注册内部流程（6 步 passwordless）
+
+```
+register({ email, waitForCode })
+   │
+   ├─① chatgptSignin ──────── POST /api/auth/providers ──────────► chatgpt.com
+   │  建立平台会话              GET  /api/auth/csrf                  (NextAuth.js)
+   │                           POST /api/auth/signin/openai
+   │                           ◄── 返回 authorize URL
+   │
+   ├─② chatgptAuthorize ───── GET authorizeUrl ─────────────────► auth.openai.com
+   │  触发 OTP 自动发送         ◄── 302 → /email-verification         (Auth0)
+   │                           （可能触发 Cloudflare 403，需浏览器池）
+   │
+   ├─③ waitForCode() ◄── 调用方从邮箱获取 6 位验证码
+   │
+   ├─④ validateOtp ────────── POST /api/accounts/email-otp/validate ► auth.openai.com
+   │  需两个 sentinel 头：       ├─ buildSentinelToken（turnstile.ts 生成 t 字段）
+   │   • openai-sentinel-token  ├─ buildSoTokenHeaderValue（生成 so 字段）
+   │   • openai-sentinel-so-token ◄── 200 OK
+   │
+   ├─⑤ createAccount ──────── POST /api/accounts/create_account ─► auth.openai.com
+   │  需两个 sentinel 头         body: { name, birthdate }
+   │                           ◄── 返回 continue_url
+   │
+   └─⑥ handleCallback + getSession
+      GET continueUrl ───────► 设置 session cookie
+      GET /api/auth/session ── ◄── 返回 accessToken / refreshToken / idToken
+```
+
+**关键说明**：
+- 步骤 ④⑤ 必须携带 `openai-sentinel-token` 和 `openai-sentinel-so-token`，由 `turnstile.ts` 生成真实的 `t` 字段（已从 Python 移植）
+- 步骤 ② 可能触发 Cloudflare challenge（403），生产环境需通过浏览器池解决
+- 返回的 `refreshToken` 在 passwordless 流程下可能为空（初始会话不发放）
 
 ### RegisterOptions
 
@@ -97,6 +132,18 @@ console.log(result)
 | `email` | `string` | 是 | 注册邮箱地址 |
 | `waitForCode` | `() => Promise<string>` | 是 | 验证码回调，SDK 调用此函数获取验证码 |
 | `proxy` | `string` | 否 | 代理地址，覆盖构造函数中的设置 |
+
+### RegisterResult
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `email` | `string` | 注册邮箱 |
+| `password` | `string \| undefined` | 密码（passwordless 流程下为空） |
+| `accessToken` | `string` | 访问令牌 |
+| `refreshToken` | `string` | 刷新令牌（初始会话可能为空） |
+| `idToken` | `string` | ID 令牌 |
+| `sourceType` | `string` | 登录来源，固定为 `'web'` |
+| `createdAt` | `string` | 注册时间 ISO 字符串 |
 
 ---
 
@@ -297,12 +344,22 @@ const healthy = await provider.healthCheck()
 
 ## 图片生成
 
-ChatGPT 仅支持流式接口，所有生图操作通过 `generateStream()` / `editStream()` 实时返回进度事件。
+ChatGPT 图片生成通过统一能力入口 `imageGeneration` 实现，文生图与图生图共用同一接口（由请求是否携带 `inputs` 区分），仅支持流式返回进度事件。
+
+### 调用入口
+
+```typescript
+// 通过 Provider 直接调用
+provider.imageGeneration.generateStream(req)
+
+// 或通过 SDK 统一入口
+sdk.imageGeneration.generateStream({ ..., provider: 'chatgpt' })
+```
 
 ### 文生图
 
 ```typescript
-for await (const event of provider.textToImage.generateStream({
+for await (const event of provider.imageGeneration.generateStream({
   prompt: '一只可爱的猫咪',
   model: 'gpt-image-2',
 })) {
@@ -311,10 +368,11 @@ for await (const event of provider.textToImage.generateStream({
     // event.conversationId 可用于回溯完整会话
   }
   if (event.type === 'result') {
-    // event.data.images — 图片数组，每项包含 b64Json
-    for (const img of event.data.images) {
-      // img.b64Json — base64 编码的图片数据
-      // img.revisedPrompt — 模型修改后的提示词
+    // event.data.items — MediaItem[]，每项含 Buffer 二进制数据
+    for (const item of event.data.items) {
+      // item.data      — Buffer，PNG 二进制（非 base64）
+      // item.mimeType  — 'image/png'
+      // item.url       — 下载 URL
     }
   }
 }
@@ -322,17 +380,19 @@ for await (const event of provider.textToImage.generateStream({
 
 ### 图生图
 
+通过 `inputs` 字段传入参考图（支持 Buffer 或可访问的 URL）：
+
 ```typescript
-for await (const event of provider.imageToImage.editStream({
+for await (const event of provider.imageGeneration.generateStream({
   prompt: '把背景换成海滩',
-  images: [{ data: imageBuffer, mimeType: 'image/png' }],
+  inputs: [{ type: 'image', data: imageBuffer, mimeType: 'image/png' }],
   model: 'gpt-image-2',
 })) {
   if (event.type === 'progress') {
     console.log(`[${event.stage}] ${event.message}`)
   }
   if (event.type === 'result') {
-    // event.data.images — 编辑后的图片数组
+    // event.data.items — 编辑后的图片数组（MediaItem[]）
   }
 }
 ```
@@ -342,12 +402,52 @@ for await (const event of provider.imageToImage.editStream({
 如果不需要实时进度，可以用 `submit()` 一次性等待结果：
 
 ```typescript
-const handle = await provider.textToImage.submit({
+const handle = await provider.imageGeneration.submit({
   prompt: '一只可爱的猫咪',
   model: 'gpt-image-2',
 })
 const result = await handle.wait(150000) // 超时 150 秒
 ```
+
+### 内部调用流程
+
+```
+generateStream({ prompt, inputs?, model })
+   │
+   ├─ 若有 inputs ──► uploadImage（上传参考图到 Azure Blob）
+   │
+   ├─ bootstrap ──────────── GET chatgpt.com/ ──────────────────► 提取 PoW 脚本
+   │
+   ├─ getChatRequirements ── POST /backend-api/sentinel/chat-requirements ►
+   │                         ◄── 返回 requirements token
+   │
+   ├─ startImageGeneration ─ POST /backend-api/f/conversation ──► SSE 流
+   │  发起 SSE 流              ◄── data: {...}\n\n
+   │                          ├─ 解析 SSE payload，提取 conversationId
+   │                          └─ 递归提取 file-service:// / sediment:// 指针
+   │                             （支持 text / multimodal_text 等所有 content_type）
+   │
+   ├─ resolveImageUrls ───── 轮询 + 解析下载 URL
+   │  │  即使 SSE 流中途断开未提取到 ID，只要有 conversationId 即触发轮询
+   │  │
+   │  ├─ pollImageResults ── GET /backend-api/conversation/{id}（5s 间隔，90s 超时）
+   │  │                      ◄── 完整 mapping，含 image_asset_pointer
+   │  │                          asset_pointer: "sediment://file_xxx"
+   │  │
+   │  └─ getAttachmentDownloadUrl ── GET /backend-api/files/download/{id}
+   │      两步下载流程                 ?conversation_id={cid}&inline=false
+   │                                  ◄── JSON: { download_url: "..." }
+   │
+   └─ downloadImageBytes ─── GET download_url ──────────────────► 下载真实图片二进制
+      ├─ 携带 Authorization 头
+      ├─ 验证 PNG 魔数 (89504e470d0a1a0a)
+      └─ 哈希去重
+```
+
+**关键说明**：
+- 图片下载是**两步流程**：第一步 GET `/backend-api/files/download/{id}` 返回 JSON（含 `download_url`），第二步访问 `download_url` 获取真实图片二进制
+- 下载请求需携带 `Authorization` 头（SDK 内部已处理）
+- SSE 流可能因网络错误中途断开，SDK 会通过轮询 conversation 回退获取图片 ID
 
 ### 进度事件
 
@@ -385,7 +485,7 @@ type ResultEvent<T> = {
 免费账户和付费账户均可使用。
 
 ```typescript
-for await (const event of provider.textToFile.generateStream({
+for await (const event of provider.fileGeneration.generateStream({
   prompt: '设计一个产品宣传海报',
   fileType: 'psd',
 })) {
@@ -393,11 +493,11 @@ for await (const event of provider.textToFile.generateStream({
     console.log(`[${event.stage}] ${event.message}`)
   }
   if (event.type === 'result') {
-    for (const file of event.data.files) {
-      // file.data — Buffer，文件二进制数据
-      // file.name — 文件名
+    for (const file of event.data.items) {
+      // file.data     — Buffer，文件二进制数据
+      // file.filename — 文件名
       // file.mimeType — MIME 类型
-      // file.size — 文件大小
+      // file.size     — 文件大小
     }
   }
 }
@@ -592,7 +692,7 @@ import {
 } from 'ai-unified-sdk'
 
 try {
-  for await (const event of provider.textToImage.generateStream({ prompt: '...' })) {
+  for await (const event of provider.imageGeneration.generateStream({ prompt: '...' })) {
     // ...
   }
 } catch (error) {

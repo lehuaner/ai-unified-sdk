@@ -96,11 +96,15 @@ export class HttpClient {
     // 注入代理调度器（per-request，避免全局污染）
     const fetchOpts = dispatcher ? { ...init, dispatcher } as RequestInit & { dispatcher: unknown } : init
 
+    // 用户传入的 signal（用于支持外部取消）
+    const userSignal = init.signal as AbortSignal | undefined
+
     let response: Response | undefined
     const { retries, retryDelay } = this.retryConfig
     for (let attempt = 0; attempt <= retries; attempt++) {
-      const controller = new AbortController()
-      const timeoutId = setTimeout(() => controller.abort(), this.timeout)
+      // 合并用户 signal 与内部超时 signal，避免覆盖用户的取消能力
+      const { controller, cleanup } = this.createLinkedController(userSignal)
+      const timeoutId = setTimeout(() => controller.abort(new Error('Request timeout')), this.timeout)
       fetchOpts.signal = controller.signal
       try {
         response = await fetch(url, fetchOpts)
@@ -120,6 +124,7 @@ export class HttpClient {
         throw error
       } finally {
         clearTimeout(timeoutId)
+        cleanup()
       }
     }
     if (!response) {
@@ -140,12 +145,27 @@ export class HttpClient {
       redirectHeaders.set('accept', 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8')
       redirectHeaders.set('accept-language', 'en-US,en;q=0.9')
 
-      const redirectOpts = dispatcher
-        ? { method: 'GET' as const, headers: Object.fromEntries(redirectHeaders.entries()), redirect: 'manual' as const, dispatcher } as RequestInit & { dispatcher: unknown }
-        : { method: 'GET' as const, headers: Object.fromEntries(redirectHeaders.entries()), redirect: 'manual' as const }
+      // 重定向请求也需要超时控制和用户 signal 链接
+      const { controller: redirectController, cleanup: redirectCleanup } = this.createLinkedController(userSignal)
+      const redirectTimeoutId = setTimeout(() => redirectController.abort(new Error('Redirect timeout')), this.timeout)
 
-      response = await fetch(nextUrl, redirectOpts)
-      this.collectCookies(response)
+      const redirectBaseOpts = {
+        method: 'GET' as const,
+        headers: Object.fromEntries(redirectHeaders.entries()),
+        redirect: 'manual' as const,
+        signal: redirectController.signal,
+      }
+      const redirectOpts = dispatcher
+        ? { ...redirectBaseOpts, dispatcher } as RequestInit & { dispatcher: unknown }
+        : redirectBaseOpts
+
+      try {
+        response = await fetch(nextUrl, redirectOpts)
+        this.collectCookies(response)
+      } finally {
+        clearTimeout(redirectTimeoutId)
+        redirectCleanup()
+      }
       url = nextUrl
       redirectCount++
     }
@@ -162,8 +182,10 @@ export class HttpClient {
     }
     init.headers = Object.fromEntries(headers.entries())
 
-    const controller = new AbortController()
-    const timeoutId = setTimeout(() => controller.abort(), this.timeout)
+    // 合并用户 signal 与内部超时 signal，避免覆盖用户的取消能力
+    const userSignal = init.signal as AbortSignal | undefined
+    const { controller, cleanup } = this.createLinkedController(userSignal)
+    const timeoutId = setTimeout(() => controller.abort(new Error('Request timeout')), this.timeout)
     init.signal = controller.signal
 
     const fetchOpts = dispatcher ? { ...init, dispatcher } as RequestInit & { dispatcher: unknown } : init
@@ -172,6 +194,7 @@ export class HttpClient {
       return await fetch(url, fetchOpts)
     } finally {
       clearTimeout(timeoutId)
+      cleanup()
     }
   }
 
@@ -226,6 +249,30 @@ export class HttpClient {
     const name = nameValue.substring(0, eqIndex).trim()
     const value = nameValue.substring(eqIndex + 1).trim()
     this.cookies.set(name, value)
+  }
+
+  /**
+   * 创建链接用户 signal 的 AbortController。
+   *
+   * 当用户传入 signal 时，任一信号 abort 都会触发内部 controller abort；
+   * 用户未传入时仅受内部超时控制。
+   * 返回 cleanup 函数用于在请求完成后移除事件监听器，避免内存泄漏。
+   */
+  private createLinkedController(userSignal?: AbortSignal): { controller: AbortController; cleanup: () => void } {
+    const controller = new AbortController()
+    if (!userSignal) return { controller, cleanup: () => {} }
+
+    if (userSignal.aborted) {
+      controller.abort(userSignal.reason)
+      return { controller, cleanup: () => {} }
+    }
+
+    const onAbort = (): void => controller.abort(userSignal.reason)
+    userSignal.addEventListener('abort', onAbort, { once: true })
+    return {
+      controller,
+      cleanup: (): void => userSignal.removeEventListener('abort', onAbort),
+    }
   }
 
   /** 判断是否为重定向状态码 */

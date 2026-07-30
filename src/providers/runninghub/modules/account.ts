@@ -12,7 +12,7 @@ export class RHAccount {
     this.client.logger.log('info', 'Fetching account info')
     const data = await this.client.post<{ remainCoins: number; remainMoney: number; currency: string; currentTaskCounts: number; apiType: string }>(
       API_PATHS.accountStatus,
-      { apikey: this.client['apiKey'] },
+      { apikey: this.client.getApiKey() },
     )
     this.client.logger.log('info', 'Account info fetched', {
       coins: data.remainCoins,

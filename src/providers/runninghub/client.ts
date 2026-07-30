@@ -57,6 +57,15 @@ export class RHClient {
     }
   }
 
+  /**
+   * 返回当前配置的 API Key（用于部分 RunningHub 接口需要在请求体中携带 apikey 字段的场景）。
+   *
+   * 不直接暴露 apiKey 字段以保持封装；模块应通过此方法获取而非方括号语法访问私有字段。
+   */
+  getApiKey(): string {
+    return this.apiKey
+  }
+
   async post<T = unknown>(path: string, body: Record<string, unknown>, options?: RHRequestOptions): Promise<T> {
     this.logger.log('debug', `POST ${path}`, { body })
 

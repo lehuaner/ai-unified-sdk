@@ -3,6 +3,20 @@
 /** ChatGPT Web 基础 URL */
 export const BASE_URL = 'https://chatgpt.com'
 
+/** Auth0 / OAuth Token 端点（用于 OTP/密码登录流程的 token 交换与刷新） */
+export const AUTH0_TOKEN_URL = 'https://auth0.openai.com/oauth/token'
+
+/** Auth0 / OAuth authorize 端点 */
+export const AUTH0_AUTHORIZE_URL = 'https://auth0.openai.com/authorize'
+
+/**
+ * Auth0 公共 client_id（用于 OTP/密码登录的 token 交换与刷新）。
+ *
+ * 注意：与浏览器注册流程使用的 `app_X8zY6vW2pQ9tR3dE7nK1jL5gH`（定义在 auth-base.ts 的 PLATFORM_OAUTH_CLIENT_ID）不同，
+ * 后者是 ChatGPT Web 应用的 OAuth client_id，走 NextAuth 流程；此处用于直接调用 Auth0 /oauth/token 端点。
+ */
+export const AUTH0_CLIENT_ID = 'DRivsnm2Mu42T3KOpqdtwB3NYviHYzwD'
+
 // ---- 超时分层常量（毫秒） ----
 
 /** SDK 全局默认请求超时（30秒） */
@@ -77,12 +91,18 @@ export const IMAGE_POLL_INITIAL_WAIT_SECS = 5
 /** 图片轮询间隔（秒） */
 export const IMAGE_POLL_INTERVAL_SECS = 5
 
-/** 默认 User-Agent */
+/** 默认 User-Agent（对齐 2026-07-29 抓包: Chrome 150） */
 export const DEFAULT_USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0'
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36'
 
-/** 默认 Sec-Ch-Ua */
-export const DEFAULT_SEC_CH_UA = '"Microsoft Edge";v="143", "Chromium";v="143", "Not A(Brand";v="24"'
+/** 默认 Sec-Ch-Ua（对齐抓包: Chrome 150） */
+export const DEFAULT_SEC_CH_UA = '"Not;A=Brand";v="8", "Chromium";v="150", "Google Chrome";v="150"'
+
+/** 默认 Sec-Ch-Ua-Full-Version（对齐抓包） */
+export const DEFAULT_SEC_CH_UA_FULL_VERSION = '"150.0.7871.187"'
+
+/** 默认 Sec-Ch-Ua-Full-Version-List（对齐抓包） */
+export const DEFAULT_SEC_CH_UA_FULL_VERSION_LIST = '"Not;A=Brand";v="8.0.0.0", "Chromium";v="150.0.7871.187", "Google Chrome";v="150.0.7871.187"'
 
 /** 默认 Sec-Ch-Ua-Mobile */
 export const DEFAULT_SEC_CH_UA_MOBILE = '?0'

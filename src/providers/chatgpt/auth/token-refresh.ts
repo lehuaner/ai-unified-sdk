@@ -4,6 +4,7 @@ import { createLogger, type Logger, type LoggerOptions } from '../../../core/log
 import { sleep } from '../../../utils/retry.js'
 import { isJwtExpired, getJwtExpiry, getJwtEmail } from '../../../utils/jwt.js'
 import { createProxyFetch } from '../../../utils/proxy-fetch.js'
+import { AUTH0_TOKEN_URL, AUTH0_CLIENT_ID } from '../constants.js'
 
 export interface ChatGPTTokenRefreshOptions extends LoggerOptions {
   /** 代理 URL，如 'http://127.0.0.1:7890' */
@@ -11,8 +12,6 @@ export interface ChatGPTTokenRefreshOptions extends LoggerOptions {
 }
 
 export class ChatGPTTokenRefresh implements TokenRefreshCapability {
-  private static readonly AUTH0_TOKEN_URL = 'https://auth0.openai.com/oauth/token'
-  private static readonly CLIENT_ID = 'DRivsnm2Mu42T3KOpqdtwB3NYviHYzwD'
   private static readonly MAX_RETRIES = 2
   private static readonly RETRY_DELAY_MS = 1000
   private readonly logger: Logger
@@ -42,13 +41,13 @@ export class ChatGPTTokenRefresh implements TokenRefreshCapability {
       ? await createProxyFetch(effectiveProxy)
       : fetch
     try {
-      const response = await fetcher(ChatGPTTokenRefresh.AUTH0_TOKEN_URL, {
+      const response = await fetcher(AUTH0_TOKEN_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           grant_type: 'refresh_token',
           refresh_token: refreshToken,
-          client_id: ChatGPTTokenRefresh.CLIENT_ID,
+          client_id: AUTH0_CLIENT_ID,
         }),
       })
 

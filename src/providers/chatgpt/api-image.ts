@@ -157,8 +157,9 @@ export async function resolveImageUrls(
     }
   }
 
-  const fileIdTasks = fileIds
-    .filter(id => id !== 'file_upload')
+  // 过滤掉已存在于 sedimentIds 中的 ID（extractIdsFromContent 会将 sediment://file_00000000... 同时匹配到两个列表）
+  const uniqueFileIds = fileIds.filter(id => id !== 'file_upload' && !sedimentIds.includes(id))
+  const fileIdTasks = uniqueFileIds
     .map(async (fileId) => {
       try {
         return await getFileDownloadUrl(ctx, fileId)
@@ -193,9 +194,9 @@ export async function getFileDownloadUrl(ctx: ApiContext, fileId: string): Promi
   return String(data.download_url ?? data.url ?? '')
 }
 
-/** 获取附件下载 URL */
+/** 获取附件下载 URL（sediment:// 类型指针） */
 export async function getAttachmentDownloadUrl(ctx: ApiContext, conversationId: string, attachmentId: string): Promise<string> {
-  const path = `/backend-api/conversation/${conversationId}/attachment/${attachmentId}/download`
+  const path = `/backend-api/files/download/${attachmentId}?conversation_id=${conversationId}&inline=false&download_intent=false`
   const response = await ctx.request('GET', path, {
     headers: { 'Accept': 'application/json' },
     timeout: LONG_TIMEOUT_MS,
@@ -210,13 +211,22 @@ export async function downloadImageBytes(ctx: ApiContext, urls: string[]): Promi
   ctx.logger.log('debug', '下载图片', { urlCount: urls.length })
   const results = await pMap(urls, async (url) => {
     try {
+      // 从完整 URL 提取路径，构建认证头（download_url 端点需要 Authorization）
+      const urlObj = new URL(url)
+      const headers = ctx.buildHeaders(urlObj.pathname)
       const response = await ctx.client.request(url, {
         method: 'GET',
+        headers,
         signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
       })
-      if (!response.ok) return null
+      if (!response.ok) {
+        ctx.logger.log('error', '下载图片HTTP错误', { url, status: response.status, statusText: response.statusText })
+        return null
+      }
       const arrayBuf = await response.arrayBuffer()
-      return Buffer.from(arrayBuf)
+      const buf = Buffer.from(arrayBuf)
+      ctx.logger.log('debug', '下载图片数据', { url, size: buf.length, contentType: response.headers.get('content-type'), firstBytes: buf.subarray(0, 8).toString('hex') })
+      return buf
     } catch (error) {
       ctx.logger.log('error', '下载图片失败', { url, message: safeErrorMessage(error) })
       return null
