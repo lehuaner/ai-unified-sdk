@@ -12,10 +12,16 @@ import {
   canRunIntegrationTest,
   setupProxy,
   createTestLogger,
+  saveCredentials,
+  type SavedCredentials,
 } from '../../../helpers/index.js'
 
 const env = loadTestEnv()
 const shouldRun = canRunIntegrationTest(env)
+
+// 可选：在浏览器中完成 OAuth 授权后，把回调 URL 通过 OAUTH_CALLBACK_URL 传入，
+// 即可自动化 finish() 并保存凭证（与注册/刷新一致，provider 取 'chatgpt'）。
+const oauthCallbackUrl = process.env.OAUTH_CALLBACK_URL ?? ''
 
 describe.skipIf(!shouldRun)('ChatGPT OAuth 登录集成测试', () => {
   let oauth: ChatGPTOAuthLogin
@@ -24,6 +30,7 @@ describe.skipIf(!shouldRun)('ChatGPT OAuth 登录集成测试', () => {
     await setupProxy(env.proxy)
     const logger = createTestLogger('chatgpt', 'oauth-login')
     oauth = new ChatGPTOAuthLogin({
+      proxy: env.proxy,
       logHandler: (level, message, meta) => logger.log(level, 'sdk', message, meta),
     })
   })
@@ -73,4 +80,30 @@ describe.skipIf(!shouldRun)('ChatGPT OAuth 登录集成测试', () => {
       oauth.finish(session.sessionId, 'https://chatgpt.com/api/auth/callback/login-web?state=xyz'),
     ).rejects.toThrow('缺少 code 参数')
   })
+
+  // 可选 e2e：需在浏览器完成授权后，将回调 URL 通过 OAUTH_CALLBACK_URL 传入。
+  // 未提供时自动跳过，不影响上面的参数校验用例。
+  it.skipIf(!oauthCallbackUrl)('应能完成 finish() 并保存凭证', async () => {
+    const session = await oauth.start()
+    const tokens = await oauth.finish(session.sessionId, oauthCallbackUrl)
+
+    expect(tokens).toBeDefined()
+    expect(tokens.accessToken).toBeTruthy()
+
+    console.log(`[OAuth] 登录成功! accessToken=${tokens.accessToken.substring(0, 30)}...`)
+    console.log(`[OAuth] refreshToken=${tokens.refreshToken || '(无)'} idToken=${tokens.idToken ? '有' : '无'}`)
+
+    const credentials: SavedCredentials = {
+      provider: 'chatgpt',
+      email: '',
+      password: '',
+      accessToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken ?? '',
+      idToken: tokens.idToken ?? '',
+      sourceType: 'oauth',
+      registeredAt: new Date().toISOString(),
+    }
+    saveCredentials(credentials)
+    console.log(`[OAuth] 凭证已保存 (provider=chatgpt)`)
+  }, 60000)
 })
