@@ -12,6 +12,9 @@ test/.credentials.json
 # E2E 测试记录（包含生成的文件和输出）
 test/e2e-records/
 
+# 本地临时日志（测试运行产生，勿提交）
+*.log
+
 
 __pycache__/
 *.pyc

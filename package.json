@@ -1,6 +1,6 @@
 {
   "name": "ai-unified-sdk",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",
@@ -37,8 +37,8 @@
   "sideEffects": false,
   "scripts": {
     "prepare": "node scripts/patch-vitest.mjs",
-    "build": "tsc",
-    "prepublishOnly": "tsc",
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc",
+    "prepublishOnly": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc",
     "test": "vitest run",
     "lint": "tsc --noEmit"
   },

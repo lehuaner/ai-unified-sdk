@@ -1,5 +1,27 @@
 # Changelog
 
+## v0.3.0 (2026-07-31)
+
+### ⚠️ Breaking Changes
+
+- **移除 ChatGPT 密码登录**：删除 `password-login` 公开认证能力。依赖密码登录的调用方需迁移到 platform 体系的 `otpLogin`（验证码免密登录）或 `oauthLogin`。
+
+### 新特性
+
+- **ChatGPT platform 验证码登录（passwordless_otp）**：新增 `ChatGPTOtpLogin`，流程对齐最新抓包（authorize → password 页建立 passwordless 会话 → passwordless/send-otp 发码 → email-otp/validate 校验 → oauth/token 兑换 token 三件套），返回 access/refresh/id token。
+- **ChatGPT platform 注册重写**：重写平台注册流程，新增 Sentinel / Turnstile 令牌求解，对齐最新抓包。
+
+### 重构
+
+- 主分支仅保留 platform 注册，移除 chatgpt 网页端注册路径。
+
+### 发布工程 / 质量
+
+- 发布前清理 `dist`（`build` 与 `prepublishOnly` 先删除再编译），避免 `tsc` 残留已删除文件的旧产物。
+- debug 日志脱敏：不再打印完整 cookie 值（OTP 与 auth-base 的 `logCookieSnapshot` 改为仅输出 cookie 名称），降低凭证泄露风险。
+- `.gitignore` 忽略 `*.log`，避免临时测试日志被提交。
+- 测试：登录 e2e 补充凭证保存；OTP 登录 e2e 与临时邮箱 helper（lehuan / tempmail.lol / temp-mail.io）统一抽象。
+
 ## v0.1.0 (2026-07-19)
 
 ### 发布前修复

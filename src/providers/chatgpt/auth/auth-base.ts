@@ -190,7 +190,7 @@ export abstract class ChatGPTAuthBase {
   protected logCookieSnapshot(label: string, client: HttpClient, status: number): void {
     this.logger.log('debug', label, {
       status,
-      cookies: Object.fromEntries(client.getCookieSnapshot()),
+      cookieNames: Array.from(client.getCookieSnapshot().keys()),
     })
   }
 }
