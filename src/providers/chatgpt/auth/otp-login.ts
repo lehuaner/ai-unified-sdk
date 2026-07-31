@@ -1,12 +1,15 @@
 /**
- * ChatGPT 验证码（OTP）登录能力实现（platform 体系）
+ * ChatGPT 验证码（OTP）登录能力实现（platform 体系，免密登录 passwordless_otp）
  *
- * 对齐 2026-07-30 抓包（平台验证码登录 / passwordless_otp）：
- *   1. POST /api/accounts/authorize/continue（username + screen_hint，带 sentinel/so-token）建立会话
- *   2. GET  /api/accounts/email-otp/send 发送验证码到邮箱
- *   3. 等待用户 / 邮箱提供验证码（otpCodeProvider）
- *   4. POST /api/accounts/email-otp/validate（带 sentinel/so-token，flow=email_otp_validate）获取授权码
- *   5. POST /api/accounts/oauth/token 用 code + code_verifier 兑换 token 三件套
+ * 对齐 2026-07-30 抓包（平台验证码登录 / passwordless_otp，目录 042/157/207）：
+ *   1. GET  /api/accounts/authorize?...&login_hint=<email>（PKCE + offline_access）建立会话
+ *   2. GET  /log-in/password 进入密码页，建立 passwordless 会话上下文
+ *       （关键：这一步让后续 send-otp 进入 OTP 模式；若用 authorize/continue 替代，
+ *        已知账号会被导向 login_password 而不发码）
+ *   3. POST /api/accounts/passwordless/send-otp（空 body，靠会话 cookie）发送验证码到邮箱
+ *   4. 等待用户 / 邮箱提供验证码（otpCodeProvider）
+ *   5. POST /api/accounts/email-otp/validate（带 sentinel/so-token，flow=email_otp_validate）获取授权码
+ *   6. POST /api/accounts/oauth/token 用 code + code_verifier 兑换 token 三件套
  *
  * 注意：此为「验证码登录」，不依赖密码（区别于旧的 password-login）。
  */
@@ -25,6 +28,7 @@ import {
   PLATFORM_BASE,
   PLATFORM_OAUTH_CLIENT_ID,
   PLATFORM_OAUTH_REDIRECT_URI,
+  PLATFORM_OAUTH_AUDIENCE,
   PLATFORM_AUTH0_CLIENT,
 } from './auth-base.js'
 
@@ -54,10 +58,15 @@ export class ChatGPTOtpLogin extends ChatGPTAuthBase implements OtpLoginCapabili
       const pkce = await generatePKCE()
       this.logger.log('debug', 'PKCE 生成完成')
 
-      // 步骤 1: authorize/continue 建立会话
-      await this.platformAuthorizeContinue(client, email, pkce.codeChallenge, deviceId, proxy)
+      // 步骤 0: authorize（GET，URL 查询参数携带 code_challenge 绑定 PKCE 挑战，
+      // 建立会话，login_hint=email）。对齐抓包 003。
+      await this.platformAuthorize(client, email, pkce.codeChallenge, deviceId)
 
-      // 步骤 2: 发送验证码到邮箱
+      // 步骤 1: 进入密码页 /log-in/password，建立 passwordless 会话上下文
+      // （对齐抓包 007；这是让 send-otp 进入 OTP 模式的关键前置）。
+      await this.platformPasswordPage(client)
+
+      // 步骤 2: 发送验证码到邮箱（POST /passwordless/send-otp，对齐抓包 042）
       await this.sendOtp(client, deviceId, proxy)
 
       // 步骤 3: 等待验证码
@@ -112,86 +121,94 @@ export class ChatGPTOtpLogin extends ChatGPTAuthBase implements OtpLoginCapabili
   }
 
   /**
-   * 步骤 1: POST /api/accounts/authorize/continue 建立会话。
-   * 抓包体仅为 { username, screen_hint }；为在无头环境完成 PKCE 绑定，附加 code_challenge。
+   * 步骤 0: GET /api/accounts/authorize（PKCE + offline_access，screen_hint=login_or_signup）。
+   * 对齐 register.ts 步骤 1：在 URL 查询参数携带 code_challenge 完成 PKCE 挑战绑定，
+   * 并建立会话（cookie）。authorize/continue 的 body 不接受 code_challenge 参数。
    */
-  private async platformAuthorizeContinue(
+  private async platformAuthorize(
     client: HttpClient,
     email: string,
     codeChallenge: string,
     deviceId: string,
-    proxy?: string,
   ): Promise<void> {
-    const headers = this.buildJsonHeaders(`${AUTH_BASE}/log-in-or-create-account?usernameKind=email`)
-    headers.set('oai-device-id', deviceId)
-    headers.set('x-access-flow-invocation-id', newUuid())
-    Object.entries(this.makeTraceHeaders()).forEach(([k, v]) => headers.set(k, v))
-
-    try {
-      this.logger.log('debug', '请求 sentinel token', { deviceId, flow: 'authorize_continue' })
-      const sentinel = await buildSentinelToken(deviceId, 'authorize_continue', proxy)
-      headers.set('openai-sentinel-token', sentinel.sentinelHeaderValue)
-      if (sentinel.oaiScValue) client.setCookie('oai-sc', sentinel.oaiScValue)
-      const soToken = buildSoTokenHeaderValue(sentinel.soData, sentinel.token, deviceId, 'authorize_continue')
-      if (soToken) headers.set('openai-sentinel-so-token', soToken)
-    } catch (error) {
-      this.logger.log('warn', 'sentinel token 获取失败，继续登录', {
-        error: error instanceof Error ? error.message : String(error),
-      })
-    }
-
-    const body = JSON.stringify({
-      username: { value: email, kind: 'email' },
+    const authorizeParams = new URLSearchParams({
+      issuer: AUTH_BASE,
+      client_id: PLATFORM_OAUTH_CLIENT_ID,
+      audience: PLATFORM_OAUTH_AUDIENCE,
+      redirect_uri: PLATFORM_OAUTH_REDIRECT_URI,
+      device_id: deviceId,
       screen_hint: 'login_or_signup',
+      max_age: '0',
+      login_hint: email,
+      scope: 'openid profile email offline_access',
+      response_type: 'code',
+      response_mode: 'query',
+      state: this.randomToken(32),
+      nonce: this.randomToken(32),
       code_challenge: codeChallenge,
       code_challenge_method: 'S256',
+      auth0Client: PLATFORM_AUTH0_CLIENT,
     })
+    const authorizeUrl = `${AUTH_BASE}/api/accounts/authorize?${authorizeParams.toString()}`
+    this.logger.log('debug', '步骤 0: platform authorize（绑定 PKCE）')
 
-    const response = await client.request(`${AUTH_BASE}/api/accounts/authorize/continue`, {
-      method: 'POST',
-      headers: Object.fromEntries(headers.entries()),
-      body,
+    const response = await client.request(authorizeUrl, {
+      headers: this.buildNavigateHeaders(`${PLATFORM_BASE}/`),
     })
-
-    this.logger.log('debug', 'authorize/continue 响应', {
-      status: response.status,
-      ok: response.ok,
-      cookies: Object.fromEntries(client.getCookieSnapshot()),
-    })
-
     if (!response.ok) {
       const text = await response.text().catch(() => '')
       throw new AuthenticationError({
-        message: `authorize/continue 失败: HTTP ${response.status} - ${text.substring(0, 300)}`,
+        message: `authorize 失败: HTTP ${response.status} - ${text.substring(0, 300)}`,
         authType: 'authorize_failed',
         provider: 'chatgpt',
       })
     }
+    this.logger.log('debug', '步骤 0: platform authorize 成功（会话已建立）')
   }
 
-  /** 步骤 2: GET /api/accounts/email-otp/send 发送验证码到邮箱 */
-  private async sendOtp(client: HttpClient, deviceId: string, proxy?: string): Promise<void> {
-    const headers = this.buildNavigateHeaders(`${AUTH_BASE}/log-in-or-create-account?usernameKind=email`)
-    headers.set('oai-device-id', deviceId)
-    try {
-      this.logger.log('debug', '请求 sentinel token', { deviceId, flow: 'email_otp_send' })
-      const sentinel = await buildSentinelToken(deviceId, 'email_otp_send', proxy)
-      headers.set('openai-sentinel-token', sentinel.sentinelHeaderValue)
-      if (sentinel.oaiScValue) client.setCookie('oai-sc', sentinel.oaiScValue)
-      const soToken = buildSoTokenHeaderValue(sentinel.soData, sentinel.token, deviceId, 'email_otp_send')
-      if (soToken) headers.set('openai-sentinel-so-token', soToken)
-    } catch (error) {
-      this.logger.log('warn', 'sentinel token 获取失败，继续发送验证码', {
-        error: error instanceof Error ? error.message : String(error),
+  /**
+   * 步骤 1: GET /log-in/password 进入密码页，建立 passwordless 会话上下文。
+   * 对齐抓包 007：这一步是让后续 POST /passwordless/send-otp 进入 OTP 模式的关键前置。
+   * 若跳过此步直接 send-otp，会话未进入 passwordless_login 模式，不会真正发码。
+   */
+  private async platformPasswordPage(client: HttpClient): Promise<void> {
+    this.logger.log('debug', '步骤 1: GET /log-in/password（建立 passwordless 会话）')
+    const response = await client.request(`${AUTH_BASE}/log-in/password`, {
+      headers: this.buildNavigateHeaders(`${PLATFORM_BASE}/`),
+    })
+    this.logger.log('debug', 'log-in/password 响应', {
+      status: response.status,
+      ok: response.ok,
+      cookieNames: Array.from(client.getCookieSnapshot().keys()),
+    })
+    if (!response.ok) {
+      const text = await response.text().catch(() => '')
+      throw new AuthenticationError({
+        message: `进入密码页失败: HTTP ${response.status} - ${text.substring(0, 300)}`,
+        authType: 'authorize_failed',
+        provider: 'chatgpt',
       })
     }
+    this.logger.log('debug', '步骤 1: /log-in/password 成功（passwordless 会话已建立）')
+  }
 
-    const response = await client.request(`${AUTH_BASE}/api/accounts/email-otp/send`, {
-      method: 'GET',
+  /**
+   * 步骤 2: POST /api/accounts/passwordless/send-otp 发送验证码到邮箱。
+   * 对齐抓包 042：空 body，完全靠会话 cookie 识别邮箱，且不需要 sentinel 头。
+   * 注意：此端点不同于「注册发码」的 GET /api/accounts/email-otp/send。
+   */
+  private async sendOtp(client: HttpClient, deviceId: string, _proxy?: string): Promise<void> {
+    const headers = this.buildJsonHeaders(`${AUTH_BASE}/log-in/password`)
+    headers.set('oai-device-id', deviceId)
+    headers.set('x-access-flow-invocation-id', newUuid())
+    Object.entries(this.makeTraceHeaders()).forEach(([k, v]) => headers.set(k, v))
+
+    const response = await client.request(`${AUTH_BASE}/api/accounts/passwordless/send-otp`, {
+      method: 'POST',
       headers: Object.fromEntries(headers.entries()),
     })
 
-    this.logger.log('debug', 'email-otp/send 响应', { status: response.status, ok: response.ok })
+    this.logger.log('debug', 'passwordless/send-otp 响应', { status: response.status, ok: response.ok })
 
     if (!response.ok) {
       const text = await response.text().catch(() => '')
@@ -201,6 +218,7 @@ export class ChatGPTOtpLogin extends ChatGPTAuthBase implements OtpLoginCapabili
         provider: 'chatgpt',
       })
     }
+    this.logger.log('debug', 'passwordless/send-otp 成功（验证码已发送）')
   }
 
   /** 步骤 4: POST /api/accounts/email-otp/validate 校验验证码并取回授权码 */

@@ -114,9 +114,11 @@ export class TempMailHelper {
       intervalMs?: number
       /** 从哪个发件人过滤（可选，如 "noreply@openai.com"） */
       fromFilter?: string
+      /** 仅接受该时间戳之后的邮件（用于跳过注册验证码等更早的邮件） */
+      sinceMs?: number
     } = {},
   ): Promise<string | null> {
-    const { timeoutMs = 120000, intervalMs = 3000, fromFilter } = options
+    const { timeoutMs = 120000, intervalMs = 3000, fromFilter, sinceMs } = options
     const deadline = Date.now() + timeoutMs
 
     while (Date.now() < deadline) {
@@ -129,12 +131,49 @@ export class TempMailHelper {
         emails = inbox.emails
       }
 
-      // 按发件人过滤
-      const filtered = fromFilter
-        ? emails.filter(e => e.from.toLowerCase().includes(fromFilter.toLowerCase()))
-        : emails
+      // 按发件人过滤，并跳过早于 sinceMs 的邮件（避免误取注册验证码）
+      const filtered = (emails ?? [])
+        .filter(e => (fromFilter ? e.from.toLowerCase().includes(fromFilter.toLowerCase()) : true))
+        .filter(e => (sinceMs ? new Date(e.date).getTime() > sinceMs : true))
+        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
 
       for (const email of filtered) {
+        const code = this.extractCode(email)
+        if (code) return code
+      }
+
+      await new Promise(r => setTimeout(r, intervalMs))
+    }
+
+    return null
+  }
+
+  /**
+   * 通过邮箱地址（公开 API）等待 OTP 验证码，无需 JWT。
+   * 用于 OTP 登录等「读取既有账号验证码」的场景：不新建邮箱，
+   * 直接按地址读取公开收件箱。按邮件时间倒序取最新一条验证码，规避陈旧邮件干扰。
+   */
+  async waitForOtpByAddress(
+    address: string,
+    options: {
+      timeoutMs?: number
+      intervalMs?: number
+      fromFilter?: string
+      /** 仅接受该时间戳之后的邮件（用于跳过注册验证码等更早的邮件） */
+      sinceMs?: number
+    } = {},
+  ): Promise<string | null> {
+    const { timeoutMs = 120000, intervalMs = 3000, fromFilter, sinceMs } = options
+    const deadline = Date.now() + timeoutMs
+
+    while (Date.now() < deadline) {
+      const inbox = await this.fetchInbox(address)
+      const emails = (inbox.emails ?? [])
+        .filter(e => (fromFilter ? e.from.toLowerCase().includes(fromFilter.toLowerCase()) : true))
+        .filter(e => (sinceMs ? new Date(e.date).getTime() > sinceMs : true))
+        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+
+      for (const email of emails) {
         const code = this.extractCode(email)
         if (code) return code
       }

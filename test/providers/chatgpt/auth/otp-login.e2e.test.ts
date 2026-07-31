@@ -1,124 +1,142 @@
 /**
- * ChatGPT 验证码（OTP）登录 e2e 测试（platform 体系，passwordless_otp）
+ * ChatGPT Platform 验证码（OTP）登录 e2e 测试
  *
- * 对齐 2026-07-30 抓包：authorize/continue → email-otp/send →
- * email-otp/validate → oauth/token 兑换 token 三件套。
+ * 流程：一轮串行完成 ——
+ *   1. 像注册一样新建一个 platform 账号（临时邮箱 + 注册），保存注册凭证；
+ *   2. 用刚注册的账号走 OTP 登录（email-otp/send → validate → oauth/token），
+ *      登录结果再次保存凭证（sourceType: 'otp'）。
  *
- * 登录成功后调用 saveCredentials 落盘（与 register-platform / token-refresh
- * 一致，统一使用 provider 'chatgpt-platform'），供后续 image e2e 等复用，
- * 无需每次重复登录。
+ * 之所以「注册后再 OTP 登录」而非加载既有账号：ChatGPT 账号可用时间太短，
+ * 直接加载已保存凭证往往已过期；本测试自成闭环，注册与登录用同一邮箱、同一轮。
  *
  * 运行:
  *   npx vitest run test/providers/chatgpt/auth/otp-login.e2e.test.ts
- *
- * 代理：默认连接 127.0.0.1:7897，可通过 TEST_PROXY 环境变量覆盖。
  */
 
-import { describe, it, expect, beforeAll, afterAll } from 'vitest'
+import { describe, it, expect, beforeAll } from 'vitest'
+import { ChatGPTRegister } from '../../../../src/providers/chatgpt/auth/register.js'
 import { ChatGPTOtpLogin } from '../../../../src/providers/chatgpt/auth/otp-login.js'
 import {
   loadTestEnv,
   canRunIntegrationTest,
   setupProxy,
-  saveCredentials,
   createTempMailClient,
+  saveCredentials,
   type SavedCredentials,
 } from '../../../helpers/index.js'
-import { createTestRecord, saveInput, saveOutput } from '../../../helpers/e2e-record.js'
 import { createTestLogger, type TestLogger } from '../../../helpers/test-logger.js'
 
 const env = loadTestEnv()
 const shouldRun = canRunIntegrationTest(env)
 
-describe.skipIf(!shouldRun)('ChatGPT 验证码登录 e2e 测试（platform）', () => {
+describe.skipIf(!shouldRun)('ChatGPT Platform OTP 登录 e2e（注册 + 登录一轮完成）', () => {
   let mailClient: ReturnType<typeof createTempMailClient>
+  let register: ChatGPTRegister
   let otpLogin: ChatGPTOtpLogin
   let logger: TestLogger
 
   beforeAll(async () => {
     await setupProxy(env.proxy)
-    logger = createTestLogger('chatgpt-platform', 'otp-login')
+    logger = createTestLogger('chatgpt-platform', 'otp-login-e2e')
     mailClient = createTempMailClient(env)
+    register = new ChatGPTRegister({
+      proxy: env.proxy,
+      logHandler: (level, message, meta) => logger.log(level, 'sdk', message, meta),
+      logLevel: 'debug',
+    })
     otpLogin = new ChatGPTOtpLogin({
       proxy: env.proxy,
       logHandler: (level, message, meta) => logger.log(level, 'sdk', message, meta),
       logLevel: 'debug',
     })
-    logger.info('beforeAll', `使用临时邮箱服务: ${mailClient.label}`, { provider: mailClient.id })
   })
 
-  afterAll(() => {
-    logger.info('afterAll', 'platform 验证码登录测试结束')
-    logger.flush()
-  })
-
-  it('应能通过验证码登录并保存凭证（与注册/刷新一致）', async () => {
+  it('应注册新账号并完成 OTP 登录，两次凭证均保存', async () => {
+    // ===== 步骤 A: 注册新账号（与 register-platform.test.ts 同法）=====
     const mailbox = await mailClient.createMailbox()
-    logger.info('otp-login', '使用邮箱', { address: mailbox.address })
+    logger.info('otp-e2e', '创建临时邮箱', { address: mailbox.address })
 
-    const { recordDir } = createTestRecord('chatgpt-platform', 'otp-login', 'otp-login-e2e')
-    saveInput(recordDir, { email: mailbox.address })
-
+    let registerResult
     try {
-      const result = await otpLogin.loginWithOtp({
+      registerResult = await register.register({
         email: mailbox.address,
-        otpCodeProvider: () =>
-          mailClient
-            .waitForCode(mailbox, {
-              timeoutMs: 120000,
-              fromFilter: 'openai',
-            })
-            .then(code => {
-              if (!code) throw new Error('未收到验证码')
-              console.log(`[platform 验证码登录] 收到验证码: ${code}`)
-              return code
-            }),
+        registerType: 'platform',
+        waitForCode: () => mailClient.waitForCode(mailbox, {
+          timeoutMs: 120000,
+          fromFilter: 'openai',
+        }).then(code => {
+          if (!code) throw new Error('未收到注册验证码')
+          console.log(`[注册] 收到验证码: ${code}`)
+          return code
+        }),
         proxy: env.proxy,
       })
-
-      expect(result).toBeDefined()
-      expect(result.email).toBeTruthy()
-      expect(result.accessToken).toBeTruthy()
-      // platform 验证码登录通过 /api/accounts/oauth/token 兑换，应返回真实 refresh_token
-      expect(result.refreshToken).toBeTruthy()
-
-      logger.info('otp-login', '登录成功', {
-        email: result.email,
-        accessTokenPrefix: result.accessToken.substring(0, 20),
-        hasRefreshToken: !!result.refreshToken,
-        sourceType: result.sourceType,
-      })
-
-      saveOutput(recordDir, {
-        email: result.email,
-        accessTokenPrefix: result.accessToken.substring(0, 20) + '...',
-        hasRefreshToken: !!result.refreshToken,
-        refreshTokenPrefix: result.refreshToken ? result.refreshToken.substring(0, 20) + '...' : undefined,
-        hasIdToken: !!result.idToken,
-        sourceType: result.sourceType,
-      })
-
-      // 关键: 验证码登录同样落盘凭证，供 image e2e / token-refresh 复用
-      console.log(`[platform 验证码登录] 登录成功! email=${result.email}`)
-      console.log(`[platform 验证码登录] accessToken=${result.accessToken.substring(0, 30)}...`)
-      console.log(`[platform 验证码登录] refreshToken=${result.refreshToken}`)
-
-      const credentials: SavedCredentials = {
-        provider: 'chatgpt-platform',
-        email: result.email,
-        password: '',
-        accessToken: result.accessToken,
-        refreshToken: result.refreshToken ?? '',
-        idToken: result.idToken ?? '',
-        sourceType: result.sourceType,
-        registeredAt: new Date().toISOString(),
-      }
-      saveCredentials(credentials)
-      logger.info('otp-login', '凭据已保存')
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error)
-      logger.error('otp-login', '登录失败', { error: msg })
+      if (msg.includes('registration_disallowed')) {
+        logger.warn('otp-e2e', `注册被 OpenAI 拒绝: ${msg}，跳过`)
+        console.log(`[注册] 被 OpenAI 拒绝 (registration_disallowed)，跳过`)
+        return
+      }
       throw error
     }
-  }, 180000)
+
+    expect(registerResult).toBeDefined()
+    expect(registerResult.email).toBeTruthy()
+    expect(registerResult.accessToken).toBeTruthy()
+    expect(registerResult.refreshToken).toBeTruthy()
+
+    // 保存注册凭证
+    const registerCredentials: SavedCredentials = {
+      provider: 'chatgpt-platform',
+      email: registerResult.email,
+      password: registerResult.password ?? '',
+      accessToken: registerResult.accessToken,
+      refreshToken: registerResult.refreshToken ?? '',
+      idToken: registerResult.idToken ?? '',
+      sourceType: registerResult.sourceType,
+      registeredAt: registerResult.createdAt,
+    }
+    saveCredentials(registerCredentials)
+    console.log(`[注册] 成功! email=${registerResult.email}, 凭证已保存`)
+
+    // ===== 步骤 B: 用刚注册的账号做 OTP 登录 =====
+    const registerDoneAt = Date.now()
+    const otpResult = await otpLogin.loginWithOtp({
+      email: mailbox.address,
+      proxy: env.proxy,
+      otpCodeProvider: () => mailClient.waitForCode(mailbox, {
+        timeoutMs: 120000,
+        intervalMs: 3000,
+        fromFilter: 'openai',
+        // 仅取注册之后的 OTP 邮件，避免误取注册验证码（与注册读取方式一致，用 JWT 内部 API）
+        sinceMs: registerDoneAt,
+      }).then(code => {
+        if (!code) throw new Error('未收到 OTP 登录验证码')
+        console.log(`[OTP] 收到验证码: ${code}`)
+        return code
+      }),
+    })
+
+    expect(otpResult).toBeDefined()
+    expect(otpResult.accessToken).toBeTruthy()
+    expect(otpResult.refreshToken).toBeTruthy()
+
+    console.log(`[OTP] 登录成功! accessToken=${otpResult.accessToken.substring(0, 30)}...`)
+    console.log(`[OTP] refreshToken=${otpResult.refreshToken ? otpResult.refreshToken.substring(0, 20) + '...' : '(无)'}`)
+
+    // 保存 OTP 登录结果
+    const otpCredentials: SavedCredentials = {
+      provider: 'chatgpt-platform',
+      email: mailbox.address,
+      password: registerResult.password ?? '',
+      accessToken: otpResult.accessToken,
+      refreshToken: otpResult.refreshToken ?? '',
+      idToken: otpResult.idToken ?? '',
+      sourceType: 'otp',
+      registeredAt: new Date().toISOString(),
+    }
+    saveCredentials(otpCredentials)
+    console.log(`[OTP] 登录凭证已保存 (sourceType=otp)`)
+  }, 360000)
 })

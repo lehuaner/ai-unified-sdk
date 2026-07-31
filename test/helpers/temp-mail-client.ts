@@ -49,6 +49,11 @@ export interface TempMailClient {
     sinceMs: number,
     options?: { timeoutMs?: number; intervalMs?: number; fromFilter?: string },
   ): Promise<string>
+  /** 按邮箱地址等待 OTP 登录验证码（无需 JWT，使用公开 inbox API；用于登录既有账号） */
+  waitForOtpByAddress(
+    address: string,
+    options?: { timeoutMs?: number; intervalMs?: number; fromFilter?: string; sinceMs?: number },
+  ): Promise<string | null>
 }
 
 /** lehuan.vip：自建 Cloudflare Workers 服务 */
@@ -83,6 +88,14 @@ class LehuanTempMailClient implements TempMailClient {
     if (!code) throw new Error('未收到 OTP 验证码邮件')
     return code
   }
+
+  // lehuan 支持按地址读取公开收件箱，无需 JWT
+  waitForOtpByAddress(
+    address: string,
+    options?: { timeoutMs?: number; intervalMs?: number; fromFilter?: string },
+  ): Promise<string | null> {
+    return this.helper.waitForOtpByAddress(address, options)
+  }
 }
 
 /** tempmail.lol：免费公共 API */
@@ -113,6 +126,14 @@ class TempMailLolClient implements TempMailClient {
   ): Promise<string> {
     return this.helper.waitForOtpCode(tokenOrEmail, sinceMs, options)
   }
+
+  waitForOtpByAddress(
+    address: string,
+    options?: { timeoutMs?: number; intervalMs?: number; fromFilter?: string; sinceMs?: number },
+  ): Promise<string | null> {
+    // temp-mail.io 以邮箱地址本身作为收件箱标识
+    return this.helper.waitForOtpCode(address, options?.sinceMs ?? 0, options)
+  }
 }
 
 /** temp-mail.io：内部 v3 接口，支持指定域名 */
@@ -141,6 +162,11 @@ class TempMailIoClient implements TempMailClient {
     options?: { timeoutMs?: number; intervalMs?: number; fromFilter?: string },
   ): Promise<string> {
     return this.helper.waitForOtpCode(tokenOrEmail, sinceMs, options)
+  }
+
+  // tempmail.lol 以 inbox token 标识收件箱，无法按地址读取，OTP 登录既有账号场景不支持
+  async waitForOtpByAddress(): Promise<string | null> {
+    throw new Error('tempmail.lol 不支持按地址读取 OTP，请改用 lehuan 或 temp-mail-io 运行 OTP 登录测试')
   }
 }
 
