@@ -35,7 +35,6 @@ ai-sdk/
 │   │   ├── index.ts                      # 统一导出
 │   │   ├── register.ts                   # 注册能力接口
 │   │   ├── oauth-login.ts               # OAuth 登录能力接口
-│   │   ├── password-login.ts             # 密码登录能力接口
 │   │   ├── otp-login.ts                  # OTP 邮箱验证码登录能力接口
 │   │   └── token-refresh.ts             # Token 刷新能力接口
 │   │
@@ -57,7 +56,6 @@ ai-sdk/
 │   │   │   │   ├── auth-base.ts          # 认证基类
 │   │   │   │   ├── register.ts
 │   │   │   │   ├── oauth-login.ts
-│   │   │   │   ├── password-login.ts
 │   │   │   │   ├── otp-login.ts
 │   │   │   │   └── token-refresh.ts
 │   │   │   ├── capabilities/             # 能力实现
@@ -354,7 +352,6 @@ interface ChatCapability {
 |------|---------|------|
 | 注册 | `register.ts` | `register(options): Promise<RegisterResult>` |
 | OAuth 登录 | `oauth-login.ts` | `start(options?): Promise<OAuthSession>`, `finish(sessionId, callback): Promise<OAuthTokens>` |
-| 密码登录 | `password-login.ts` | `login(options): Promise<PasswordLoginResult>` |
 | OTP 登录 | `otp-login.ts` | `loginWithOtp(options): Promise<OtpLoginResult>` |
 | Token 刷新 | `token-refresh.ts` | `refresh(refreshToken): Promise<TokenRefreshResult>`, `refreshBatch(tokens): Promise<TokenRefreshResult[]>` |
 
@@ -375,7 +372,7 @@ interface ChatCapability {
 | 歌词生成 | - | ✅ |
 | 注册 | ✅ | - |
 | OAuth 登录 | ✅ | - |
-| 密码登录 | ✅ | ✅ |
+| 密码登录 | - | ✅ |
 | OTP 登录 | ✅ | - |
 | Token 刷新 | ✅ | ✅ |
 

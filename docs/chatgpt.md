@@ -195,9 +195,12 @@ console.log(tokens.accessToken)
 
 ---
 
-## 密码登录
+## 密码登录（已移除）
 
-使用 `ChatGPTPasswordLogin` 通过邮箱+密码方式登录。
+> ⚠️ **自 v0.3.0 起已移除**：ChatGPT 的密码登录能力 `ChatGPTPasswordLogin` 已删除。依赖密码登录的调用方请迁移到 [OTP 邮箱验证码登录](#otp-邮箱验证码登录) 或 [OAuth 登录](#oauth-登录)。以下内容为历史用法，仅供参考。
+
+<details>
+<summary>历史用法（已废弃 API，请勿在新项目中使用）</summary>
 
 ### 基本用法
 
@@ -275,6 +278,8 @@ console.log(result.sourceType)  // 'password+push'
 | `email` | `string` | 登录邮箱 |
 
 > **注意**：OpenAI 账号可能触发不同的验证流程：部分账号走 OTP 邮箱验证码，部分走推送认证（手机确认），也可能直接通过无需额外验证。
+
+</details>
 
 ---
 
@@ -752,7 +757,7 @@ try {
 四种方式：
 1. **注册**：使用 `ChatGPTRegister.register()` 获取
 2. **OAuth 登录**：使用 `ChatGPTOAuthLogin` 通过浏览器授权获取
-3. **密码登录**：使用 `ChatGPTPasswordLogin` 通过邮箱+密码获取（可能触发 OTP 或推送认证）
+3. **密码登录**（已移除）：自 v0.3.0 起 ChatGPT 密码登录能力 `ChatGPTPasswordLogin` 已删除，请使用 OAuth 登录或 OTP 登录获取 access_token
 4. **OTP 登录**：使用 `ChatGPTOtpLogin` 通过邮箱验证码直接获取
 
 ### Q: 匿名模式有什么限制？

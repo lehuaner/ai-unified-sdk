@@ -39,7 +39,7 @@ const result = await sdk.imageGeneration.generate({
 
 | Provider | 认证方式 | 对话 | 图片 | 视频 | 音频 | 文件 | 3D | 歌词 | 代理 |
 |----------|----------|:----:|:----:|:----:|:----:|:----:|:--:|:----:|:----:|
-| [ChatGPT](./chatgpt.md) | Access Token / OAuth / 密码 / OTP | ✓ | ✓ | - | - | ✓ | - | - | 可选 |
+| [ChatGPT](./chatgpt.md) | Access Token / OAuth / OTP | ✓ | ✓ | - | - | ✓ | - | - | 可选 |
 | [RunningHub](./runninghub.md) | API Key / 密码登录 | - | ✓ | ✓ | ✓ | - | ✓ | ✓ | 可选 |
 
 > 点击 Provider 名称查看完整使用指南。

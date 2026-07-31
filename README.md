@@ -49,7 +49,7 @@ const result = await sdk.imageGeneration.generate({
 
 | Provider | 对话 | 图片 | 视频 | 音频 | 文件 | 3D | 歌词 | 认证方式 |
 |----------|:----:|:----:|:----:|:----:|:----:|:--:|:----:|---------|
-| ChatGPT | ✅ | ✅ | - | - | ✅ | - | - | Access Token / OAuth / 密码 / OTP |
+| ChatGPT | ✅ | ✅ | - | - | ✅ | - | - | Access Token / OAuth / OTP |
 | RunningHub | - | ✅ | ✅ | ✅ | - | ✅ | ✅ | API Key / 密码登录 |
 
 ## 资源管理
