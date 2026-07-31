@@ -1,40 +1,70 @@
 {
   "name": "ai-unified-sdk",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "license": "MIT",
   "type": "module",
   "main": "./dist-cjs/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist-cjs/index.js"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist-cjs/index.d.ts",
+        "default": "./dist-cjs/index.js"
+      }
     },
     "./core": {
-      "types": "./dist/core/index.d.ts",
-      "import": "./dist/core/index.js",
-      "require": "./dist-cjs/core/index.js"
+      "import": {
+        "types": "./dist/core/index.d.ts",
+        "default": "./dist/core/index.js"
+      },
+      "require": {
+        "types": "./dist-cjs/core/index.d.ts",
+        "default": "./dist-cjs/core/index.js"
+      }
     },
     "./capabilities": {
-      "types": "./dist/capabilities/index.d.ts",
-      "import": "./dist/capabilities/index.js",
-      "require": "./dist-cjs/capabilities/index.js"
+      "import": {
+        "types": "./dist/capabilities/index.d.ts",
+        "default": "./dist/capabilities/index.js"
+      },
+      "require": {
+        "types": "./dist-cjs/capabilities/index.d.ts",
+        "default": "./dist-cjs/capabilities/index.js"
+      }
     },
     "./auth": {
-      "types": "./dist/auth/index.d.ts",
-      "import": "./dist/auth/index.js",
-      "require": "./dist-cjs/auth/index.js"
+      "import": {
+        "types": "./dist/auth/index.d.ts",
+        "default": "./dist/auth/index.js"
+      },
+      "require": {
+        "types": "./dist-cjs/auth/index.d.ts",
+        "default": "./dist-cjs/auth/index.js"
+      }
     },
     "./providers/chatgpt": {
-      "types": "./dist/providers/chatgpt/index.d.ts",
-      "import": "./dist/providers/chatgpt/index.js",
-      "require": "./dist-cjs/providers/chatgpt/index.js"
+      "import": {
+        "types": "./dist/providers/chatgpt/index.d.ts",
+        "default": "./dist/providers/chatgpt/index.js"
+      },
+      "require": {
+        "types": "./dist-cjs/providers/chatgpt/index.d.ts",
+        "default": "./dist-cjs/providers/chatgpt/index.js"
+      }
     },
     "./providers/runninghub": {
-      "types": "./dist/providers/runninghub/index.d.ts",
-      "import": "./dist/providers/runninghub/index.js",
-      "require": "./dist-cjs/providers/runninghub/index.js"
+      "import": {
+        "types": "./dist/providers/runninghub/index.d.ts",
+        "default": "./dist/providers/runninghub/index.js"
+      },
+      "require": {
+        "types": "./dist-cjs/providers/runninghub/index.d.ts",
+        "default": "./dist-cjs/providers/runninghub/index.js"
+      }
     }
   },
   "files": [

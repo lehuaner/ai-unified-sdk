@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.3.1 (2026-07-31)
+
+### 修复
+
+- **CJS 类型声明（TS1479）**：修复 `moduleResolution: node16/nodenext` 下 CJS TypeScript 消费者导入时报 `TS1479`（ESM 声明文件无法 `require`）。`exports` 改为按 `import`/`require` 条件嵌套 `types`，CJS 构建（`dist-cjs`）同步输出 `.d.ts` 声明，与运行时模块格式一致。
+
 ## v0.3.0 (2026-07-31)
 
 ### ⚠️ Breaking Changes
