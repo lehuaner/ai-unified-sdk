@@ -3,42 +3,49 @@
   "version": "0.3.0",
   "license": "MIT",
   "type": "module",
-  "main": "./dist/index.js",
+  "main": "./dist-cjs/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "import": "./dist/index.js",
+      "require": "./dist-cjs/index.js"
     },
     "./core": {
       "types": "./dist/core/index.d.ts",
-      "import": "./dist/core/index.js"
+      "import": "./dist/core/index.js",
+      "require": "./dist-cjs/core/index.js"
     },
     "./capabilities": {
       "types": "./dist/capabilities/index.d.ts",
-      "import": "./dist/capabilities/index.js"
+      "import": "./dist/capabilities/index.js",
+      "require": "./dist-cjs/capabilities/index.js"
     },
     "./auth": {
       "types": "./dist/auth/index.d.ts",
-      "import": "./dist/auth/index.js"
+      "import": "./dist/auth/index.js",
+      "require": "./dist-cjs/auth/index.js"
     },
     "./providers/chatgpt": {
       "types": "./dist/providers/chatgpt/index.d.ts",
-      "import": "./dist/providers/chatgpt/index.js"
+      "import": "./dist/providers/chatgpt/index.js",
+      "require": "./dist-cjs/providers/chatgpt/index.js"
     },
     "./providers/runninghub": {
       "types": "./dist/providers/runninghub/index.d.ts",
-      "import": "./dist/providers/runninghub/index.js"
+      "import": "./dist/providers/runninghub/index.js",
+      "require": "./dist-cjs/providers/runninghub/index.js"
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "dist-cjs"
   ],
   "sideEffects": false,
   "scripts": {
     "prepare": "node scripts/patch-vitest.mjs",
-    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc",
-    "prepublishOnly": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc",
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true});require('fs').rmSync('dist-cjs',{recursive:true,force:true})\" && tsc && tsc -p tsconfig.cjs.json && node -e \"require('fs').writeFileSync('dist-cjs/package.json',JSON.stringify({type:'commonjs'},null,2)+'\\n')\"",
+    "prepublishOnly": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true});require('fs').rmSync('dist-cjs',{recursive:true,force:true})\" && tsc && tsc -p tsconfig.cjs.json && node -e \"require('fs').writeFileSync('dist-cjs/package.json',JSON.stringify({type:'commonjs'},null,2)+'\\n')\"",
     "test": "vitest run",
     "lint": "tsc --noEmit"
   },
