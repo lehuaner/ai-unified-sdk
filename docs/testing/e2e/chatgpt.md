@@ -121,6 +121,35 @@ const quotaResult = await ensureImageQuota(env)
 2. 检查额度（`quotaUnknown || quotaRemaining > 0` 视为有额度）
 3. 额度不足 → 自动注册新账号
 
+### 生图过程中的 token 失效兜底
+
+除测试前的额度预检查外，文生图 / 图生图 E2E 还会在**生成过程中**捕获 token 失效并自动走注册通道重试：
+
+```typescript
+import { AuthenticationError } from '../../../../src/core/errors'
+import { ensureImageQuota } from '../../../helpers/index.js'
+
+// 识别 token 失效错误（api-context 在 401 时抛出，authType='token_expired'）
+function isTokenExpiredError(err: unknown): err is AuthenticationError {
+  return err instanceof AuthenticationError && err.authType === 'token_expired'
+}
+
+// 第一次生图失败后，若原因是 token 失效：
+//   ensureImageQuota 会刷新 token → 失败则注册新账号，并自动 saveCredentials 保存凭证
+//   然后用新账号的 provider 重试生图
+try {
+  return await runGenerate(provider)
+} catch (err) {
+  if (!isTokenExpiredError(err)) throw err
+  const quota = await ensureImageQuota(env)
+  return await runGenerate(quota.provider)
+}
+```
+
+要点：
+- 兜底仅在 `AuthenticationError` 且 `authType === 'token_expired'` 时触发，其它错误原样抛出
+- 重新注册后凭据由 `ensureImageQuota` 内部调用 `saveCredentials` 自动持久化到 `.credentials.json`
+
 ---
 
 ## 场景 1: 新用户注册并对话
@@ -279,11 +308,8 @@ npx vitest run test/providers/chatgpt/capabilities/account.test.ts
 # 3. 文本对话
 npx vitest run test/providers/chatgpt/capabilities/text-to-text.test.ts
 
-# 4. 文生图（需要额度，ensureImageQuota 自动保障）
-npx vitest run test/providers/chatgpt/capabilities/text-to-image.test.ts
-
-# 5. 图生图（需要额度 + 源图片）
-npx vitest run test/providers/chatgpt/capabilities/image-to-image.test.ts
+# 4. 文生图 / 图生图（需要额度，ensureImageQuota 自动保障，含 token 失效兜底）
+npx vitest run test/providers/chatgpt/capabilities/image-e2e.test.ts
 
 # 6. 文生文件（需要额度）
 npx vitest run test/providers/chatgpt/capabilities/text-to-file.test.ts

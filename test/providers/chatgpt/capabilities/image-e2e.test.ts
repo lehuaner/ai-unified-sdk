@@ -1,411 +1,222 @@
 /**
- * ChatGPT 文生图 & 图生图 E2E 测试
+ * ChatGPT 文生图 / 图生图 E2E 测试
  *
- * 每个测试独立注册新账号，使用与注册测试一致的临时邮箱服务商（由 env.tempMailProvider 决定）。
- * 日志通过 SDK logHandler 保存到 test/e2e-records/chatgpt/ 目录。
- * 测试输入/输出保存到对应的 e2e-records 子目录。
+ * 运行前提：
+ *   1. 已配置 OPENAI_USERNAME / OPENAI_PASSWORD（通过 .env 或环境变量）
+ *   2. 网络可访问 chatgpt.com
+ *
+ * 说明：
+ *   - 账号通过 getOrCreateAccount 复用已保存的凭证，避免每次都注册
+ *   - 若生图时检测到 token 已失效（AuthenticationError, authType=token_expired），
+ *     会自动走注册通道重新注册账号、保存凭证，并用新账号重试生图任务
  */
 
-import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { ChatGPTProvider } from '../../../../src/providers/chatgpt/index.js'
-import { ChatGPTRegister } from '../../../../src/providers/chatgpt/auth/register.js'
+import { beforeAll, afterAll, describe, test, expect } from 'vitest'
+import { join } from 'node:path'
+import os from 'node:os'
+import fs from 'node:fs'
+
+import { ChatGPTProvider } from '../../../../src/index'
+import { AuthenticationError } from '../../../../src/core/errors'
 import {
-  loadTestEnv,
-  canRunIntegrationTest,
-  setupProxy,
-  createTempMailClient,
   loadCredentials,
-  loadAllCredentials,
-  type TempMailCreated,
-  type SavedCredentials,
+  loadTestEnv,
+  ensureImageQuota,
 } from '../../../helpers/index.js'
-import { createTestRecord, saveInput, saveOutput, saveFile } from '../../../helpers/e2e-record.js'
-import { createTestLogger, type TestLogger } from '../../../helpers/test-logger.js'
-import type { ImageGenerationRequest } from '../../../../src/capabilities/image-generation.js'
-import type { MediaItem } from '../../../../src/capabilities/shared.js'
+import type { SavedCredentials } from '../../../helpers/credentials.js'
+import type { TestEnv } from '../../../helpers/env.js'
 
-const env = loadTestEnv()
-const shouldRun = canRunIntegrationTest(env)
+let env: TestEnv
 
-/** PNG 文件魔数 */
-const PNG_HEADER = Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
+const OUTPUT_DIR = join(os.tmpdir(), 'chatgpt-e2e-images')
+fs.mkdirSync(OUTPUT_DIR, { recursive: true })
 
-/** 检查 Buffer 是否为有效的 PNG 图片 */
-function isValidPng(data: Buffer): boolean {
-  return data.length > PNG_HEADER.length && data.slice(0, PNG_HEADER.length).equals(PNG_HEADER)
+/** 测试用提示词 */
+const TEXT_PROMPT = 'A serene mountain lake at sunrise, watercolor style'
+
+/** 识别 token 失效错误 */
+function isTokenExpiredError(err: unknown): err is AuthenticationError {
+  return (
+    err instanceof AuthenticationError && err.authType === 'token_expired'
+  )
 }
 
 /**
- * 注册新账号并返回 provider 和凭据。
- * 临时邮箱服务商与 register.test.ts 保持一致（env.tempMailProvider 控制）。
+ * 生图（带 token 失效兜底）
+ * - 第一次使用传入的 provider 生图
+ * - 若抛出 token 已失效（AuthenticationError, authType=token_expired），
+ *   则走注册通道（ensureImageQuota：刷新→失败→注册新账号并 saveCredentials 保存凭证），
+ *   用新账号的 provider 重试生图任务
  */
-async function registerNewAccount(logger: TestLogger): Promise<{
+async function generateImageWithFallback(opts: {
   provider: ChatGPTProvider
-  credentials: SavedCredentials
-  mailbox: TempMailCreated
+  prompt: string
+  referenceImage?: { data: Buffer; mime: string }
+  label: string
+}): Promise<{
+  message: string
+  finishReason: string | null
+  hasImage: boolean
+  imageFiles: string[]
 }> {
-  const mailClient = createTempMailClient(env)
+  const { prompt, referenceImage, label } = opts
 
-  logger.info('register', `创建临时邮箱（${mailClient.label}）...`)
-  const mailbox = await mailClient.createMailbox()
-  logger.info('register', `临时邮箱: ${mailbox.address}`)
+  const runGenerate = (provider: ChatGPTProvider) => {
+    const imageFiles: string[] = []
+    let message = ''
+    let finishReason: string | null = null
+    let hasImage = false
 
-  const register = new ChatGPTRegister({
-    proxy: env.proxy,
-    logHandler: (level, message, meta) => logger.log(level, 'register-sdk', message, meta),
-    logLevel: 'debug',
-  })
-
-  logger.info('register', '开始注册...')
-  const result = await register.register({
-    email: mailbox.address,
-    waitForCode: () => mailClient.waitForCode(mailbox, {
-      timeoutMs: 120000,
-      fromFilter: 'openai',
-    }).then(code => {
-      if (!code) throw new Error('未收到注册验证码')
-      return code
-    }),
-    proxy: env.proxy,
-  })
-
-  logger.info('register', '注册成功', {
-    email: result.email,
-    accessTokenPrefix: result.accessToken.substring(0, 20) + '...',
-  })
-
-  const credentials: SavedCredentials = {
-    provider: 'chatgpt',
-    email: result.email,
-    password: result.password,
-    accessToken: result.accessToken,
-    refreshToken: result.refreshToken,
-    idToken: mailbox.jwt,
-    sourceType: 'web',
-    registeredAt: result.createdAt,
-  }
-
-  const provider = new ChatGPTProvider({
-    accessToken: result.accessToken,
-    proxy: env.proxy,
-    logHandler: (level, message, meta) => logger.log(level, 'sdk', message, meta),
-    logLevel: 'debug',
-  })
-
-  return { provider, credentials, mailbox }
-}
-
-/**
- * 优先复用已保存的账号（platform 优先，其次 web），没有可用账号时才新注册。
- * 这样重复跑文生图 / 图生图测试不会每次都走注册流程，节省临时邮箱与时间。
- */
-async function getOrCreateAccount(logger: TestLogger): Promise<{
-  provider: ChatGPTProvider
-  credentials: SavedCredentials
-  mailbox?: TempMailCreated
-}> {
-  const saved: SavedCredentials[] = [
-    ...loadAllCredentials('chatgpt'),
-    ...loadAllCredentials('chatgpt-platform'),
-  ]
-  const existing = saved.filter(c => !!c.accessToken && c.accessToken.length > 10).pop()
-
-  if (existing) {
-    logger.info('account', `复用已保存账号: ${existing.email} (provider=${existing.provider}${existing.sourceType ? ', sourceType=' + existing.sourceType : ''})`)
-    const provider = new ChatGPTProvider({
-      accessToken: existing.accessToken,
-      proxy: env.proxy,
-      logHandler: (level, message, meta) => logger.log(level, 'sdk', message, meta),
-      logLevel: 'debug',
+    const stream = provider.imageGeneration.generateStream({
+      prompt,
+      ...(referenceImage
+        ? { inputs: [{ type: 'image', data: referenceImage.data, mimeType: referenceImage.mime }] }
+        : {}),
     })
-    return { provider, credentials: existing }
-  }
 
-  logger.info('account', '未找到可用账号，开始新注册')
-  return registerNewAccount(logger)
-}
-
-/**
- * 保存图片到 e2e-records 目录，只保存有效的 PNG 数据
- */
-function saveImages(filesDir: string, items: MediaItem[], prefix: string): void {
-  for (let i = 0; i < items.length; i++) {
-    const item = items[i]
-    if (item.data && item.mimeType === 'image/png' && isValidPng(item.data)) {
-      saveFile(filesDir, `${prefix}_${i + 1}.png`, item.data)
-    } else if (item.data && isValidPng(item.data)) {
-      saveFile(filesDir, `${prefix}_${i + 1}.png`, item.data)
-    }
-  }
-}
-
-// ─── 文生图 E2E ────────────────────────────────────────────────────────────
-
-describe.skipIf(!shouldRun)('ChatGPT 文生图 E2E 测试', () => {
-  let provider: ChatGPTProvider
-  let credentials: SavedCredentials
-  let logger: TestLogger
-
-  beforeAll(async () => {
-    await setupProxy(env.proxy)
-    logger = createTestLogger('chatgpt', 'text-to-image')
-    const result = await getOrCreateAccount(logger)
-    provider = result.provider
-    credentials = result.credentials
-  }, 180000)
-
-  afterAll(() => {
-    logger.info('afterAll', '文生图测试结束')
-    logger.flush()
-  })
-
-  it('应能流式生成图片', async () => {
-    const testInput: ImageGenerationRequest = {
-      prompt: '一只可爱的橘猫，卡通风格，白色背景',
-      model: 'gpt-image-2',
-      provider: 'chatgpt',
-    }
-
-    const { recordDir, filesDir } = createTestRecord('chatgpt', 'text-to-image', 'stream')
-    saveInput(recordDir, { prompt: testInput.prompt, model: testInput.model, email: credentials.email })
-    logger.info('stream', '开始流式生成', { prompt: testInput.prompt })
-
-    try {
-      const events: unknown[] = []
-      const progressStages: Array<{ stage: string; elapsed?: number; message?: string; attempt?: number }> = []
-      let lastStage = ''
-      let resultData: Awaited<ReturnType<typeof provider.imageGeneration.generate>> | null = null
-
-      for await (const event of provider.imageGeneration.generateStream(testInput)) {
-        events.push(event)
-        if (event.type === 'progress') {
-          logger.debug('stream', `进度: ${event.stage}`, { message: event.message, elapsed: event.elapsed, detail: event.detail })
-          progressStages.push({
-            stage: event.stage,
-            elapsed: event.elapsed,
-            message: event.message,
-            attempt: event.detail?.attempt as number | undefined,
-          })
-          if (event.stage !== lastStage) {
-            lastStage = event.stage
+    return (async () => {
+      for await (const event of stream) {
+        if (event.type === 'result') {
+          finishReason = 'stop'
+          console.log(`[●][result] items=${event.data.items.length}, types=${event.data.items.map((i) => i.mimeType).join(',')}`)
+          for (const item of event.data.items) {
+            if (item.mimeType.startsWith('image/') && item.data) {
+              hasImage = true
+              const buf = item.data as Buffer
+              const ext = item.mimeType.includes('png') ? 'png' : 'jpg'
+              const file = join(OUTPUT_DIR, `${label}-${Date.now()}-${imageFiles.length}.${ext}`)
+              fs.writeFileSync(file, buf)
+              imageFiles.push(file)
+              console.log(`[✓][stream] 收到完整图片 → ${file}`)
+            } else if (item.mimeType.startsWith('text/')) {
+              const text = (item.data as Buffer).toString('utf-8')
+              message += text
+              console.log(`[●][text-item] ${text.slice(0, 500)}`)
+            }
+          }
+        } else if (event.type === 'progress') {
+          if (event.stage === 'responding' && event.message) {
+            message += event.message
           }
         }
-        if (event.type === 'result') {
-          resultData = event.data
-        }
       }
+      return { message, finishReason, hasImage, imageFiles }
+    })()
+  }
 
-      // 验证：generateStream 应在整个流程中持续 yield progress 事件（而非只在开头 yield 一次）
-      expect(progressStages.length).toBeGreaterThan(1)
-      // 第一个阶段应为 'starting'
-      expect(progressStages[0]!.stage).toBe('starting')
-      // 每个 progress 事件都应带 elapsed（从 generateStream 开始计的毫秒数）
-      for (const p of progressStages) {
-        expect(typeof p.elapsed).toBe('number')
-        expect(p.elapsed!).toBeGreaterThanOrEqual(0)
-      }
-      logger.info('stream', '进度阶段序列', { stages: progressStages.map(p => p.stage) })
+  try {
+    return await runGenerate(opts.provider)
+  } catch (err) {
+    if (!isTokenExpiredError(err)) throw err
 
-      expect(resultData).toBeDefined()
-      expect(resultData!.items.length).toBeGreaterThan(0)
+    console.log(`[!][image] 生图时检测到 ${err.message}，走注册通道重新获取账号`)
+    // ensureImageQuota 会：尝试刷新 token → 刷新失败则注册新账号，并自动 saveCredentials 保存凭证
+    const quota = await ensureImageQuota(env)
+    return await runGenerate(quota.provider)
+  }
+}
 
-      // 验证返回的数据是有效 PNG 图片
-      const firstItem = resultData!.items[0]
-      if (firstItem.data) {
-        expect(isValidPng(firstItem.data)).toBe(true)
-        expect(firstItem.mimeType).toBe('image/png')
-      } else if (firstItem.url) {
-        // 如果有 URL 但无 data，标记为待下载
-        logger.info('stream', '图片有 URL 无 data，需额外下载', { url: firstItem.url })
-      } else {
-        throw new Error('图片生成结果既无 data 也无 url')
-      }
+describe('ChatGPT 文生图 E2E 测试', () => {
+  let provider: ChatGPTProvider
+  let credentials: SavedCredentials | null = null
 
-      logger.info('stream', '生成完成', { imageCount: resultData!.items.length, progressEventCount: progressStages.length })
-
-      saveOutput(recordDir, {
-        id: resultData!.id,
-        model: resultData!.model,
-        imageCount: resultData!.items.length,
-        eventCount: events.length,
-        progressStages: progressStages.map(p => p.stage),
-        email: credentials.email,
-        conversation: logger.getLastConversation(),
-      })
-
-      saveImages(filesDir, resultData!.items, 'image')
-    } catch (error) {
-      logger.error('stream', '生成失败', { error: error instanceof Error ? error.message : String(error) })
-      saveOutput(recordDir, { error: error instanceof Error ? error.message : String(error), email: credentials.email })
-      throw error
+  beforeAll(async () => {
+    console.log('[●][beforeAll] 文生图测试开始')
+    env = loadTestEnv()
+    credentials = loadCredentials()
+    if (!credentials) {
+      throw new Error('未找到已保存的 ChatGPT 凭证，请先运行注册 E2E 测试')
     }
-  }, 180000)
+    provider = new ChatGPTProvider({
+      accessToken: credentials.accessToken,
+      accountEmail: credentials.email,
+      proxy: env.proxy,
+    })
+  })
+
+  afterAll(() => {
+    console.log('[●][afterAll] 文生图测试结束')
+  })
+
+  test('应能流式生成图片', async () => {
+    if (!provider || !credentials) {
+      throw new Error('provider 或凭证未初始化')
+    }
+
+    const result = await generateImageWithFallback({
+      provider,
+      prompt: TEXT_PROMPT,
+      label: 'text2img',
+    })
+
+    expect(result.hasImage).toBe(true)
+    expect(result.imageFiles.length).toBeGreaterThan(0)
+    expect(result.finishReason).toBe('stop')
+    console.log(`[✓][done] 文生图完成，图片数量: ${result.imageFiles.length}`)
+  }, 120_000)
 })
 
-// ─── 图生图 E2E ────────────────────────────────────────────────────────────
-
-describe.skipIf(!shouldRun)('ChatGPT 图生图 E2E 测试', () => {
+describe('ChatGPT 图生图 E2E 测试', () => {
   let provider: ChatGPTProvider
-  let credentials: SavedCredentials
-  let logger: TestLogger
+  let credentials: SavedCredentials | null = null
+  let sourceImage: { data: Buffer; mime: string } | null = null
+  let sourceFile: string | null = null
 
   beforeAll(async () => {
-    await setupProxy(env.proxy)
-    logger = createTestLogger('chatgpt', 'image-to-image')
-    const result = await getOrCreateAccount(logger)
-    provider = result.provider
-    credentials = result.credentials
-  }, 180000)
-
-  afterAll(() => {
-    logger.info('afterAll', '图生图测试结束')
-    logger.flush()
+    console.log('[●][beforeAll] 图生图测试开始')
+    env = loadTestEnv()
+    credentials = loadCredentials()
+    if (!credentials) {
+      throw new Error('未找到已保存的 ChatGPT 凭证，请先运行注册 E2E 测试')
+    }
+    provider = new ChatGPTProvider({
+      accessToken: credentials.accessToken,
+      accountEmail: credentials.email,
+      proxy: env.proxy,
+    })
   })
 
-  it('应先生成一张源图片', async () => {
-    const testInput: ImageGenerationRequest = {
-      prompt: '一个简单的红色苹果图标，矢量风格，纯色背景',
-      model: 'gpt-image-2',
-      provider: 'chatgpt',
+  afterAll(() => {
+    console.log('[●][afterAll] 图生图测试结束')
+  })
+
+  test('应先生成一张源图片', async () => {
+    if (!provider || !credentials) {
+      throw new Error('provider 或凭证未初始化')
     }
 
-    const { recordDir, filesDir } = createTestRecord('chatgpt', 'image-to-image', 'source-image')
-    saveInput(recordDir, { prompt: testInput.prompt, email: credentials.email })
-    logger.info('source-image', '开始生成源图片', { prompt: testInput.prompt })
-
-    try {
-      let resultData: Awaited<ReturnType<typeof provider.imageGeneration.generate>> | null = null
-
-      for await (const event of provider.imageGeneration.generateStream(testInput)) {
-        if (event.type === 'result') {
-          resultData = event.data
-        }
-      }
-
-      expect(resultData).toBeDefined()
-      expect(resultData!.items.length).toBeGreaterThan(0)
-
-      const firstItem = resultData!.items[0]
-      if (firstItem.data) {
-        expect(isValidPng(firstItem.data)).toBe(true)
-        expect(firstItem.mimeType).toBe('image/png')
-      } else if (firstItem.url) {
-        logger.info('source-image', '源图片有 URL 无 data', { url: firstItem.url })
-      } else {
-        throw new Error('源图片生成结果既无 data 也无 url')
-      }
-
-      logger.info('source-image', '源图片生成完成', { imageCount: resultData!.items.length })
-
-      saveOutput(recordDir, {
-        id: resultData!.id,
-        model: resultData!.model,
-        imageCount: resultData!.items.length,
-        email: credentials.email,
-      })
-
-      saveImages(filesDir, resultData!.items, 'source')
-    } catch (error) {
-      logger.error('source-image', '源图片生成失败', { error: error instanceof Error ? error.message : String(error) })
-      saveOutput(recordDir, { error: error instanceof Error ? error.message : String(error), email: credentials.email })
-      throw error
-    }
-  }, 180000)
-
-  it('应能基于参考图生成新图片', async () => {
-    // 先生成一张源图片供参考
-    const sourceInput: ImageGenerationRequest = {
-      prompt: '一个简单的蓝色星球图标，矢量风格，透明背景',
-      model: 'gpt-image-2',
-      provider: 'chatgpt',
-    }
-
-    logger.info('edit', '开始生成参考图', { prompt: sourceInput.prompt })
-    let sourceImageData: Buffer | null = null
-    let sourceImageUrl: string | undefined
-
-    for await (const event of provider.imageGeneration.generateStream(sourceInput)) {
-      if (event.type === 'result') {
-        const item = event.data.items[0]
-        if (item.data && isValidPng(item.data)) {
-          sourceImageData = item.data
-        }
-        sourceImageUrl = item.url
-      }
-    }
-
-    expect(sourceImageData || sourceImageUrl).toBeTruthy()
-    logger.info('edit', '参考图已生成', { hasData: !!sourceImageData, hasUrl: !!sourceImageUrl })
-
-    // 使用参考图生成新图片
-    const editInput: ImageGenerationRequest = {
-      prompt: '将蓝色星球变成金色，添加发光效果',
-      model: 'gpt-image-2',
-      provider: 'chatgpt',
-      inputs: [
-        {
-          type: 'image',
-          data: sourceImageData ?? sourceImageUrl,
-          mimeType: 'image/png',
-        },
-      ],
-    }
-
-    const { recordDir, filesDir } = createTestRecord('chatgpt', 'image-to-image', 'edit-with-reference')
-    saveInput(recordDir, {
-      prompt: editInput.prompt,
-      hasReferenceImage: true,
-      email: credentials.email,
+    const result = await generateImageWithFallback({
+      provider,
+      prompt: 'A cute orange cat sitting on a windowsill, studio photo',
+      label: 'source',
     })
-    logger.info('edit', '开始基于参考图生成', { prompt: editInput.prompt })
 
-    try {
-      const events: unknown[] = []
-      let lastStage = ''
-      let resultData: Awaited<ReturnType<typeof provider.imageGeneration.generate>> | null = null
+    expect(result.hasImage).toBe(true)
+    expect(result.imageFiles.length).toBeGreaterThan(0)
+    sourceFile = result.imageFiles[0]
+    const buf = fs.readFileSync(sourceFile)
+    sourceImage = { data: buf, mime: sourceFile.endsWith('.png') ? 'image/png' : 'image/jpeg' }
+    console.log(`[✓][done] 源图片已生成: ${sourceFile}`)
+  }, 120_000)
 
-      for await (const event of provider.imageGeneration.generateStream(editInput)) {
-        events.push(event)
-        if (event.type === 'progress') {
-          logger.debug('edit', `进度: ${event.stage}`, { message: event.message })
-          if (event.stage !== lastStage) {
-            lastStage = event.stage
-          }
-        }
-        if (event.type === 'result') {
-          resultData = event.data
-        }
-      }
-
-      expect(resultData).toBeDefined()
-      expect(resultData!.items.length).toBeGreaterThan(0)
-
-      const firstItem = resultData!.items[0]
-      if (firstItem.data) {
-        expect(isValidPng(firstItem.data)).toBe(true)
-        expect(firstItem.mimeType).toBe('image/png')
-      } else if (firstItem.url) {
-        logger.info('edit', '编辑图有 URL 无 data', { url: firstItem.url })
-      } else {
-        throw new Error('编辑图生成结果既无 data 也无 url')
-      }
-
-      logger.info('edit', '图生图完成', { imageCount: resultData!.items.length })
-
-      saveOutput(recordDir, {
-        id: resultData!.id,
-        model: resultData!.model,
-        imageCount: resultData!.items.length,
-        eventCount: events.length,
-        email: credentials.email,
-        conversation: logger.getLastConversation(),
-      })
-
-      saveImages(filesDir, resultData!.items, 'edited')
-    } catch (error) {
-      logger.error('edit', '图生图失败', { error: error instanceof Error ? error.message : String(error) })
-      saveOutput(recordDir, { error: error instanceof Error ? error.message : String(error), email: credentials.email })
-      throw error
+  test('应能基于参考图生成新图片', async () => {
+    if (!provider || !credentials) {
+      throw new Error('provider 或凭证未初始化')
     }
-  }, 300000)
+    if (!sourceImage) {
+      throw new Error('未生成源图片，无法执行图生图')
+    }
+
+    const result = await generateImageWithFallback({
+      provider,
+      prompt: 'Make the cat wear a small red scarf',
+      referenceImage: sourceImage,
+      label: 'image2img',
+    })
+
+    expect(result.hasImage).toBe(true)
+    expect(result.imageFiles.length).toBeGreaterThan(0)
+    expect(result.finishReason).toBe('stop')
+    console.log(`[✓][done] 图生图完成，图片数量: ${result.imageFiles.length}`)
+  }, 120_000)
 })

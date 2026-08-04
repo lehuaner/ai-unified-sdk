@@ -414,6 +414,36 @@ const handle = await provider.imageGeneration.submit({
 const result = await handle.wait(150000) // 超时 150 秒
 ```
 
+### Token 失效处理
+
+AccessToken 可能因过期或被服务端撤销而失效。生图时若服务端返回 401，SDK 会抛出 `AuthenticationError`，其 `authType` 为 `'token_expired'`（message 为 `'token 已失效'`）。调用者应捕获该错误并重新获取 token，再重试生图：
+
+```typescript
+import { AuthenticationError } from 'ai-unified-sdk'
+import { ChatGPTTokenRefresh } from 'ai-unified-sdk/providers/chatgpt'
+
+async function generateWithRetry(req) {
+  try {
+    return await collect(provider.imageGeneration.generateStream(req))
+  } catch (err) {
+    if (err instanceof AuthenticationError && err.authType === 'token_expired') {
+      // 1. 优先用 refreshToken 刷新
+      const refreshed = await new ChatGPTTokenRefresh().refresh(savedRefreshToken)
+      if (refreshed.success) {
+        provider = new ChatGPTProvider({ accessToken: refreshed.accessToken, proxy })
+        // 持久化新 token 后重试
+        return await collect(provider.imageGeneration.generateStream(req))
+      }
+      // 2. 刷新失败（refresh_token 失效）→ 重新注册账号或走 OAuth/OTP 登录
+      throw new Error('token 失效且无法刷新，需重新登录')
+    }
+    throw err
+  }
+}
+```
+
+> 注意：`provider` 在构造时传入 `accessToken`，token 刷新后需要**新建 Provider 实例**（或重新登录拿到新 token）才能继续生图；原实例的 token 不会自动更新。
+
 ### 内部调用流程
 
 ```
@@ -461,7 +491,7 @@ generateStream({ prompt, inputs?, model })
 ```typescript
 type ProgressEvent = {
   type: 'progress'
-  stage: string          // 'uploading' | 'generating' | 'polling' | 'resolving_urls' | 'downloading' | 'task_completed_no_result'
+  stage: string          // 'starting' | 'responding' | 'polling-start' | 'polling' | 'polling-done' | 'downloading' | 'downloaded' | 'task_completed_no_result'
   progress?: number      // 0-100 进度百分比
   message?: string       // 人类可读的进度描述
   conversationId?: string // 会话 ID，可用于回溯完整会话内容
@@ -475,13 +505,14 @@ type ResultEvent<T> = {
 
 | stage | 说明 |
 |-------|------|
-| `uploading` | 正在上传图片（图生图时） |
-| `generating` | 正在生成/编辑中（SSE 流进行中） |
+| `starting` | 准备会话并请求生成（图生图时还会先上传参考图） |
 | `responding` | 模型已开始返回内容（assistant 消息开始） |
-| `polling` | SSE 流结束，正在轮询等待结果 |
-| `resolving_urls` | 正在解析图片/文件下载 URL |
-| `downloading` | 正在下载图片/文件 |
-| `task_completed_no_result` | 任务完成但未产出预期结果（如内容策略拦截返回纯文本） |
+| `polling-start` | SSE 流结束，开始轮询图片结果 |
+| `polling` | 正在轮询 conversation 等待图片 ID |
+| `polling-done` | 轮询完成，已拿到图片指针 |
+| `downloading` | 正在下载图片二进制 |
+| `downloaded` | 下载完成，返回完整图片 Buffer |
+| `task_completed_no_result` | 任务完成但未产出预期结果（如内容策略拦截返回纯文本），会抛出 `TaskCompletedNoResultError` |
 
 ---
 
@@ -728,7 +759,7 @@ try {
 | 错误类 | code | 说明 |
 |--------|------|------|
 | `AISDKError` | - | 基类 |
-| `AuthenticationError` | `AUTH_*` | 认证失败（token 过期/撤销/封号）。authType 包括：`password_login_failed`、`authorize_error`、`authorize_failed`、`unsupported_region`、`invalid_password`、`invalid_state`、`need_verification_code`、`need_push_auth`、`no_auth_code`、`token_exchange_failed`、`invalid_push_auth_url`、`push_auth_denied`、`push_auth_timeout`、`push_auth_validate_failed` |
+| `AuthenticationError` | `AUTH_*` | 认证失败（token 过期/撤销/封号）。authType 包括：`token_expired`（生图时服务端返回 401，token 已失效，可刷新或重新登录后重试）、`password_login_failed`、`authorize_error`、`authorize_failed`、`unsupported_region`、`invalid_password`、`invalid_state`、`need_verification_code`、`need_push_auth`、`no_auth_code`、`token_exchange_failed`、`invalid_push_auth_url`、`push_auth_denied`、`push_auth_timeout`、`push_auth_validate_failed` |
 | `NetworkError` | `NETWORK_TEMPORARY` / `NETWORK_PERMANENT` | 网络错误（retryable 区分） |
 | `ContentPolicyError` | `CONTENT_POLICY_VIOLATION` | 内容策略拦截，traceId 为 conversationId |
 | `PollTimeoutError` | `POLL_TIMEOUT` | 轮询超时，含 conversationJson 回退 |

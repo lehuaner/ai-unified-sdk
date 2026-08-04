@@ -419,7 +419,7 @@ describe('withPipeline 图像生成', () => {
 | 保存输入 | `saveInput(recordDir, data)` | 归档测试输入 JSON |
 | 保存输出 | `saveOutput(recordDir, data)` | 归档测试输出 JSON |
 | 保存文件 | `saveFile(recordDir, filename, data)` | 保存文件到测试记录目录 |
-| 配额检查 | `ensureImageQuota(provider)` | ChatGPT 图片生成前检查配额 |
+| 配额检查 | `ensureImageQuota(env)` | ChatGPT 图片生成前检查配额，返回 `{ hasQuota, credentials, provider, newlyRegistered }` |
 | 进度写入 | `writeProgress(recordDir, progress)` | 写入测试进度信息 |
 | 临时邮箱 | `TempMailHelper` | 临时邮箱辅助类（用于接收验证码） |
 
