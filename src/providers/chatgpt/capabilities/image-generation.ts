@@ -16,6 +16,7 @@ import type { TaskHandle } from '../../../core/task.js'
 import type { ApiContext } from '../api-context.js'
 import { streamPictureConversation, resolveImageUrls, downloadImageBytes } from '../api-image.js'
 import { extractIdsFromContent } from '../api-helpers.js'
+import { iterConversationPayloads } from '../protocol/conversation.js'
 import { bufferToDataUri } from '../../../utils/base64.js'
 import { newUuid } from '../../../utils/uuid.js'
 import { createTaskHandle } from '../../../core/task.js'
@@ -40,28 +41,63 @@ export class ChatGPTImageGeneration implements ImageGenerationCapability {
 
   async *generateStream(req: ImageGenerationRequest): AsyncIterable<ImageGenerationProcessEvent> {
     const model = req.model ?? 'auto'
+    const startTime = Date.now()
+    const elapsed = () => Date.now() - startTime
+
     const { prompt, imageUrls } = await this.extractPromptAndImages(req)
 
-    yield { type: 'progress', stage: 'generating', message: 'ChatGPT 图片生成中' }
+    // 阶段 1: 开始生成（上传图片 + chat-req + 准备会话由 streamPictureConversation 内部完成）
+    yield {
+      type: 'progress',
+      stage: 'starting',
+      message: imageUrls.length > 0 ? `上传 ${imageUrls.length} 张参考图并准备会话` : '准备会话并请求生成',
+      elapsed: elapsed(),
+      detail: { referenceImageCount: imageUrls.length },
+    }
 
     const payloads = streamPictureConversation(this.ctx, prompt, model, imageUrls)
 
-    // 收集 SSE payloads，提取图片 ID
+    // 收集 SSE payloads，提取图片 ID；透传 conversation.progress 的 responding 事件
     const fileIds: string[] = []
     const sedimentIds: string[] = []
     let conversationId = ''
     let textOutput = ''
+    let responded = false
 
-    for await (const payload of payloads) {
-      try {
-        const data = JSON.parse(payload) as Record<string, unknown>
-        if (data.conversation_id) conversationId = data.conversation_id as string
+    for await (const event of iterConversationPayloads(payloads)) {
+      // 透传 SSE 流中 assistant 开始返回内容的事件
+      if (!responded && event.type === 'conversation.progress' && event.stage === 'responding') {
+        responded = true
+        if (event.conversationId) conversationId = event.conversationId
+        yield {
+          type: 'progress',
+          stage: 'responding',
+          message: 'ChatGPT 开始返回内容',
+          elapsed: elapsed(),
+          conversationId,
+        }
+      }
 
-        const message = data.message as Record<string, unknown> | undefined
-        if (message) {
-          const content = message.content as Record<string, unknown> | undefined
+      // 累积 conversationId
+      if (event.conversationId && !conversationId) conversationId = event.conversationId
+
+      // 合并 iterConversationPayloads 已提取的累积状态
+      for (const id of event.fileIds) {
+        if (!fileIds.includes(id)) fileIds.push(id)
+      }
+      for (const id of event.sedimentIds) {
+        if (!sedimentIds.includes(id)) sedimentIds.push(id)
+      }
+
+      // 防御性递归提取：从原始事件 message.content 中补充提取 ID 与文本
+      const raw = event.raw
+      if (raw) {
+        const rawMessage = (raw.message ?? (raw.v && typeof raw.v === 'object' ? (raw.v as Record<string, unknown>).message : undefined)) as
+          | Record<string, unknown>
+          | undefined
+        if (rawMessage) {
+          const content = (rawMessage as Record<string, unknown>).content
           if (content) {
-            // 递归提取 file-service:// 和 sediment:// 指针（覆盖 text/multimodal_text 等所有类型）
             const { fileIds: newFileIds, sedimentIds: newSedimentIds } = extractIdsFromContent(content)
             for (const id of newFileIds) {
               if (!fileIds.includes(id)) fileIds.push(id)
@@ -69,9 +105,7 @@ export class ChatGPTImageGeneration implements ImageGenerationCapability {
             for (const id of newSedimentIds) {
               if (!sedimentIds.includes(id)) sedimentIds.push(id)
             }
-
-            // 提取文本输出（text 和 multimodal_text 类型的 parts 中都可能有字符串）
-            const parts = content.parts as unknown[]
+            const parts = (content as Record<string, unknown>).parts
             if (Array.isArray(parts)) {
               for (const part of parts) {
                 if (typeof part === 'string') textOutput = part
@@ -79,18 +113,72 @@ export class ChatGPTImageGeneration implements ImageGenerationCapability {
             }
           }
         }
-      } catch {
-        // skip non-JSON
       }
+
+      if (event.text && event.text !== textOutput) textOutput = event.text
     }
 
-    // 轮询+下载图片（即使 SSE 流未提取到 ID，也通过轮询 conversation 获取）
+    // 阶段 3: SSE 流结束，开始轮询
     if (conversationId) {
+      yield {
+        type: 'progress',
+        stage: 'polling-start',
+        message: 'SSE 流结束，开始轮询图片结果',
+        elapsed: elapsed(),
+        conversationId,
+        detail: { fileIds: [...fileIds], sedimentIds: [...sedimentIds] },
+      }
+
       try {
-        const urls = await resolveImageUrls(this.ctx, conversationId, fileIds, sedimentIds, true)
+        let urls: string[] = []
+
+        for await (const ev of resolveImageUrls(this.ctx, conversationId, fileIds, sedimentIds, true)) {
+          if (ev.kind === 'poll') {
+            // 阶段 4: 轮询中（每次轮询循环 yield 一次）
+            yield {
+              type: 'progress',
+              stage: ev.isFinal ? 'polling-done' : 'polling',
+              message: ev.isFinal
+                ? `轮询完成（第 ${ev.attempt} 次，已耗时 ${Math.round(ev.elapsed / 1000)}s）`
+                : `轮询中（第 ${ev.attempt} 次，已耗时 ${Math.round(ev.elapsed / 1000)}s）`,
+              elapsed: elapsed(),
+              conversationId,
+              detail: {
+                attempt: ev.attempt,
+                pollElapsed: ev.elapsed,
+                fileIds: ev.fileIds,
+                sedimentIds: ev.sedimentIds,
+              },
+            }
+          } else {
+            urls = ev.urls
+          }
+        }
+
+        // 阶段 5: 轮询完成，开始下载图片
         if (urls.length > 0) {
+          yield {
+            type: 'progress',
+            stage: 'downloading',
+            message: `开始下载 ${urls.length} 张图片`,
+            elapsed: elapsed(),
+            conversationId,
+            detail: { urlCount: urls.length },
+          }
+
           const buffers = await downloadImageBytes(this.ctx, urls)
+
           if (buffers.length > 0) {
+            // 阶段 6: 下载完成
+            yield {
+              type: 'progress',
+              stage: 'downloaded',
+              message: `下载完成，共 ${buffers.length} 张图片`,
+              elapsed: elapsed(),
+              conversationId,
+              detail: { imageCount: buffers.length },
+            }
+
             const items: MediaItem[] = buffers.map((buf, i) => ({
               data: buf,
               mimeType: 'image/png',

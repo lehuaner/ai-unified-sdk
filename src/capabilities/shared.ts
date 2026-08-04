@@ -87,7 +87,12 @@ export interface GenerationRequest {
 
 /**
  * 能力处理过程事件(泛型)。
+ *
+ * progress 事件在整个生成流程中持续 yield:
+ * - `stage`: 语义化阶段标识（如 'starting' | 'responding' | 'polling' | 'downloading' 等，各 Provider 自定义）
+ * - `elapsed`: 从 generateStream 开始计的毫秒数，方便上层统计耗时
+ * - `detail`: Provider 特有的进度明细（如轮询次数、已发现的资源 ID 等）
  */
 export type CapabilityProcessEvent<T> =
-  | { type: 'progress'; stage: string; progress?: number; message?: string; conversationId?: string }
+  | { type: 'progress'; stage: string; progress?: number; message?: string; conversationId?: string; elapsed?: number; detail?: Record<string, unknown> }
   | { type: 'result'; data: T }

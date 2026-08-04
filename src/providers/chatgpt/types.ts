@@ -103,6 +103,25 @@ export interface ImageDownloadResult {
   data: Buffer
 }
 
+/** 图片轮询进度事件（每次轮询循环 yield 一次） */
+export interface PollImageProgress {
+  /** 从开始轮询计的已耗时（毫秒） */
+  elapsed: number
+  /** 第几次尝试（从 1 开始） */
+  attempt: number
+  /** 当前已发现的 file IDs（累积） */
+  fileIds: string[]
+  /** 当前已发现的 sediment IDs（累积） */
+  sedimentIds: string[]
+  /** 是否为最终结果（成功完成时为 true） */
+  isFinal: boolean
+}
+
+/** 解析图片 URL 进度事件 */
+export type ResolveImageProgress =
+  | { kind: 'poll'; elapsed: number; attempt: number; fileIds: string[]; sedimentIds: string[]; isFinal: boolean }
+  | { kind: 'urls'; urls: string[] }
+
 /** 对话 SSE 事件状态 */
 export interface ConversationState {
   text: string
@@ -389,8 +408,8 @@ export interface IChatGPTApiClient {
 
   // 图片方法
   imageModelSlug(model: string): string
-  pollImageResults(conversationId: string, timeoutSecs?: number, initialFileIds?: string[], initialSedimentIds?: string[]): Promise<{ fileIds: string[]; sedimentIds: string[] }>
-  resolveImageUrls(conversationId: string, fileIds: string[], sedimentIds: string[], poll?: boolean): Promise<string[]>
+  pollImageResults(conversationId: string, timeoutSecs?: number, initialFileIds?: string[], initialSedimentIds?: string[]): AsyncGenerator<PollImageProgress>
+  resolveImageUrls(conversationId: string, fileIds: string[], sedimentIds: string[], poll?: boolean): AsyncGenerator<ResolveImageProgress>
   getFileDownloadUrl(fileId: string): Promise<string>
   getAttachmentDownloadUrl(conversationId: string, attachmentId: string): Promise<string>
   downloadImageBytes(urls: string[]): Promise<Buffer[]>

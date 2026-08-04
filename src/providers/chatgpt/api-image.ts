@@ -12,6 +12,8 @@ import type {
   ChatRequirements,
   ImageUploadMeta,
   ChatGPTConversation,
+  PollImageProgress,
+  ResolveImageProgress,
 } from './types.js'
 import type { ApiContext } from './api-context.js'
 import {
@@ -52,25 +54,38 @@ export function imageModelSlug(model: string): string {
   return 'auto'
 }
 
-/** 轮询图片结果 */
-export async function pollImageResults(
+/** 图片轮询进度事件（每次轮询循环 yield 一次） */
+export type { PollImageProgress, ResolveImageProgress } from './types.js'
+
+/**
+ * 轮询图片结果 — 流式版本。
+ *
+ * 每次 while 循环 yield 一个 `PollImageProgress`（含已耗时、第几次尝试、当前累积的 fileIds/sedimentIds）。
+ * 成功时 yield 一个 `isFinal: true` 事件并 return；超时抛 `PollTimeoutError`；
+ * 任务完成但无图片抛 `TaskCompletedNoResultError`。
+ *
+ * 保留原有的 initialWait / imagePollInterval / timeout / 错误类型逻辑不变。
+ */
+export async function* pollImageResults(
   ctx: ApiContext,
   conversationId: string,
   timeoutSecs?: number,
   initialFileIds?: string[],
   initialSedimentIds?: string[],
-): Promise<{ fileIds: string[]; sedimentIds: string[] }> {
+): AsyncGenerator<PollImageProgress> {
   const timeout = timeoutSecs ?? ctx.imagePollTimeout
   ctx.logger.log('debug', '开始轮询图片结果', { conversationId, timeout })
   const start = Date.now()
   const fileIds = [...(initialFileIds ?? [])]
   const sedimentIds = [...(initialSedimentIds ?? [])]
   let lastConversation: ChatGPTConversation | null = null
+  let attempt = 0
 
   const initialWait = ctx.imagePollInitialWait * 1000
   await new Promise(r => setTimeout(r, initialWait))
 
   while (Date.now() - start < timeout * 1000) {
+    attempt += 1
     try {
       const conversation = await getConversation(ctx, conversationId)
       ctx.logger.log('debug', 'conversation 数据', { conversationId, conversation })
@@ -95,11 +110,16 @@ export async function pollImageResults(
         }
       }
 
-      ctx.logger.log('info', '轮询图片结果', { fileIds, sedimentIds })
+      const elapsed = Date.now() - start
+      ctx.logger.log('info', '轮询图片结果', { attempt, elapsed, fileIds, sedimentIds })
       if (fileIds.length > 0 || sedimentIds.length > 0) {
         ctx.logger.log('info', '轮询完成', { fileIds, sedimentIds })
-        return { fileIds, sedimentIds }
+        yield { elapsed, attempt, fileIds: [...fileIds], sedimentIds: [...sedimentIds], isFinal: true }
+        return
       }
+
+      // 本次轮询未发现图片，yield 中间进度
+      yield { elapsed, attempt, fileIds: [...fileIds], sedimentIds: [...sedimentIds], isFinal: false }
 
       const completion = isAssistantTurnComplete(conversation)
       if (completion.completed) {
@@ -135,20 +155,31 @@ export async function pollImageResults(
   })
 }
 
-/** 解析图片 URL */
-export async function resolveImageUrls(
+/**
+ * 解析图片 URL — 流式版本。
+ *
+ * 透传 `pollImageResults` 的每次轮询进度事件（kind: 'poll'），
+ * 轮询结束后解析下载 URL 并 yield 一个 `kind: 'urls'` 事件。
+ *
+ * 保留原有的 PollTimeoutError / TaskCompletedNoResultError 透传与降级日志逻辑。
+ */
+export async function* resolveImageUrls(
   ctx: ApiContext,
   conversationId: string,
   fileIds: string[],
   sedimentIds: string[],
   poll: boolean = true,
-): Promise<string[]> {
+): AsyncGenerator<ResolveImageProgress> {
   ctx.logger.log('debug', '解析图片URL', { fileIds, sedimentIds })
   if (poll && conversationId) {
     try {
-      const polled = await pollImageResults(ctx, conversationId, undefined, fileIds, sedimentIds)
-      fileIds = polled.fileIds
-      sedimentIds = polled.sedimentIds
+      for await (const ev of pollImageResults(ctx, conversationId, undefined, fileIds, sedimentIds)) {
+        yield { kind: 'poll', elapsed: ev.elapsed, attempt: ev.attempt, fileIds: ev.fileIds, sedimentIds: ev.sedimentIds, isFinal: ev.isFinal }
+        if (ev.isFinal) {
+          fileIds = ev.fileIds
+          sedimentIds = ev.sedimentIds
+        }
+      }
     } catch (error) {
       if (error instanceof PollTimeoutError || error instanceof TaskCompletedNoResultError) {
         throw error
@@ -179,7 +210,7 @@ export async function resolveImageUrls(
   const allResults = await Promise.all([...fileIdTasks, ...sedimentTasks])
   const urls = [...new Set(allResults.filter((u): u is string => !!u))]
   ctx.logger.log('info', 'URL解析完成', { urls })
-  return urls
+  yield { kind: 'urls', urls }
 }
 
 /** 获取文件下载 URL */

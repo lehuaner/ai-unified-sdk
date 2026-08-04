@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.3.2 (2026-08-04)
+
+### ⚠️ Breaking Changes
+
+- **ChatGPT 图片轮询/解析改为流式 generator**：`pollImageResults` 与 `resolveImageUrls`（`src/providers/chatgpt/api-image.ts`）由返回 `Promise` 改为 `AsyncGenerator`，每次轮询循环 yield 一个进度事件（含已耗时、第几次尝试、当前累积的 fileIds/sedimentIds），轮询结束后 `resolveImageUrls` 额外 yield 一个 `kind: 'urls'` 事件。`IChatGPTApiClient` 接口签名与 `api.ts` 委托方法同步更新；所有调用方（`image-generation.ts`）已适配。
+
+### 新特性
+
+- **ChatGPT 生图全流程 progress 事件**：`ChatGPTImageGeneration.generateStream` 在整个生成过程中持续 yield `progress` 事件，而非只在开头 yield 一次。覆盖阶段：`starting`（上传图片 + 准备会话）→ `responding`（透传 `iterConversationPayloads` 的 `conversation.progress` 事件）→ `polling-start` → `polling`/`polling-done`（每次轮询循环）→ `downloading` → `downloaded`。每个 progress 事件带 `elapsed`（从 `generateStream` 开始计的毫秒数）与 `detail`（阶段特有明细）。
+- **`CapabilityProcessEvent` 扩展**：`progress` 事件新增可选 `elapsed?: number` 与 `detail?: Record<string, unknown>` 字段，增量补充，不破坏现有 `generating` 事件。
+
+### 重构
+
+- `image-generation.ts` 改用 `iterConversationPayloads` 消费 SSE 流，透传 `responding` 事件，并保留原有 ID/文本提取逻辑（防御性递归提取 + 状态合并）。
+
 ## v0.3.1 (2026-07-31)
 
 ### 修复

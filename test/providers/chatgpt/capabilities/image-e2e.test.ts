@@ -172,13 +172,20 @@ describe.skipIf(!shouldRun)('ChatGPT 文生图 E2E 测试', () => {
 
     try {
       const events: unknown[] = []
+      const progressStages: Array<{ stage: string; elapsed?: number; message?: string; attempt?: number }> = []
       let lastStage = ''
       let resultData: Awaited<ReturnType<typeof provider.imageGeneration.generate>> | null = null
 
       for await (const event of provider.imageGeneration.generateStream(testInput)) {
         events.push(event)
         if (event.type === 'progress') {
-          logger.debug('stream', `进度: ${event.stage}`, { message: event.message })
+          logger.debug('stream', `进度: ${event.stage}`, { message: event.message, elapsed: event.elapsed, detail: event.detail })
+          progressStages.push({
+            stage: event.stage,
+            elapsed: event.elapsed,
+            message: event.message,
+            attempt: event.detail?.attempt as number | undefined,
+          })
           if (event.stage !== lastStage) {
             lastStage = event.stage
           }
@@ -187,6 +194,17 @@ describe.skipIf(!shouldRun)('ChatGPT 文生图 E2E 测试', () => {
           resultData = event.data
         }
       }
+
+      // 验证：generateStream 应在整个流程中持续 yield progress 事件（而非只在开头 yield 一次）
+      expect(progressStages.length).toBeGreaterThan(1)
+      // 第一个阶段应为 'starting'
+      expect(progressStages[0]!.stage).toBe('starting')
+      // 每个 progress 事件都应带 elapsed（从 generateStream 开始计的毫秒数）
+      for (const p of progressStages) {
+        expect(typeof p.elapsed).toBe('number')
+        expect(p.elapsed!).toBeGreaterThanOrEqual(0)
+      }
+      logger.info('stream', '进度阶段序列', { stages: progressStages.map(p => p.stage) })
 
       expect(resultData).toBeDefined()
       expect(resultData!.items.length).toBeGreaterThan(0)
@@ -203,13 +221,14 @@ describe.skipIf(!shouldRun)('ChatGPT 文生图 E2E 测试', () => {
         throw new Error('图片生成结果既无 data 也无 url')
       }
 
-      logger.info('stream', '生成完成', { imageCount: resultData!.items.length })
+      logger.info('stream', '生成完成', { imageCount: resultData!.items.length, progressEventCount: progressStages.length })
 
       saveOutput(recordDir, {
         id: resultData!.id,
         model: resultData!.model,
         imageCount: resultData!.items.length,
         eventCount: events.length,
+        progressStages: progressStages.map(p => p.stage),
         email: credentials.email,
         conversation: logger.getLastConversation(),
       })

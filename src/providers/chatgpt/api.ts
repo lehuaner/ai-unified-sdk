@@ -23,6 +23,8 @@ import type {
   EditableFileExportResult,
   SandboxFileResult,
   IChatGPTApiClient,
+  PollImageProgress,
+  ResolveImageProgress,
   RequestOptions,
 } from './types.js'
 import { ApiContext } from './api-context.js'
@@ -145,11 +147,11 @@ export class ChatGPTApiClient implements IChatGPTApiClient {
     return imageModelSlug(model)
   }
 
-  pollImageResults(conversationId: string, timeoutSecs?: number, initialFileIds?: string[], initialSedimentIds?: string[]): Promise<{ fileIds: string[]; sedimentIds: string[] }> {
+  pollImageResults(conversationId: string, timeoutSecs?: number, initialFileIds?: string[], initialSedimentIds?: string[]): AsyncGenerator<PollImageProgress> {
     return pollImageResults(this._ctx, conversationId, timeoutSecs, initialFileIds, initialSedimentIds)
   }
 
-  resolveImageUrls(conversationId: string, fileIds: string[], sedimentIds: string[], poll?: boolean): Promise<string[]> {
+  resolveImageUrls(conversationId: string, fileIds: string[], sedimentIds: string[], poll?: boolean): AsyncGenerator<ResolveImageProgress> {
     return resolveImageUrls(this._ctx, conversationId, fileIds, sedimentIds, poll)
   }
 
