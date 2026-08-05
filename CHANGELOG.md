@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.3.3 (2026-08-05)
+
+### 新特性
+
+- **ChatGPT 生图 SSE 流中断自动恢复**：`ChatGPTImageGeneration.generateStream` 的 SSE 消费循环外层包裹 try-catch，捕获网络中断类错误（`terminated` / `UND_ERR_ABORTED` / `ECONNRESET` / `fetch failed` / `ETIMEDOUT` / `AbortError` 等）。当捕获到这类错误时：
+  - 若已提取到 `conversationId`，不抛错，转而 yield 一个 `stage: 'recovering'` 的 progress 事件，并调用 `resolveImageUrls` 走轮询恢复图片结果（与正常流程的轮询逻辑一致）。
+  - 轮询成功 → 继续走 `polling` → `polling-done` → `downloading` → `downloaded` → `result` 流程返回图片。
+  - 轮询也失败或无 `conversationId` → 才走原有 fallback（返回文本）或抛错。
+  - 设计依据：SSE 流中断不等于生成失败，ChatGPT 后端可能已完成生成，只要拿到 `conversationId` 就能通过轮询 conversation 恢复图片结果。
+
+### 重构
+
+- 抽取 `pollDownloadAndYield` / `yieldFallbackResult` 私有 async generator 方法，统一正常路径与中断恢复路径的轮询+下载+result 流程，消除重复代码。
+- 新增 `isStreamInterruption(error)` 辅助函数，识别 undici / node fetch / 系统级网络中断错误。
+
 ## v0.3.2 (2026-08-04)
 
 ### ⚠️ Breaking Changes
